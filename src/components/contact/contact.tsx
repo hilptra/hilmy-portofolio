@@ -47,7 +47,7 @@ export function Contact() {
               <a
                 href={contactContent.primaryEmail.href}
                 aria-label={`Send email to ${contactContent.primaryEmail.value}`}
-                className="inline-flex min-h-12 items-center justify-center gap-3 rounded-button bg-foreground px-6 font-medium text-background transition-colors duration-200 hover:bg-accent hover:text-paper"
+                className="inline-flex min-h-12 items-center justify-center gap-3 rounded-button bg-foreground px-6 font-medium text-background transition-colors duration-200 hover:bg-foreground/85"
               >
                 <span className="break-all sm:break-normal">
                   {contactContent.primaryEmail.value}
@@ -74,7 +74,7 @@ export function Contact() {
                     aria-label={`${channel.label}: ${channel.value}${
                       channel.external ? " (opens in a new tab)" : ""
                     }`}
-                    className="flex min-h-14 items-center justify-between gap-4 py-3 text-foreground transition-colors duration-200 hover:text-accent"
+                    className="flex min-h-14 items-center justify-between gap-4 py-3 text-foreground underline-offset-4 transition-colors duration-200 hover:text-muted hover:underline"
                   >
                     <span className="font-mono text-caption uppercase text-muted">
                       {channel.label}

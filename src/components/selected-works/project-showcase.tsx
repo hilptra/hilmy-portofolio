@@ -106,7 +106,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                 <button
                   type="button"
                   onClick={(event) => openProject(featured.slug, event)}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-button bg-foreground px-6 text-sm font-medium text-background transition-colors duration-200 hover:bg-accent hover:text-paper"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-button bg-foreground px-6 text-sm font-medium text-background transition-colors duration-200 hover:bg-foreground/85"
                 >
                   Inspect Case Study
                   <span aria-hidden="true">→</span>
@@ -353,7 +353,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Visit live site for ${activeProject.title} (opens in a new tab)`}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-button bg-foreground px-5 text-sm font-medium text-background transition-colors duration-200 hover:bg-accent hover:text-paper"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-button bg-foreground px-5 text-sm font-medium text-background transition-colors duration-200 hover:bg-foreground/85"
                   >
                     Visit Live Site
                     <span aria-hidden="true">↗</span>
