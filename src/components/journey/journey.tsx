@@ -1,3 +1,4 @@
+import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { journeyContent } from "@/data/journey";
 
 export function Journey() {
@@ -7,7 +8,7 @@ export function Journey() {
       aria-labelledby="journey-title"
       className="surface-dark border-t border-border"
     >
-      <div className="container-page section-space flex flex-col gap-12 lg:gap-16">
+      <ScrollReveal className="container-page section-space flex flex-col gap-12 lg:gap-16">
         {/* Top editorial rule */}
         <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
           <p className="flex items-center gap-3 font-mono text-caption uppercase text-muted">
@@ -24,7 +25,7 @@ export function Journey() {
 
         {/* Asymmetric editorial layout: 5-col headline anchor + 7-col distinct entries */}
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-12">
-          <div className="flex flex-col gap-6 lg:col-span-5">
+          <div data-reveal className="flex flex-col gap-6 lg:col-span-5">
             <h2 id="journey-title" className="font-display text-section">
               {journeyContent.headlineLines[0]}
               <br />
@@ -40,10 +41,14 @@ export function Journey() {
             </p>
           </div>
 
-          <div className="divide-y divide-border border-y border-border lg:col-span-7">
+          <div
+            data-reveal-group
+            className="divide-y divide-border border-y border-border lg:col-span-7"
+          >
             {journeyContent.entries.map((entry) => (
               <article
                 key={entry.index}
+                data-reveal-item
                 className="grid grid-cols-1 gap-4 py-8 sm:grid-cols-12 sm:gap-6"
               >
                 <div className="flex items-baseline justify-between gap-3 sm:col-span-4 sm:flex-col sm:justify-start sm:gap-1.5">
@@ -72,7 +77,7 @@ export function Journey() {
             ))}
           </div>
         </div>
-      </div>
+      </ScrollReveal>
     </section>
   );
 }

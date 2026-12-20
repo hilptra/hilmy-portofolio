@@ -1,3 +1,4 @@
+import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { expertiseContent } from "@/data/expertise";
 
 export function Expertise() {
@@ -7,7 +8,7 @@ export function Expertise() {
       aria-labelledby="expertise-title"
       className="surface-dark border-t border-border"
     >
-      <div className="container-page section-space flex flex-col gap-12 lg:gap-16">
+      <ScrollReveal className="container-page section-space flex flex-col gap-12 lg:gap-16">
         {/* Top editorial rule */}
         <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
           <p className="flex items-center gap-3 font-mono text-caption uppercase text-muted">
@@ -23,7 +24,10 @@ export function Expertise() {
         </div>
 
         {/* Asymmetric headline & editorial note */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end lg:gap-12">
+        <div
+          data-reveal
+          className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end lg:gap-12"
+        >
           <h2
             id="expertise-title"
             className="font-display text-section lg:col-span-8"
@@ -43,10 +47,14 @@ export function Expertise() {
         </div>
 
         {/* Horizontal editorial bands separated by hairline rules */}
-        <div className="divide-y divide-border border-y border-border">
+        <div
+          data-reveal-group
+          className="divide-y divide-border border-y border-border"
+        >
           {expertiseContent.categories.map((category) => (
             <article
               key={category.index}
+              data-reveal-item
               className="grid grid-cols-1 gap-6 py-8 sm:py-10 lg:grid-cols-12 lg:gap-8 lg:py-12"
             >
               <div className="flex items-baseline gap-3 lg:col-span-2 lg:flex-col lg:gap-1.5">
@@ -87,7 +95,7 @@ export function Expertise() {
             </article>
           ))}
         </div>
-      </div>
+      </ScrollReveal>
     </section>
   );
 }

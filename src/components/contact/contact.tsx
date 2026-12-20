@@ -1,3 +1,4 @@
+import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { contactContent } from "@/data/contact";
 
 export function Contact() {
@@ -7,7 +8,7 @@ export function Contact() {
       aria-labelledby="contact-title"
       className="surface-light border-t border-border"
     >
-      <div className="container-page section-space flex flex-col gap-12 lg:gap-16">
+      <ScrollReveal className="container-page section-space flex flex-col gap-12 lg:gap-16">
         {/* Top editorial rule */}
         <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
           <p className="flex items-center gap-3 font-mono text-caption uppercase text-muted">
@@ -24,7 +25,7 @@ export function Contact() {
 
         {/* Closing editorial statement & primary email CTA */}
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end lg:gap-12">
-          <div className="flex flex-col gap-6 lg:col-span-7">
+          <div data-reveal className="flex flex-col gap-6 lg:col-span-7">
             <h2
               id="contact-title"
               className="max-w-[14ch] font-display text-[clamp(2.5rem,1.2rem+4.8vw,5.25rem)] leading-[0.98] tracking-[-0.03em] text-foreground"
@@ -54,9 +55,12 @@ export function Contact() {
 
           {/* Verified social & developer profiles */}
           <div className="lg:col-span-5">
-            <ul className="divide-y divide-border border-y border-border">
+            <ul
+              data-reveal-group
+              className="divide-y divide-border border-y border-border"
+            >
               {contactContent.channels.map((channel) => (
-                <li key={channel.label}>
+                <li key={channel.label} data-reveal-item>
                   <a
                     href={channel.href}
                     target={channel.external ? "_blank" : undefined}
@@ -79,7 +83,7 @@ export function Contact() {
             </ul>
           </div>
         </div>
-      </div>
+      </ScrollReveal>
     </section>
   );
 }

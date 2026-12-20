@@ -1,3 +1,4 @@
+import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { selectedWorksContent } from "@/data/projects";
 
 export function SelectedWorks() {
@@ -9,7 +10,7 @@ export function SelectedWorks() {
       aria-labelledby="work-title"
       className="surface-light border-t border-border"
     >
-      <div className="container-page section-space flex flex-col gap-12 lg:gap-16">
+      <ScrollReveal className="container-page section-space flex flex-col gap-12 lg:gap-16">
         {/* Top editorial rule */}
         <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
           <p className="flex items-center gap-3 font-mono text-caption uppercase text-muted">
@@ -25,7 +26,10 @@ export function SelectedWorks() {
         </div>
 
         {/* Asymmetric headline row */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end lg:gap-12">
+        <div
+          data-reveal
+          className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end lg:gap-12"
+        >
           <h2
             id="work-title"
             className="font-display text-section lg:col-span-8"
@@ -44,7 +48,10 @@ export function SelectedWorks() {
 
         {/* Lead featured project editorial spread */}
         {featured && (
-          <article className="grid grid-cols-1 gap-10 border-t border-border pt-10 sm:pt-12 lg:grid-cols-12 lg:gap-12 lg:pt-14">
+          <article
+            data-reveal
+            className="grid grid-cols-1 gap-10 border-t border-border pt-10 sm:pt-12 lg:grid-cols-12 lg:gap-12 lg:pt-14"
+          >
             <div className="flex flex-col justify-between gap-8 lg:col-span-7">
               <div className="flex flex-col gap-5">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-caption uppercase text-muted">
@@ -118,10 +125,14 @@ export function SelectedWorks() {
         )}
 
         {/* Secondary projects editorial row */}
-        <div className="grid grid-cols-1 gap-8 border-y border-border py-10 md:grid-cols-3 md:gap-8 lg:py-12">
+        <div
+          data-reveal-group
+          className="grid grid-cols-1 gap-8 border-y border-border py-10 md:grid-cols-3 md:gap-8 lg:py-12"
+        >
           {secondaryProjects.map((project) => (
             <article
               key={project.index}
+              data-reveal-item
               className="flex flex-col justify-between gap-6 border-t border-border pt-6 md:border-t-0 md:pt-0"
             >
               <div className="flex flex-col gap-4">
@@ -175,7 +186,7 @@ export function SelectedWorks() {
             </article>
           ))}
         </div>
-      </div>
+      </ScrollReveal>
     </section>
   );
 }

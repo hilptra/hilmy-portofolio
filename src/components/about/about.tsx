@@ -1,3 +1,4 @@
+import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { aboutContent } from "@/data/about";
 
 export function About() {
@@ -7,9 +8,12 @@ export function About() {
       aria-labelledby="about-title"
       className="surface-light border-t border-border"
     >
-      <div className="container-page section-space flex flex-col gap-12 lg:gap-16">
+      <ScrollReveal className="container-page section-space flex flex-col gap-12 lg:gap-16">
         {/* Top editorial rule: section index & role label */}
-        <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
+        <div
+          data-reveal
+          className="flex items-center justify-between gap-4 border-b border-border pb-4"
+        >
           <p className="flex items-center gap-3 font-mono text-caption uppercase text-muted">
             <span
               aria-hidden="true"
@@ -25,7 +29,10 @@ export function About() {
         {/* Asymmetric editorial grid */}
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Left column: verified academic & role metadata */}
-          <aside className="order-2 flex flex-col justify-between gap-8 border-t border-border pt-6 lg:order-1 lg:col-span-4 lg:border-t-0 lg:pt-2">
+          <aside
+            data-reveal
+            className="order-2 flex flex-col justify-between gap-8 border-t border-border pt-6 lg:order-1 lg:col-span-4 lg:border-t-0 lg:pt-2"
+          >
             <dl className="flex flex-col divide-y divide-border">
               <div className="flex flex-col gap-1 pb-4">
                 <dt className="font-mono text-caption uppercase text-muted">
@@ -64,7 +71,11 @@ export function About() {
 
           {/* Right column: expressive headline, personal intro, and engineering principles */}
           <div className="order-1 flex flex-col gap-8 lg:order-2 lg:col-span-8 lg:gap-10">
-            <h2 id="about-title" className="font-display text-section">
+            <h2
+              id="about-title"
+              data-reveal
+              className="font-display text-section"
+            >
               {aboutContent.headlineLines[0]}
               <br />
               {aboutContent.headlineLines[1]}
@@ -74,16 +85,23 @@ export function About() {
               </span>
             </h2>
 
-            <div className="flex max-w-[54ch] flex-col gap-4 text-foreground/90 sm:text-lg sm:leading-relaxed">
+            <div
+              data-reveal
+              className="flex max-w-[54ch] flex-col gap-4 text-foreground/90 sm:text-lg sm:leading-relaxed"
+            >
               {aboutContent.paragraphs.map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
               ))}
             </div>
 
-            <div className="grid grid-cols-1 gap-8 border-t border-border pt-8 md:grid-cols-3 md:gap-6">
+            <div
+              data-reveal-group
+              className="grid grid-cols-1 gap-8 border-t border-border pt-8 md:grid-cols-3 md:gap-6"
+            >
               {aboutContent.principles.map((principle) => (
                 <article
                   key={principle.index}
+                  data-reveal-item
                   className="flex flex-col gap-2.5 md:gap-3"
                 >
                   <span className="font-mono text-caption text-muted">
@@ -100,7 +118,7 @@ export function About() {
             </div>
           </div>
         </div>
-      </div>
+      </ScrollReveal>
     </section>
   );
 }

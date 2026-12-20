@@ -1,26 +1,77 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { navItems } from "@/data/navigation";
+import { useEffect, useRef, useState } from "react";
+import { navItems, type SectionId } from "@/data/navigation";
 
-function subscribeToHash(callback: () => void) {
-  window.addEventListener("hashchange", callback);
-  return () => window.removeEventListener("hashchange", callback);
+function isSectionId(value: string): value is SectionId {
+  return navItems.some((item) => item.id === value);
 }
 
-const getHash = () => window.location.hash.slice(1);
-const getServerHash = () => "";
-
 /**
- * Active state is derived from the URL hash only (no scroll tracking yet).
- * An empty hash means the top of the page, i.e. "home". An item is only
- * marked active when its id is in the nav list, so unknown hashes never
- * highlight anything.
+ * Tracks the currently visible section using an IntersectionObserver band
+ * positioned below the fixed navigation, while also respecting direct hash
+ * navigation and browser back/forward hash changes.
  */
-function useActiveSection() {
-  const hash = useSyncExternalStore(subscribeToHash, getHash, getServerHash);
-  if (hash === "") return "home";
-  return navItems.some((item) => item.id === hash) ? hash : null;
+function useActiveSection(): SectionId | null {
+  const [active, setActive] = useState<SectionId | null>("home");
+
+  useEffect(() => {
+    const syncFromHash = () => {
+      const hash = window.location.hash.slice(1);
+      if (hash === "") {
+        setActive("home");
+        return;
+      }
+      if (isSectionId(hash)) {
+        setActive(hash);
+      }
+    };
+
+    const frame = window.requestAnimationFrame(syncFromHash);
+
+    const visible = new Set<SectionId>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const id = entry.target.id;
+          if (!isSectionId(id)) continue;
+          if (entry.isIntersecting) {
+            visible.add(id);
+          } else {
+            visible.delete(id);
+          }
+        }
+
+        if (visible.size > 0) {
+          const firstVisible = navItems.find((item) => visible.has(item.id));
+          if (firstVisible) {
+            setActive((prev) =>
+              prev === firstVisible.id ? prev : firstVisible.id,
+            );
+          }
+        }
+      },
+      {
+        // Active detection band below the fixed pill header
+        rootMargin: "-20% 0px -55% 0px",
+        threshold: 0,
+      },
+    );
+
+    for (const item of navItems) {
+      const section = document.getElementById(item.id);
+      if (section) observer.observe(section);
+    }
+
+    window.addEventListener("hashchange", syncFromHash);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("hashchange", syncFromHash);
+    };
+  }, []);
+
+  return active;
 }
 
 const linkBase =
