@@ -38,28 +38,29 @@ export function Hero() {
                     aria-hidden="true"
                     className="h-px w-8 shrink-0 bg-accent"
                   />
-                  Design × Technology × Experimentation
+                  Hilmy Putra — Full-Stack Developer
                 </p>
               </div>
 
               <h1 id="home-title" className="font-display text-hero">
                 <span data-hero-line className="block">
-                  Ideas
+                  Building
                 </span>
                 <span data-hero-line className="block">
-                  into Digital
+                  Thoughtful
                 </span>
                 <span data-hero-line className="block text-muted">
-                  Reality.
+                  Software.
                 </span>
               </h1>
 
               <p
                 data-hero-body
-                className="max-w-[36ch] text-muted sm:max-w-[40ch]"
+                className="max-w-[38ch] text-muted sm:max-w-[42ch]"
               >
-                I explore the intersection of thoughtful design, creative
-                technology, and modern software engineering.
+                Information Systems student and Full-Stack Developer crafting
+                maintainable web applications, structured architectures, and
+                interactive digital experiences.
               </p>
             </div>
 
@@ -71,14 +72,14 @@ export function Hero() {
                 href="#work"
                 className={`${ctaBase} bg-accent text-ink hover:bg-foreground`}
               >
-                Explore My Work
+                Explore Projects
                 <span aria-hidden="true">→</span>
               </a>
               <a
-                href="#about"
+                href="#contact"
                 className={`${ctaBase} border border-border text-foreground hover:bg-elevated`}
               >
-                About Me
+                Get in Touch
               </a>
             </div>
           </HeroEntrance>

@@ -4,8 +4,8 @@ export type SurfaceTone = "dark" | "light";
 export const navItems = [
   { id: "home", label: "Home", surface: "dark" },
   { id: "about", label: "About", surface: "light" },
-  { id: "expertise", label: "Expertise", surface: "dark" },
-  { id: "work", label: "Work", surface: "light" },
+  { id: "expertise", label: "Stack", surface: "dark" },
+  { id: "work", label: "Projects", surface: "light" },
   { id: "journey", label: "Journey", surface: "dark" },
   { id: "contact", label: "Contact", surface: "light" },
 ] as const;

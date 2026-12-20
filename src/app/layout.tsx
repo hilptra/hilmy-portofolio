@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
+import { Footer } from "@/components/footer/footer";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
@@ -16,8 +17,9 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "Hilmy Putra — Portfolio",
-  description: "Personal interactive portfolio of Hilmy Putra.",
+  title: "Hilmy Putra — Full-Stack Developer",
+  description:
+    "Personal portfolio of Hilmy Putra — Information Systems student and Full-Stack Developer building web applications and interactive digital experiences.",
 };
 
 export const viewport: Viewport = {
@@ -41,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main id="main" className="flex flex-1 flex-col">
           {children}
         </main>
+        <Footer />
       </body>
     </html>
   );

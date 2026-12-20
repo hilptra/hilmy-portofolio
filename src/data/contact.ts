@@ -2,16 +2,39 @@ export interface ContactChannel {
   label: string;
   value: string;
   href: string;
-  external?: boolean;
+  external: boolean;
 }
 
 export const contactContent = {
   sectionIndex: "06 / Contact",
-  eyebrow: "Dialogue",
-  headlineLines: ["Have an idea", "worth making", "real?"] as const,
+  eyebrow: "Get in Touch",
+  headlineLines: ["Let's build", "something", "meaningful."] as const,
   supportingCopy:
-    "Good things begin with a conversation. I'm interested in thoughtful ideas, creative experiments, and meaningful digital experiences.",
-  // Only populate with verified email (mailto:) or approved HTTPS profile URLs.
-  channels: [] as readonly ContactChannel[],
-  pendingNote: "Direct email and verified social links will be added here.",
+    "Reach out by email or connect through GitHub and LinkedIn to discuss full-stack web projects, engineering ideas, or creative experiments.",
+  primaryEmail: {
+    label: "Email",
+    value: "hilmyp70@gmail.com",
+    href: "mailto:hilmyp70@gmail.com",
+    external: false,
+  } satisfies ContactChannel,
+  channels: [
+    {
+      label: "GitHub",
+      value: "github.com/hilptra",
+      href: "https://github.com/hilptra",
+      external: true,
+    },
+    {
+      label: "LinkedIn",
+      value: "linkedin.com/in/hilmy-putra",
+      href: "https://www.linkedin.com/in/hilmy-putra/",
+      external: true,
+    },
+    {
+      label: "Instagram",
+      value: "@hilmyyptra",
+      href: "https://www.instagram.com/hilmyyptra/",
+      external: true,
+    },
+  ] satisfies readonly ContactChannel[],
 } as const;

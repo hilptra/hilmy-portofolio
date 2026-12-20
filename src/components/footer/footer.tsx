@@ -1,3 +1,6 @@
+import { contactContent } from "@/data/contact";
+import { navItems } from "@/data/navigation";
+
 async function CopyrightYear() {
   "use cache";
   return <>{new Date().getFullYear()}</>;
@@ -7,8 +10,8 @@ export function Footer() {
   return (
     <footer className="surface-dark border-t border-border">
       <div className="container-page py-12 sm:py-16">
-        <div className="flex flex-col gap-6 pb-10 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex flex-col gap-2">
+        <div className="grid grid-cols-1 gap-8 pb-10 lg:grid-cols-12 lg:items-end">
+          <div className="flex flex-col gap-2 lg:col-span-5">
             <p className="flex items-center gap-2.5 font-display text-card text-foreground">
               <span
                 aria-hidden="true"
@@ -17,33 +20,58 @@ export function Footer() {
               Hilmy Putra
             </p>
             <p className="font-mono text-caption uppercase text-muted">
-              Creative Technologist
+              Full-Stack Developer · Information Systems
             </p>
           </div>
 
-          <p className="max-w-[34ch] text-sm text-muted sm:text-right">
-            Creative Thinking × Thoughtful Design × Solid Engineering.
-          </p>
+          <nav
+            aria-label="Footer sections"
+            className="flex flex-wrap gap-x-5 gap-y-2 lg:col-span-4"
+          >
+            {navItems.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className="inline-flex min-h-11 items-center font-mono text-caption uppercase text-muted transition-colors duration-200 hover:text-foreground"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+
+          <div className="flex flex-wrap gap-x-5 gap-y-2 lg:col-span-3 lg:justify-end">
+            <a
+              href={contactContent.primaryEmail.href}
+              className="inline-flex min-h-11 items-center font-mono text-caption uppercase text-muted transition-colors duration-200 hover:text-accent"
+            >
+              Email
+            </a>
+            {contactContent.channels.map((channel) => (
+              <a
+                key={channel.label}
+                href={channel.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${channel.label} (opens in a new tab)`}
+                className="inline-flex min-h-11 items-center font-mono text-caption uppercase text-muted transition-colors duration-200 hover:text-accent"
+              >
+                {channel.label}
+              </a>
+            ))}
+          </div>
         </div>
 
         <div className="flex flex-col gap-4 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
-            <p className="font-mono text-caption text-muted">
-              © <CopyrightYear /> Hilmy Putra
-            </p>
-            <span aria-hidden="true" className="hidden text-border sm:inline">
-              /
-            </span>
-            <p className="font-mono text-caption text-muted">
-              Designed &amp; built with intention.
-            </p>
-          </div>
+          <p className="font-mono text-caption text-muted">
+            © <CopyrightYear /> Hilmy Putra — Designed &amp; built with
+            intention.
+          </p>
 
           <a
             href="#home"
             className="inline-flex min-h-11 items-center gap-2 self-start font-mono text-caption uppercase text-muted transition-colors duration-200 hover:text-foreground sm:self-auto"
           >
-            Back to Home
+            Back to Top
             <span aria-hidden="true">↑</span>
           </a>
         </div>
