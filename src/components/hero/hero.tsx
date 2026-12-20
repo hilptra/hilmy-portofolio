@@ -1,3 +1,4 @@
+import { HeroEntrance } from "./hero-entrance";
 import { HeroVisual } from "./hero-visual";
 
 const ctaBase =
@@ -23,23 +24,49 @@ export function Hero() {
           right-hand absolute column.
         */}
         <div className="flex flex-col gap-6 sm:block">
-          <div className="contents sm:relative sm:z-10 sm:flex sm:max-w-92 sm:flex-col sm:gap-6 md:max-w-120 lg:max-w-184 lg:gap-8">
-            <div className="order-1 flex flex-col gap-4 sm:order-0 sm:gap-6 lg:gap-8">
+          <HeroEntrance className="contents sm:relative sm:z-10 sm:flex sm:max-w-[23rem] sm:flex-col sm:gap-6 md:max-w-120 lg:max-w-184 lg:gap-8">
+            <div className="order-1 flex flex-col gap-4 sm:order-none sm:gap-6 lg:gap-8">
+              <div data-hero-eyebrow className="flex flex-col gap-2">
+                <span
+                  aria-hidden="true"
+                  className="font-mono text-caption uppercase text-muted"
+                >
+                  01 / Cover
+                </span>
+                <p className="flex items-center gap-3 font-mono text-caption uppercase text-highlight">
+                  <span
+                    aria-hidden="true"
+                    className="h-px w-8 shrink-0 bg-accent"
+                  />
+                  Design × Technology × Experimentation
+                </p>
+              </div>
+
               <h1 id="home-title" className="font-display text-hero">
-                Ideas
-                <br />
-                into Digital
-                <br />
-                <span className="text-muted">Reality.</span>
+                <span data-hero-line className="block">
+                  Ideas
+                </span>
+                <span data-hero-line className="block">
+                  into Digital
+                </span>
+                <span data-hero-line className="block text-muted">
+                  Reality.
+                </span>
               </h1>
 
-              <p className="max-w-[36ch] text-muted sm:max-w-[40ch]">
+              <p
+                data-hero-body
+                className="max-w-[36ch] text-muted sm:max-w-[40ch]"
+              >
                 I explore the intersection of thoughtful design, creative
                 technology, and modern software engineering.
               </p>
             </div>
 
-            <div className="order-3 flex flex-col gap-3 sm:order-0 sm:flex-row sm:gap-4">
+            <div
+              data-hero-cta
+              className="order-3 flex flex-col gap-3 sm:order-none sm:flex-row sm:gap-4"
+            >
               <a
                 href="#work"
                 className={`${ctaBase} bg-accent text-ink hover:bg-foreground`}
@@ -54,15 +81,15 @@ export function Hero() {
                 About Me
               </a>
             </div>
-          </div>
+          </HeroEntrance>
 
-          <HeroVisual className="relative order-2 h-[min(36svh,16rem)] w-full sm:absolute sm:inset-y-0 sm:right-0 sm:order-0 sm:h-auto sm:w-[46%] md:w-[50%] lg:-right-(--gutter) lg:w-[60%]" />
+          <HeroVisual className="relative order-2 h-[min(36svh,16rem)] w-full sm:absolute sm:inset-y-0 sm:right-0 sm:order-none sm:h-auto sm:w-[46%] md:w-[50%] lg:right-[calc(-1*var(--gutter))] lg:w-[60%]" />
         </div>
 
         {/* Quiet editorial index cue that the page continues; sits inside the bottom padding. */}
         <p
           aria-hidden="true"
-          className="absolute bottom-4 left-(--gutter) flex items-center gap-3 font-mono text-caption uppercase text-muted lg:hidden"
+          className="absolute bottom-4 left-[var(--gutter)] flex items-center gap-3 font-mono text-caption uppercase text-muted lg:hidden"
         >
           <span className="h-px w-8 bg-border" />
           Scroll
