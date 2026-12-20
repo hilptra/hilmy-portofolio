@@ -71,7 +71,7 @@ export function SiteHeader() {
       <div className="container-page flex flex-col items-stretch md:items-center">
         <nav
           aria-label="Primary"
-          className="pointer-events-auto flex items-center justify-between gap-2 rounded-pill border border-border bg-background/80 py-1.5 pr-1.5 pl-5 backdrop-blur-md md:gap-6 md:pr-2"
+          className="pointer-events-auto flex items-center justify-between gap-2 rounded-pill border border-border bg-ink/85 py-1.5 pr-1.5 pl-5 text-paper backdrop-blur-md md:gap-6 md:pr-2"
         >
           <a
             href="#home"
@@ -79,7 +79,7 @@ export function SiteHeader() {
           >
             <span
               aria-hidden="true"
-              className="size-1.5 rounded-full bg-cyan"
+              className="size-1.5 rounded-full bg-lime"
             />
             Hilmy Putra
           </a>
@@ -135,7 +135,7 @@ export function SiteHeader() {
         <div
           id="mobile-menu"
           hidden={!open}
-          className="pointer-events-auto mt-2 rounded-card-lg border border-border bg-background-secondary p-2 md:hidden"
+          className="pointer-events-auto mt-2 rounded-card-lg border border-border bg-ink/95 p-2 text-paper backdrop-blur-md md:hidden"
         >
           <ul className="flex flex-col">
             {navItems.map((item) => {
@@ -156,7 +156,7 @@ export function SiteHeader() {
                     {isActive && (
                       <span
                         aria-hidden="true"
-                        className="size-1.5 rounded-full bg-cyan"
+                        className="size-1.5 rounded-full bg-lime"
                       />
                     )}
                   </a>

@@ -1,33 +1,33 @@
-import { navItems } from "@/data/navigation";
+import { Hero } from "@/components/hero/hero";
+import { navItems, type SurfaceTone } from "@/data/navigation";
 
-// Structural placeholders: each id is a valid navigation target.
-// Final section content is built in later phases.
+const surfaceClass: Record<SurfaceTone, string> = {
+  dark: "surface-dark",
+  light: "surface-light",
+};
+
+// The Hero is final for this phase. The remaining sections are structural
+// placeholders that establish the dark/light rhythm and keep every navigation
+// target valid; their content is built in later phases.
 export default function Home() {
   return (
     <>
-      <section
-        id="home"
-        aria-labelledby="home-title"
-        className="container-page flex min-h-svh flex-col justify-center gap-6 pt-32 pb-16"
-      >
-        <p className="text-caption uppercase text-cyan">Portfolio</p>
-        <h1 id="home-title" className="font-display text-hero">
-          Hilmy Putra
-        </h1>
-      </section>
+      <Hero />
 
       {navItems
         .filter((item) => item.id !== "home")
-        .map((item) => (
+        .map((item, index) => (
           <section
             key={item.id}
             id={item.id}
             aria-label={item.label}
-            className="container-page section-space min-h-[60svh]"
+            className={surfaceClass[item.surface]}
           >
-            <p className="text-caption uppercase text-muted">
-              {item.label} — placeholder
-            </p>
+            <div className="container-page section-space min-h-[60svh]">
+              <p className="font-mono text-caption uppercase text-muted">
+                {String(index + 2).padStart(2, "0")} / {item.label} — placeholder
+              </p>
+            </div>
           </section>
         ))}
     </>
