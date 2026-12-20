@@ -1,5 +1,6 @@
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { expertiseContent } from "@/data/expertise";
+import { TechExplorer } from "./tech-explorer";
 
 export function Expertise() {
   return (
@@ -46,55 +47,10 @@ export function Expertise() {
           </p>
         </div>
 
-        {/* Horizontal editorial bands separated by hairline rules */}
-        <div
-          data-reveal-group
-          className="divide-y divide-border border-y border-border"
-        >
-          {expertiseContent.categories.map((category) => (
-            <article
-              key={category.index}
-              data-reveal-item
-              className="grid grid-cols-1 gap-6 py-8 sm:py-10 lg:grid-cols-12 lg:gap-8 lg:py-12"
-            >
-              <div className="flex items-baseline gap-3 lg:col-span-2 lg:flex-col lg:gap-1.5">
-                <span className="font-display text-card font-medium text-accent">
-                  {category.index}
-                </span>
-                <span className="font-mono text-caption uppercase text-muted">
-                  {category.cue}
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-3 lg:col-span-4">
-                <h3 className="font-display text-card text-foreground">
-                  {category.title}
-                </h3>
-                <p className="max-w-[36ch] text-muted">{category.summary}</p>
-              </div>
-
-              <ul className="grid grid-cols-1 gap-x-6 gap-y-2 self-start sm:grid-cols-2 lg:col-span-6">
-                {category.items.map((item) => (
-                  <li
-                    key={item.name}
-                    className="flex items-baseline justify-between gap-3 border-b border-border/60 py-2.5 text-sm"
-                  >
-                    <span className="flex items-center gap-2.5 font-medium text-foreground">
-                      <span
-                        aria-hidden="true"
-                        className="h-px w-2.5 shrink-0 bg-accent/70"
-                      />
-                      {item.name}
-                    </span>
-                    <span className="font-mono text-caption text-muted shrink-0">
-                      {item.context}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
+        <TechExplorer
+          categories={expertiseContent.categories}
+          allDescription={expertiseContent.allCategoryDescription}
+        />
       </ScrollReveal>
     </section>
   );
