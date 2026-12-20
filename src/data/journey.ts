@@ -1,48 +1,77 @@
+export type JourneyType = "Education" | "Experience" | "Exploration";
+
 export interface JourneyEntry {
+  id: string;
   index: string;
-  kind: "Education" | "Experience" | "Exploration";
+  type: JourneyType;
   title: string;
-  organizationOrFocus: string;
+  organization: string;
   period?: string;
-  summary: string;
+  status: string;
+  featured?: boolean;
+  description: string;
+  details: readonly string[];
 }
 
 export const journeyContent = {
   sectionIndex: "05 / Education & Experience",
-  eyebrow: "Background",
+  eyebrow: "Journey Timeline",
   headlineLines: [
     "Academic roots,",
     "practical experience,",
     "continuous exploration.",
   ] as const,
   reflection:
-    "Keeping formal Information Systems study, internship practice, and independent technical exploration clearly connected.",
+    "Select an entry on the timeline to inspect verified academic, internship, and independent exploration context.",
   entries: [
     {
+      id: "ubsi-information-systems",
       index: "01",
-      kind: "Education",
+      type: "Education",
       title: "Information Systems",
-      organizationOrFocus: "Universitas Bina Sarana Informatika (UBSI)",
+      organization: "Universitas Bina Sarana Informatika (UBSI)",
       period: "2023–Present",
-      summary:
-        "Undergraduate study in Information Systems, building a structured foundation in software development, databases, and systems analysis.",
+      status: "Ongoing",
+      featured: true,
+      description:
+        "Undergraduate study in Information Systems, building a structured foundation in software development, relational databases, and systems analysis.",
+      details: [
+        "Program: Information Systems",
+        "Institution: Universitas Bina Sarana Informatika (UBSI)",
+        "Period: 2023–Present",
+      ],
     },
     {
+      id: "sqa-internship",
       index: "02",
-      kind: "Experience",
+      type: "Experience",
       title: "Service & Quality Assurance Intern",
-      organizationOrFocus: "Internship Role",
+      organization: "Internship Role",
       period: "November 2026–Present",
-      summary:
-        "Contributing in a Service & Quality Assurance internship role—applying structured attention to quality, reliability, and practical problem-solving.",
+      status: "Ongoing",
+      featured: true,
+      description:
+        "Contributing in an ongoing Service & Quality Assurance internship role—applying structured attention to quality and practical problem-solving.",
+      details: [
+        "Role: Service & Quality Assurance Intern",
+        "Period: November 2026–Present",
+        "Specific internal responsibilities and employer details are kept private",
+      ],
     },
     {
+      id: "independent-exploration",
       index: "03",
-      kind: "Exploration",
+      type: "Exploration",
       title: "Web & Mobile App Development",
-      organizationOrFocus: "Personal Technical Exploration",
-      summary:
-        "Independent hands-on exploration across full-stack web architecture and mobile application development alongside academic coursework.",
+      organization: "Independent Learning & Exploration",
+      status: "Active Exploration",
+      description:
+        "Self-directed technical exploration across full-stack web development and mobile application development alongside university coursework.",
+      details: [
+        "Web Development: full-stack applications, UI architecture, and interactive 3D/motion",
+        "Mobile App Development: independent exploration alongside academic study",
+        "Self-directed learning separate from formal employment",
+      ],
     },
   ] satisfies readonly JourneyEntry[],
 } as const;

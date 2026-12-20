@@ -1,5 +1,6 @@
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { journeyContent } from "@/data/journey";
+import { JourneyTimeline } from "./journey-timeline";
 
 export function Journey() {
   return (
@@ -23,60 +24,30 @@ export function Journey() {
           </p>
         </div>
 
-        {/* Asymmetric editorial layout: 5-col headline anchor + 7-col distinct entries */}
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-12">
-          <div data-reveal className="flex flex-col gap-6 lg:col-span-5">
-            <h2 id="journey-title" className="font-display text-section">
-              {journeyContent.headlineLines[0]}
-              <br />
-              {journeyContent.headlineLines[1]}
-              <br />
-              <span className="text-accent">
-                {journeyContent.headlineLines[2]}
-              </span>
-            </h2>
-
-            <p className="max-w-[34ch] text-muted">
-              {journeyContent.reflection}
-            </p>
-          </div>
-
-          <div
-            data-reveal-group
-            className="divide-y divide-border border-y border-border lg:col-span-7"
+        {/* Asymmetric headline & editorial note */}
+        <div
+          data-reveal
+          className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end lg:gap-12"
+        >
+          <h2
+            id="journey-title"
+            className="font-display text-section lg:col-span-8"
           >
-            {journeyContent.entries.map((entry) => (
-              <article
-                key={entry.index}
-                data-reveal-item
-                className="grid grid-cols-1 gap-4 py-8 sm:grid-cols-12 sm:gap-6"
-              >
-                <div className="flex items-baseline justify-between gap-3 sm:col-span-4 sm:flex-col sm:justify-start sm:gap-1.5">
-                  <span className="font-mono text-caption uppercase text-accent">
-                    {entry.index} / {entry.kind}
-                  </span>
-                  {entry.period && (
-                    <span className="font-mono text-caption text-muted">
-                      {entry.period}
-                    </span>
-                  )}
-                </div>
+            {journeyContent.headlineLines[0]}
+            <br />
+            {journeyContent.headlineLines[1]}
+            <br />
+            <span className="text-accent">
+              {journeyContent.headlineLines[2]}
+            </span>
+          </h2>
 
-                <div className="flex flex-col gap-2 sm:col-span-8">
-                  <h3 className="font-display text-card text-foreground">
-                    {entry.title}
-                  </h3>
-                  <p className="font-mono text-caption uppercase text-muted">
-                    {entry.organizationOrFocus}
-                  </p>
-                  <p className="pt-1 text-sm leading-relaxed text-muted">
-                    {entry.summary}
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
+          <p className="max-w-[34ch] text-muted lg:col-span-4 lg:justify-self-end">
+            {journeyContent.reflection}
+          </p>
         </div>
+
+        <JourneyTimeline entries={journeyContent.entries} />
       </ScrollReveal>
     </section>
   );
