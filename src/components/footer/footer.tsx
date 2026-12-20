@@ -1,5 +1,11 @@
 import { contactContent } from "@/data/contact";
-import { navItems } from "@/data/navigation";
+
+const footerLinks = [
+  { id: "work", label: "Projects" },
+  { id: "expertise", label: "Stack" },
+  { id: "journey", label: "Journey" },
+  { id: "contact", label: "Contact" },
+] as const;
 
 async function CopyrightYear() {
   "use cache";
@@ -20,7 +26,7 @@ export function Footer() {
               Hilmy Putra
             </p>
             <p className="font-mono text-caption uppercase text-muted">
-              Full-Stack Developer · Information Systems
+              Full-Stack Developer
             </p>
           </div>
 
@@ -28,7 +34,7 @@ export function Footer() {
             aria-label="Footer sections"
             className="flex flex-wrap gap-x-5 gap-y-2 lg:col-span-4"
           >
-            {navItems.map((item) => (
+            {footerLinks.map((item) => (
               <a
                 key={item.id}
                 href={`#${item.id}`}
@@ -42,6 +48,7 @@ export function Footer() {
           <div className="flex flex-wrap gap-x-5 gap-y-2 lg:col-span-3 lg:justify-end">
             <a
               href={contactContent.primaryEmail.href}
+              aria-label={`Email ${contactContent.primaryEmail.value}`}
               className="inline-flex min-h-11 items-center font-mono text-caption uppercase text-muted transition-colors duration-200 hover:text-accent"
             >
               Email
@@ -63,8 +70,8 @@ export function Footer() {
 
         <div className="flex flex-col gap-4 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="font-mono text-caption text-muted">
-            © <CopyrightYear /> Hilmy Putra — Designed &amp; built with
-            intention.
+            © <CopyrightYear /> Hilmy Putra — Built with Next.js, Three.js &amp;
+            GSAP.
           </p>
 
           <a

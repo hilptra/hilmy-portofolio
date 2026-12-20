@@ -1,5 +1,6 @@
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { contactContent } from "@/data/contact";
+import { CopyEmailButton } from "./copy-email-button";
 
 export function Contact() {
   return (
@@ -23,7 +24,7 @@ export function Contact() {
           </p>
         </div>
 
-        {/* Closing editorial statement & primary email CTA */}
+        {/* Closing editorial statement & primary email actions */}
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end lg:gap-12">
           <div data-reveal className="flex flex-col gap-6 lg:col-span-7">
             <h2
@@ -42,14 +43,19 @@ export function Contact() {
               {contactContent.supportingCopy}
             </p>
 
-            <div className="pt-2">
+            <div className="flex flex-col items-start gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
               <a
                 href={contactContent.primaryEmail.href}
+                aria-label={`Send email to ${contactContent.primaryEmail.value}`}
                 className="inline-flex min-h-12 items-center justify-center gap-3 rounded-button bg-foreground px-6 font-medium text-background transition-colors duration-200 hover:bg-accent hover:text-paper"
               >
-                <span>{contactContent.primaryEmail.value}</span>
+                <span className="break-all sm:break-normal">
+                  {contactContent.primaryEmail.value}
+                </span>
                 <span aria-hidden="true">↗</span>
               </a>
+
+              <CopyEmailButton email={contactContent.primaryEmail.value} />
             </div>
           </div>
 
@@ -68,7 +74,7 @@ export function Contact() {
                     aria-label={`${channel.label}: ${channel.value}${
                       channel.external ? " (opens in a new tab)" : ""
                     }`}
-                    className="group flex min-h-14 items-center justify-between gap-4 py-3 text-foreground transition-colors duration-200 hover:text-accent"
+                    className="flex min-h-14 items-center justify-between gap-4 py-3 text-foreground transition-colors duration-200 hover:text-accent"
                   >
                     <span className="font-mono text-caption uppercase text-muted">
                       {channel.label}
