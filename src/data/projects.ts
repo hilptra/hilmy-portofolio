@@ -1,18 +1,19 @@
-export interface ProjectLink {
-  label: string;
-  href: string;
-}
-
 export interface ProjectEntry {
+  slug: string;
   index: string;
   title: string;
   subtitle: string;
-  scope: string;
-  statusNote?: string;
-  summary: string;
-  highlights: readonly string[];
-  stack: readonly string[];
-  links: readonly ProjectLink[];
+  category: string;
+  role: string;
+  status: string;
+  featured?: boolean;
+  technologies: readonly string[];
+  objective: string;
+  features: readonly string[];
+  contribution: string;
+  projectFocus: string;
+  liveUrl?: string;
+  repositoryUrl?: string;
 }
 
 export const selectedWorksContent = {
@@ -20,23 +21,18 @@ export const selectedWorksContent = {
   eyebrow: "Selected Works",
   headlineLines: ["Selected Works.", "Built end-to-end."] as const,
   introNote:
-    "Full-stack web applications and interactive builds—covering catalogs, relational data, APIs, and frontend craft.",
+    "Full-stack web applications and interactive builds—inspect each case study for architecture, scope, and verified links.",
   projects: [
     {
+      slug: "gamevo-store",
       index: "01",
       title: "Gamevo Store",
       subtitle: "Full-Stack Game Top-Up Platform",
-      scope: "Individual Project",
-      statusNote: "Midtrans Sandbox environment · Repository pending",
-      summary:
-        "A full-stack game top-up platform demonstrating game catalog browsing, order and payment workflow, transaction handling, and top-up fulfillment/recovery using Midtrans Sandbox.",
-      highlights: [
-        "Game catalog & product browsing",
-        "Order & Midtrans Sandbox payment workflow",
-        "Transaction state handling",
-        "Top-up fulfillment & recovery flow",
-      ],
-      stack: [
+      category: "Full-Stack Web Platform",
+      role: "Individual Project — Full-Stack Development",
+      status: "Sandbox Environment · Repository Pending",
+      featured: true,
+      technologies: [
         "Next.js",
         "React",
         "TypeScript",
@@ -45,34 +41,52 @@ export const selectedWorksContent = {
         "PostgreSQL",
         "Midtrans Sandbox",
       ],
-      links: [],
+      objective:
+        "Build an end-to-end game top-up platform covering game catalog browsing, authentication, order management, and Midtrans Snap Sandbox payment workflows.",
+      features: [
+        "Game catalog & top-up products",
+        "Authentication & order management",
+        "Midtrans Snap Sandbox payment flow",
+        "Payment webhook & status reconciliation",
+        "Top-up fulfillment & recovery workflows",
+      ],
+      contribution:
+        "Designed and implemented both the Next.js/TypeScript frontend and the Laravel/PostgreSQL backend, including Midtrans Snap Sandbox integration and transaction reconciliation.",
+      projectFocus:
+        "Transactional workflow reliability, webhook status reconciliation, and Sandbox-only payment testing.",
     },
     {
+      slug: "city-library",
       index: "02",
       title: "City Library",
       subtitle: "Web-Based Library Management Application",
-      scope: "Individual Project",
-      summary:
-        "A web-based digital library application focused on structured book discovery and catalog browsing, built with server-rendered Laravel Blade views and Alpine.js.",
-      highlights: [
-        "Digital library & book discovery experience",
-        "Server-rendered Blade architecture",
+      category: "Web Application",
+      role: "Individual Project — Full-Stack Web Development",
+      status: "Live Deployment",
+      technologies: ["Laravel", "PHP", "MySQL", "Alpine.js", "Blade"],
+      objective:
+        "Provide a structured digital library experience for browsing book catalogs, exploring categories and recommendations, and supporting membership registration.",
+      features: [
+        "Digital library & book catalog",
+        "Categories & recommendations",
+        "Membership registration",
+        "Frequently asked questions (FAQ)",
       ],
-      stack: ["Laravel", "PHP", "MySQL", "Alpine.js", "Blade"],
-      links: [{ label: "Live Site", href: "https://hilmy.alwaysdata.net/" }],
+      contribution:
+        "Built the full-stack Laravel application with MySQL persistence, server-rendered Blade templates, and lightweight Alpine.js interactions.",
+      projectFocus:
+        "Organized catalog discovery and server-rendered web clarity.",
+      liveUrl: "https://hilmy.alwaysdata.net/",
     },
     {
+      slug: "pakelagi",
       index: "03",
       title: "Pakelagi",
       subtitle: "Preloved Marketplace Platform",
-      scope: "Individual Project",
-      summary:
-        "A preloved marketplace platform centered on product catalog browsing and shopping discovery, pairing a Next.js frontend with a Laravel and MySQL backend.",
-      highlights: [
-        "Preloved product catalog & discovery",
-        "Media handling via Cloudinary & API testing with Postman",
-      ],
-      stack: [
+      category: "Full-Stack Marketplace",
+      role: "Individual Project — Full-Stack Development",
+      status: "Live Deployment",
+      technologies: [
         "Laravel",
         "Next.js",
         "MySQL",
@@ -81,21 +95,28 @@ export const selectedWorksContent = {
         "EthioDeploy",
         "Postman",
       ],
-      links: [{ label: "Live Site", href: "https://pakelagi.vercel.app/" }],
+      objective:
+        "Create a preloved fashion marketplace centered on clean product catalog presentation and straightforward shopping discovery.",
+      features: [
+        "Preloved fashion product catalog",
+        "Product discovery & presentation",
+        "Media delivery via Cloudinary",
+      ],
+      contribution:
+        "Developed the Next.js storefront and Laravel/MySQL backend, integrating Cloudinary media handling and verifying API endpoints with Postman.",
+      projectFocus:
+        "Visual product presentation and decoupled frontend-backend delivery.",
+      liveUrl: "https://pakelagi.vercel.app/",
     },
     {
+      slug: "personal-portfolio",
       index: "04",
       title: "Personal Portfolio",
       subtitle: "Interactive Full-Stack Developer Portfolio",
-      scope: "Ongoing Development",
-      statusNote: "Active iterative build",
-      summary:
-        "An ongoing experimental editorial portfolio combining Next.js App Router, a procedural Three.js / React Three Fiber sculpture, and a scoped GSAP motion architecture.",
-      highlights: [
-        "Hybrid dark/light editorial design system",
-        "Lazy-loaded 3D sculpture & GSAP entrance foundation",
-      ],
-      stack: [
+      category: "Interactive Editorial",
+      role: "Individual Project — Design & Engineering",
+      status: "Ongoing Development",
+      technologies: [
         "Next.js",
         "React",
         "TypeScript",
@@ -106,12 +127,19 @@ export const selectedWorksContent = {
         "Git",
         "pnpm",
       ],
-      links: [
-        {
-          label: "GitHub Repository",
-          href: "https://github.com/hilptra/hilmy-portofolio",
-        },
+      objective:
+        "Present Full-Stack Developer work through an experimental editorial layout, a procedural 3D sculpture, and reduced-motion-aware scroll choreography.",
+      features: [
+        "Hybrid dark/light editorial design system",
+        "Procedural 3D sculpture with React Three Fiber",
+        "Scoped GSAP motion architecture & scroll reveals",
+        "Accessible navigation & responsive mobile-first layout",
       ],
+      contribution:
+        "Ongoing architecture, visual direction, procedural Three.js material/lighting setup, and GSAP motion integration.",
+      projectFocus:
+        "Editorial typography, progressive WebGL performance, and clean server/client boundaries.",
+      repositoryUrl: "https://github.com/hilptra/hilmy-portofolio",
     },
   ] satisfies readonly ProjectEntry[],
 } as const;
