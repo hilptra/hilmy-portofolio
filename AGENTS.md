@@ -9,10 +9,11 @@ unless a more specific, user-approved task instruction narrows the scope.
 ## 1. Project Identity
 
 **Project:** Hilmy Putra — Personal Portfolio  
-**Purpose:** Build a distinctive, premium, interactive personal portfolio that presents
-design and software engineering work through a cohesive digital experience.
+**Positioning:** Creative Technologist — Creative Thinking × Thoughtful Design × Solid Engineering.  
+**Art Direction:** **Experimental Editorial — Hybrid Creative Technologist Portfolio**
 
-This is a personal portfolio, not a creative agency or SaaS landing page.
+This is a personal portfolio that should feel like an experimental, characterful publication
+of a creative technologist—not a creative agency, SaaS landing page, or generic developer template.
 
 ### Product principles
 
@@ -32,9 +33,9 @@ The portfolio must not look or read like a generic AI-generated template.
 
 ### Avoid
 
+- Generic developer portfolio layouts or easily recognizable landing page templates.
 - Repetitive grids of identical rounded cards without a clear information purpose.
-- Purple/blue gradients, neon glow, glassmorphism, blur, and shadows applied everywhere.
-- Generic SaaS layouts or predictable template compositions.
+- Decorative gradients, excessive glassmorphism, glow, neon effects, and heavy shadows.
 - Decorative elements that do not support meaning, hierarchy, or interaction.
 - Excessive pill shapes, oversized headings without typographic intent, and arbitrary
   floating badges.
@@ -46,11 +47,11 @@ The portfolio must not look or read like a generic AI-generated template.
 
 ### Require
 
-- A deliberate art direction with a recognizable visual point of view.
+- A deliberate editorial art direction with a recognizable visual point of view.
 - Strong typography, considered spacing, intentional asymmetry, and clear hierarchy.
 - Distinctive compositions rather than repeated component templates.
-- Meaningful motion and interactions that improve understanding or create a coherent
-  experience.
+- Meaningful, restrained motion and interactions that improve understanding or create a
+  coherent experience.
 - Specific, truthful content grounded in information provided by the user.
 - Visual consistency without making every section look identical.
 
@@ -64,13 +65,14 @@ Inspect the repository before relying on this list. The installed versions and e
 configuration are authoritative; do not upgrade or replace them without a justified,
 approved reason.
 
-Current project baseline:
+Current installed baseline:
 
-- Next.js App Router
-- React
+- Next.js App Router (`16.x`)
+- React (`19.x`)
 - TypeScript with strict checking
-- Tailwind CSS 4
-- pnpm
+- Tailwind CSS 4 (`@tailwindcss/turbopack`)
+- Three.js & React Three Fiber (used for the Hero 3D signature artwork)
+- `pnpm`
 
 ### Optional technologies — use selectively
 
@@ -79,14 +81,12 @@ These are tools available for consideration, not mandatory dependencies:
 | Technology | Appropriate use |
 |---|---|
 | Motion | UI transitions, component animation, and interaction |
-| Three.js | Custom real-time 3D scenes |
-| React Three Fiber | Declarative React integration for Three.js |
 | GSAP | Complex, sequenced timelines where it offers a clear advantage |
 | Lenis | Smooth-scroll enhancement only when it improves usability |
 
 Rules:
 
-- Do not install all tools by default.
+- Do not install optional tools by default.
 - Prefer the smallest suitable solution for the requirement.
 - Avoid overlapping animation systems without a clear architectural reason.
 - Do not introduce a dependency for an effect that can be implemented cleanly with
@@ -160,8 +160,8 @@ Treat this as a professional software project, not a disposable visual prototype
 
 ### 4.5 Styling and design system
 
-- Treat the established design tokens in `globals.css` as the source of truth.
-- Reuse tokens for colors, typography, spacing, radii, and layout.
+- Treat the established design tokens in `src/app/globals.css` as the source of truth.
+- Reuse semantic tokens and surface classes instead of hardcoding colors across components.
 - Do not introduce arbitrary values when an existing token or scale is suitable.
 - Avoid conflicting styling systems or unnecessary custom CSS.
 - Keep responsive behavior close to the component or layout it governs, while avoiding
@@ -188,89 +188,96 @@ Treat this as a professional software project, not a disposable visual prototype
 
 ## 5. Visual Design System
 
-The intended direction is **Premium Dark Futuristic Editorial**.
+The portfolio follows an **Experimental Editorial — Hybrid Creative Technologist Portfolio**
+direction with alternating dark and light editorial sections.
 
-### Core palette
+### Color palette
 
-| Token | Value |
-|---|---|
-| Background | `#070910` |
-| Secondary background | `#0C1020` |
-| Card | `#12182A` |
-| Elevated surface | `#1A2238` |
-| Primary violet | `#8B5CF6` |
-| Blue | `#3B82F6` |
-| Cyan | `#22D3EE` |
-| Main text | `#F1F5F9` |
-| Muted text | `#94A3B8` |
-| Border | `rgba(148, 163, 184, 0.15)` |
+| Token | CSS Variable | Value |
+|---|---|---|
+| Ink Black | `--ink` | `#101114` |
+| Warm Paper | `--paper` | `#F1F0EA` |
+| Acid Lime | `--lime` | `#C5F169` |
+| Electric Blue | `--blue` | `#6678FF` |
+| Soft Coral | `--coral` | `#E77C55` |
+| Slate | `--slate` | `#777B84` |
 
-Typography direction:
+### Hybrid surfaces
 
-- Space Grotesk for display/headings.
-- Inter for body and UI.
-- Use responsive type scales and preserve readable line lengths.
+- **Dark sections (`.surface-dark`):** Ink Black background (`#101114`), Warm Paper
+  foreground (`#F1F0EA`), accessible muted light gray, and Acid Lime (`#C5F169`) as the
+  primary signature accent.
+- **Light sections (`.surface-light`):** Warm Paper background (`#F1F0EA`), Ink Black
+  foreground (`#101114`), accessible dark gray, and Electric Blue (`#6678FF`) or Ink
+  Black as accent.
+- **Contrast rule:** Do not use Acid Lime as small text on Warm Paper backgrounds due to
+  insufficient contrast. Use semantic tokens (`--background`, `--foreground`, `--muted`,
+  `--border`, `--elevated`, `--accent`, `--highlight`) so components adapt cleanly per surface.
+- **No theme toggle:** Hybrid surfaces are intentional per-section art direction, not a
+  user-controlled dark/light switch.
 
-Design guidance:
+### Typography
 
-- Use violet, blue, and cyan selectively; do not make every section a gradient.
-- Use glass or translucent surfaces only when they support depth or hierarchy.
-- Maintain deliberate contrast and readable text.
-- Use whitespace and composition rather than decoration to create sophistication.
-- Keep the visual language coherent while allowing individual sections to have their own
-  composition.
+- **Display / Headings:** Space Grotesk (`--font-display`), expressive scale with fluid
+  sizing (`clamp()`) and intentional line breaks.
+- **Body / UI:** Inter (`--font-sans`), comfortable line lengths and clear contrast.
+- **Metadata & Annotations:** System monospace stack (`--font-mono`) for section indexes,
+  labels, project metadata, and technical annotations without downloading extra web fonts.
 
-Do not replace the established palette or typography without an explicit design reason.
+### Layout and section rhythm
 
-## 6. 3D and Immersive Experience
+- Editorial composition with asymmetric grids, intentional whitespace, thin borders, and
+  restrained graphic annotations.
+- Container max width around `1200px` (`--container-max`) with responsive gutters (`--gutter`).
+- Avoid making every section look identical or turning all content into uniform rounded cards.
 
-3D is an important part of the intended portfolio identity. The direction may include an
-abstract organic liquid-glass / iridescent-chrome centerpiece.
+Planned hybrid section rhythm:
 
-The goal is a high-quality, art-directed 3D experience — not a generic spinning object.
+1. **Hero** — Dark (signature 3D cover)
+2. **About** — Light editorial
+3. **Expertise** — Dark experimental
+4. **Selected Works** — Light editorial
+5. **Journey** — Dark editorial
+6. **Contact** — Light editorial
 
-### Visual quality
+This rhythm guides visual contrast across the page, not a requirement for identical layouts.
 
-- Pay attention to form, silhouette, material, lighting, reflections, camera, composition,
-  and motion.
-- Make the object feel integrated with the typography and page composition.
-- Ensure motion is intentional, subtle where appropriate, and never competes with content.
-- Avoid default-looking geometry, generic shader effects, and gratuitous movement.
+## 6. Hero and 3D Signature Artwork
+
+The 3D sculpture (`src/components/hero/`) is the portfolio's signature artwork and
+recognizable visual identity—not a generic spinning primitive.
+
+### Visual and editorial standards
+
+- Hero must carry a strong editorial identity, clear hierarchy, and responsive composition.
+- Never sacrifice text readability or interactive CTA usability for the artwork.
+- Do not change the sculpture's geometry, physical material, or procedural studio
+  environment without a clear, justified design or technical reason.
 
 ### Engineering and runtime quality
 
-- Load heavy 3D code only when needed; use dynamic import and lazy loading appropriately.
-- Provide a meaningful static or lightweight fallback when WebGL is unavailable or disabled.
-- Respect reduced-motion preferences.
-- Consider device capability, viewport size, pixel ratio, GPU load, memory, and thermal
-  impact.
-- Avoid unnecessary re-renders and allocations in render loops.
-- Reuse geometry and materials where appropriate; dispose of GPU resources correctly.
-- Keep shaders, textures, geometry complexity, and post-processing within a deliberate
-  performance budget.
-- Do not force desktop-quality rendering on mobile devices.
-- Ensure the page remains usable if the 3D scene fails to load.
+- Lazy-load the 3D scene (`next/dynamic` with `ssr: false`); never block initial render.
+- Detect device capability profiles (`unsupported`, `still`, `lite`, `full`) and reduce
+  dpr and geometry detail on touch or lower-powered devices.
+- Respect `prefers-reduced-motion` (render a single static frame in `still` mode).
+- Provide a static poster fallback (`SculpturePoster`) reserving the exact layout box to
+  prevent layout shift.
+- Wrap the Canvas in a WebGL error boundary (`SceneBoundary`) so failures fall back cleanly.
+- Pause rendering when off-screen using `IntersectionObserver`.
+- Dispose geometry, materials, environment textures, and event listeners on unmount.
+- Mutate transforms via refs in `useFrame`; never trigger React state updates per frame.
 
-Do not introduce 3D libraries until the phase that actually needs them.
-
-## 7. Animation, Scrolling, and Interaction
+## 7. Motion and Interaction
 
 Motion should reinforce hierarchy, feedback, continuity, or storytelling.
 
 - Prefer transform and opacity animations where practical.
-- Avoid layout-thrashing animations and excessive simultaneous effects.
-- Keep transitions responsive and interruptible where appropriate.
+- Use motion purposefully and with restraint; avoid layout-thrashing animations.
 - Respect `prefers-reduced-motion`.
-- Do not hijack scrolling or prevent normal browser navigation.
-- Do not make important content available only through hover.
-- Ensure pointer-based effects have touch-friendly alternatives or are disabled where
-  unsuitable.
-- Avoid global smooth scrolling if it harms accessibility, browser expectations, or
-  perceived performance.
-
-Choose Motion, GSAP, Lenis, CSS, or native browser APIs based on the actual interaction.
-Do not combine libraries without a clear need. GSAP and Lenis are optional tools, not
-default requirements.
+- Avoid scroll-jacking, excessive parallax, and unnecessary continuous animations.
+- Do not make important content or interactions available only through hover.
+- Ensure full keyboard accessibility and touch-friendly alternatives for pointer effects.
+- Do not add animation libraries without a clearly justified need.
 
 ## 8. Performance Standards
 
@@ -281,45 +288,41 @@ Prioritize:
 - Core Web Vitals and real user experience.
 - Fast initial rendering and useful content visibility.
 - Minimal JavaScript and client-side hydration.
-- Route-level and component-level code splitting where beneficial.
-- Lazy loading for below-the-fold and expensive content.
+- Dynamic imports for heavy components where appropriate.
 - Optimized images, fonts, and other assets.
 - Avoiding layout shift and oversized media.
-- Efficient React rendering and state updates.
-- Controlled animation, GPU, and WebGL workloads.
-- Good performance on mid-range mobile devices, not only developer hardware.
-
-Use measurements and profiling before making speculative optimizations. Treat Lighthouse
-scores as useful diagnostics, not as a substitute for real-device usability.
+- Efficient React rendering and minimal state updates.
+- Controlled animation, GPU, and WebGL workloads on mid-range mobile devices.
 
 Do not add preloading, caching, memoization, or complex optimization patterns without
 understanding their actual benefit.
 
 ## 9. Responsive Design and Accessibility
 
-Every UI change must be checked at these viewport widths:
+Every UI change must be analyzed and checked across these viewport widths:
 
-- Small mobile: 360px
-- Common mobile: 390px
-- Tablet: 768px
-- Small desktop: 1024px
-- Desktop: 1440px
-- Large desktop: 1920px where relevant
+- Small mobile: `360px`
+- Mobile: `390–430px`
+- Tablet: `768–835px` (and `640px+` breakpoint behavior)
+- Desktop: `1024–1440px`
+- Large desktop: `1920px`
 
-Requirements:
+### Responsive requirements
 
-- Mobile-first implementation.
-- Recompose layouts for smaller screens instead of merely shrinking desktop layouts.
-- No unintended horizontal overflow, clipped text, overlap, or inaccessible controls.
-- Check typography, line breaks, spacing, card proportions, image crops, navigation,
-  dropdowns, buttons, and touch targets.
-- Do not rely on hover for essential interactions.
-- Use semantic HTML and accessible names.
-- Support keyboard navigation and visible focus states.
-- Use ARIA only when native HTML semantics are insufficient.
-- Maintain sufficient contrast and logical heading order.
-- Respect reduced-motion preferences.
-- Test both pointer and keyboard interaction for interactive components.
+- Mobile-first implementation; recompose layouts intentionally for smaller screens rather
+  than mechanically compressing desktop layouts.
+- Check typography wrapping, horizontal overflow, grid composition, navigation clearance,
+  button dimensions, spacing/padding, sculpture placement, text readability, and touch targets.
+
+### Accessibility requirements
+
+- Use semantic landmarks (`header`, `nav`, `main`, `section`) and logical heading hierarchy.
+- Support full keyboard navigation and visible focus indicators (`:focus-visible`).
+- Use ARIA attributes only when native HTML semantics are insufficient.
+- Maintain sufficient color contrast across both dark and light surfaces.
+- Provide accessible names for controls and ensure decorative artwork (`aria-hidden="true"`)
+  does not interfere with screen readers.
+- Respect `prefers-reduced-motion`.
 
 Aim for WCAG 2.2 AA where applicable.
 
@@ -336,135 +339,76 @@ Aim for WCAG 2.2 AA where applicable.
 ## 11. SEO and Metadata
 
 - Use meaningful page titles and descriptions.
-- Use semantic landmarks and a logical heading hierarchy.
-- Provide descriptive alternative text for meaningful images; use empty alt text for
-  purely decorative images.
+- Use semantic document structure and landmarks.
+- Provide descriptive alternative text for meaningful images; use empty alt text (`alt=""`)
+  or `aria-hidden="true"` for purely decorative visuals.
 - Ensure links have meaningful labels.
 - Add structured data only when accurate and justified.
 - Avoid keyword stuffing and generic metadata.
 
-## 12. Mandatory Workflow for Every Phase
+## 12. AI Agent Workflow
 
-Follow this sequence for every implementation task.
+Follow this sequence for every task:
 
-### Step 1 — Audit first
+1. **Audit actual state:** Read `AGENTS.md`, inspect relevant files, installed versions,
+   and `git status` without discarding existing user changes.
+2. **Identify root cause and scope:** Separate confirmed facts from assumptions and define
+   minimal scope boundaries.
+3. **Plan briefly:** Summarize findings and present a concise implementation plan before
+   editing.
+4. **Implement minimally:** Make focused, incremental changes within scope. Do not touch
+   unrelated files, perform large unrequested refactors, or add out-of-scope features.
+5. **Review diff:** Inspect the complete `git diff` to verify cleanliness and scope.
+6. **Run technical validation:**
+   ```bash
+   pnpm lint
+   pnpm exec tsc --noEmit
+   pnpm build
+   ```
+   (Run `pnpm build` when relevant and possible. Never claim a check passed without running
+   it, and never suppress warnings with `--force`, `--legacy-peer-deps`, or overrides.)
+7. **Report:** State changes made, validation results, risks, and honest limitations.
 
-Before editing:
+### Visual Verification Rule
 
-- Read this `AGENTS.md`.
-- Inspect relevant files and existing architecture.
-- Check installed versions, scripts, conventions, and current implementation.
-- Identify existing behavior that must be preserved.
-- Check Git status and do not overwrite unrelated user changes.
-- Identify risks, dependencies, and scope boundaries.
+**IMPORTANT:**
 
-### Step 2 — Plan
+- AI agents must **not** take screenshots or instruct other tools/subagents to capture
+  automated screenshots for visual validation.
+- The project owner inspects the rendered UI directly in the browser.
+- AI agents are responsible for code audit, responsive CSS analysis, technical validation,
+  accessibility review, and reporting visual limitations that cannot be verified from code.
+- Do not routinely ask the project owner for screenshots unless genuinely required to
+  diagnose a specific issue.
 
-- Summarize findings.
-- Propose the smallest implementation plan that satisfies the task.
-- Identify files likely to change.
-- Explain any dependency or architecture decision.
-- Wait for approval when the requested scope or a material decision is ambiguous.
+## 13. Git Workflow
 
-### Step 3 — Implement within scope
+- **Development branch:** `develop`
+- **Stable branch:** `main`
+- Do **not** commit or push without explicit instruction from the project owner.
+- Do **not** switch branches automatically, reset, force-push, or run destructive Git
+  operations.
+- Never discard uncommitted user changes.
+- Once a phase is complete, report that the changes are ready for review and commit.
+- `main` receives changes only through a merge approved by the project owner.
 
-- Make focused, incremental changes.
-- Preserve existing working behavior.
-- Follow the standards in this document.
-- Do not refactor unrelated code.
-- Do not add speculative features or future-phase work.
-- Do not change dependencies, configuration, or data structures without justification.
+## 14. Communication
 
-### Step 4 — Validate
-
-Run relevant checks, normally:
-
-```bash
-pnpm lint
-pnpm build
-```
-
-Also perform relevant type checks, tests, browser checks, responsive checks, accessibility
-checks, or performance measurements when applicable and available.
-
-Do not claim a check passed unless it was actually run successfully. If an environment
-limitation prevents a check, report the exact limitation and distinguish it from a code
-failure.
-
-Do not suppress warnings or weaken rules merely to obtain a passing result. In particular,
-do not use `--force`, `--legacy-peer-deps`, or dependency overrides solely to hide peer
-dependency warnings.
-
-### Step 5 — Report
-
-Report:
-
-- What was audited.
-- What changed and why.
-- Files changed.
-- Architecture and dependency decisions.
-- Validation commands and actual results.
-- Responsive, accessibility, and performance checks performed.
-- Known limitations, risks, and remaining technical debt.
-
-Do not claim visual or responsive verification based only on a successful build. Browser
-screenshots or direct browser inspection are required for visual sign-off.
-
-## 13. Scope and Change Control
-
-- Implement only the requested phase.
-- Do not build later-phase features early.
-- Do not make unrelated formatting or refactoring changes.
-- Avoid migrations, backend services, databases, CMS, authentication, or APIs unless
-  explicitly required and approved.
-- Do not delete files or alter established behavior without explaining why.
-- Keep changes reviewable and reasonably small.
-- If the task reveals a larger architectural issue, report it and propose a separate phase
-  rather than silently expanding scope.
-
-## 14. Git and Delivery Workflow
-
-Branch strategy:
-
-- `main` is the GitHub default branch and stable release branch.
-- `develop` is the active integration and development branch.
-- Perform normal feature work on `develop`.
-- Do not commit feature work directly to `main`.
-- Merge `develop` into `main` only after review and explicit user approval.
-
-The user runs Git commands, commits, pushes, and merges.
-
-Unless explicitly requested, do not commit, push, merge, rebase, reset, or change branches.
-Never discard user changes.
-
-After a phase passes review, provide a concise suggested commit message and the exact
-commands to commit and push `develop`.
-
-## 15. Communication
-
-- Communicate with the user in Indonesian.
-- Be direct, practical, and transparent.
-- Explain technical trade-offs in understandable terms.
-- Do not overstate quality, test coverage, performance, or completion.
+- Communicate with the user in **Indonesian**.
+- Be direct, concise, and practical.
 - Separate confirmed facts, assumptions, and recommendations.
-- Ask only for information that is genuinely needed.
-- Do not proceed beyond the approved phase without agreement.
+- Always provide exact file paths and locations of changes.
+- Never state a task is complete if required validations or work remain unfinished.
 
----
+## 15. Definition of Done
 
-## Final Quality Bar
+A task is complete only when:
 
-A phase is not complete merely because the code compiles.
-
-Before considering work complete, ask:
-
-1. Is the result visually intentional and free from generic AI-template patterns?
-2. Is the implementation clean, correctly typed, and easy to maintain?
-3. Is the architecture appropriate without being over-engineered?
-4. Does it work across required screen sizes and input methods?
-5. Is it accessible and respectful of reduced motion?
-6. Does it avoid unnecessary JavaScript, dependencies, and runtime cost?
-7. Have relevant checks actually been run and reported honestly?
-8. Are all claims and portfolio content truthful and approved?
-
-If any critical answer is no, address it or clearly report why it remains unresolved.
+1. Implementation stays strictly within approved scope.
+2. No unrelated files or configurations were modified.
+3. `pnpm lint` and `pnpm exec tsc --noEmit` are clean.
+4. `pnpm build` succeeds when relevant and possible.
+5. Responsive behavior has been analyzed across required breakpoints.
+6. Accessibility and performance implications have been reviewed.
+7. The full `git diff` has been inspected.
+8. No unverified visual claims are made.
