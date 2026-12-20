@@ -1,0 +1,88 @@
+import { expertiseContent } from "@/data/expertise";
+
+export function Expertise() {
+  return (
+    <section
+      id="expertise"
+      aria-labelledby="expertise-title"
+      className="surface-dark border-t border-border"
+    >
+      <div className="container-page section-space flex flex-col gap-12 lg:gap-16">
+        {/* Top editorial rule */}
+        <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
+          <p className="flex items-center gap-3 font-mono text-caption uppercase text-muted">
+            <span
+              aria-hidden="true"
+              className="size-1.5 rounded-full bg-accent"
+            />
+            {expertiseContent.sectionIndex}
+          </p>
+          <p className="font-mono text-caption uppercase text-muted">
+            {expertiseContent.eyebrow}
+          </p>
+        </div>
+
+        {/* Asymmetric headline & editorial note */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end lg:gap-12">
+          <h2
+            id="expertise-title"
+            className="font-display text-section lg:col-span-8"
+          >
+            {expertiseContent.headlineLines[0]}
+            <br />
+            {expertiseContent.headlineLines[1]}
+            <br />
+            <span className="text-accent">
+              {expertiseContent.headlineLines[2]}
+            </span>
+          </h2>
+
+          <p className="max-w-[34ch] text-muted lg:col-span-4 lg:justify-self-end">
+            {expertiseContent.introNote}
+          </p>
+        </div>
+
+        {/* Three horizontal editorial bands separated by hairline rules */}
+        <div className="divide-y divide-border border-y border-border">
+          {expertiseContent.groups.map((group) => (
+            <article
+              key={group.index}
+              className="grid grid-cols-1 gap-6 py-8 sm:py-10 lg:grid-cols-12 lg:gap-8 lg:py-12"
+            >
+              <div className="flex items-baseline gap-3 lg:col-span-2 lg:flex-col lg:gap-1.5">
+                <span className="font-display text-card font-medium text-accent">
+                  {group.index}
+                </span>
+                <span className="font-mono text-caption uppercase text-muted">
+                  {group.cue}
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-3 lg:col-span-5">
+                <h3 className="font-display text-card text-foreground">
+                  {group.title}
+                </h3>
+                <p className="max-w-[38ch] text-muted">{group.approach}</p>
+              </div>
+
+              <ul className="grid grid-cols-1 gap-x-6 gap-y-2 self-start sm:grid-cols-2 lg:col-span-5">
+                {group.focuses.map((focus) => (
+                  <li
+                    key={focus}
+                    className="flex items-center gap-3 border-b border-border/60 py-2 text-sm text-foreground/90"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="h-px w-3 shrink-0 bg-accent/70"
+                    />
+                    <span>{focus}</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
