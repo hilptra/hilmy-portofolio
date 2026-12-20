@@ -16,10 +16,25 @@ const spaceGrotesk = Space_Grotesk({
   display: "swap",
 });
 
+const siteTitle = "Hilmy Putra — Full-Stack Developer";
+const siteDescription =
+  "Personal portfolio of Hilmy Putra — Information Systems student and Full-Stack Developer building web applications and interactive digital experiences.";
+
 export const metadata: Metadata = {
-  title: "Hilmy Putra — Full-Stack Developer",
-  description:
-    "Personal portfolio of Hilmy Putra — Information Systems student and Full-Stack Developer building web applications and interactive digital experiences.",
+  title: siteTitle,
+  description: siteDescription,
+  openGraph: {
+    title: siteTitle,
+    description: siteDescription,
+    type: "website",
+    locale: "en_US",
+    siteName: "Hilmy Putra",
+  },
+  twitter: {
+    card: "summary",
+    title: siteTitle,
+    description: siteDescription,
+  },
 };
 
 export const viewport: Viewport = {

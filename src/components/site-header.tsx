@@ -63,11 +63,22 @@ function useActiveSection(): SectionId | null {
       if (section) observer.observe(section);
     }
 
+    const onScroll = () => {
+      const nearBottom =
+        window.scrollY + window.innerHeight >=
+        document.documentElement.scrollHeight - 24;
+      if (nearBottom) {
+        setActive((prev) => (prev === "contact" ? prev : "contact"));
+      }
+    };
+
     window.addEventListener("hashchange", syncFromHash);
+    window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.cancelAnimationFrame(frame);
       observer.disconnect();
       window.removeEventListener("hashchange", syncFromHash);
+      window.removeEventListener("scroll", onScroll);
     };
   }, []);
 

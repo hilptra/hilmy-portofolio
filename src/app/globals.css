@@ -129,6 +129,10 @@
     scroll-padding-top: 5rem; /* clears the floating navigation */
   }
 
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
   body {
     min-height: 100dvh;
     background: var(--background);
