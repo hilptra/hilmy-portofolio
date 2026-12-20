@@ -1,3 +1,4 @@
+import { About } from "@/components/about/about";
 import { Hero } from "@/components/hero/hero";
 import { navItems, type SurfaceTone } from "@/data/navigation";
 
@@ -6,16 +7,17 @@ const surfaceClass: Record<SurfaceTone, string> = {
   light: "surface-light",
 };
 
-// The Hero is final for this phase. The remaining sections are structural
-// placeholders that establish the dark/light rhythm and keep every navigation
-// target valid; their content is built in later phases.
+// Hero and About are implemented. The remaining sections are structural
+// placeholders that preserve the hybrid dark/light rhythm and keep every
+// navigation target valid until their respective phases.
 export default function Home() {
   return (
     <>
       <Hero />
+      <About />
 
       {navItems
-        .filter((item) => item.id !== "home")
+        .filter((item) => item.id !== "home" && item.id !== "about")
         .map((item, index) => (
           <section
             key={item.id}
@@ -25,7 +27,7 @@ export default function Home() {
           >
             <div className="container-page section-space min-h-[60svh]">
               <p className="font-mono text-caption uppercase text-muted">
-                {String(index + 2).padStart(2, "0")} / {item.label} — placeholder
+                {String(index + 3).padStart(2, "0")} / {item.label} — placeholder
               </p>
             </div>
           </section>
