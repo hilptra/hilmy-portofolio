@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { MathUtils, MeshPhysicalMaterial, type Group } from "three";
 import { createSculptureGeometry } from "./sculpture-geometry";
@@ -12,19 +12,33 @@ const DETAIL = {
   lite: { loopSegments: 120, sectionSegments: 40 },
 } as const;
 
+const BASE_ROTATION_X = 1.05;
+const BASE_ROTATION_Y = 0.2;
+const BASE_ROTATION_Z = -0.35;
+
 const IDLE_SPIN_SPEED = 0.11; // radians per second
 const POINTER_TILT = 0.28; // radians at the viewport edge
 const SMOOTHING = 3.2;
+
+// Bounded scroll-linked offsets applied as Hero exits (progress 0 -> 1)
+const SCROLL_ROTATE_X = 0.32;
+const SCROLL_ROTATE_Y = 0.45;
+const SCROLL_ROTATE_Z = 0.25;
+const SCROLL_LIFT_Y = 0.18;
+const SCROLL_SCALE_REDUCTION = 0.12;
 
 type ActiveProfile = Exclude<SceneProfile, "unsupported">;
 
 interface SculptureProps {
   profile: ActiveProfile;
+  scrollProgress: RefObject<number>;
 }
 
-function Sculpture({ profile }: SculptureProps) {
+function Sculpture({ profile, scrollProgress }: SculptureProps) {
   const group = useRef<Group>(null);
   const pointer = useRef({ x: 0, y: 0 });
+  const idleSpin = useRef(0);
+  const hasInitialScale = useRef(false);
   const gl = useThree((state) => state.gl);
   const getState = useThree((state) => state.get);
   const invalidate = useThree((state) => state.invalidate);
@@ -85,7 +99,11 @@ function Sculpture({ profile }: SculptureProps) {
   // Static pose used for the single "still" frame and as the animation start.
   useLayoutEffect(() => {
     if (group.current) {
-      group.current.rotation.set(1.05, 0.2, -0.35);
+      group.current.rotation.set(
+        BASE_ROTATION_X,
+        BASE_ROTATION_Y,
+        BASE_ROTATION_Z,
+      );
       invalidate();
     }
   }, [invalidate]);
@@ -94,25 +112,62 @@ function Sculpture({ profile }: SculptureProps) {
     const target = group.current;
     if (!target) return;
 
-    // Fit the sculpture to whichever side of the canvas is shorter.
-    target.scale.setScalar(Math.min(viewport.width, viewport.height) / 3.5);
-    if (!animated) return;
+    const baseScale = Math.min(viewport.width, viewport.height) / 3.5;
+
+    if (!animated) {
+      target.scale.setScalar(baseScale);
+      return;
+    }
 
     const time = clock.elapsedTime;
-    target.rotation.z -= delta * IDLE_SPIN_SPEED;
+    const clampedDelta = Math.min(delta, 0.1);
+    const scroll = MathUtils.clamp(scrollProgress.current, 0, 1);
+
+    idleSpin.current -= clampedDelta * IDLE_SPIN_SPEED;
+
+    const targetScale = baseScale * (1 - scroll * SCROLL_SCALE_REDUCTION);
+    if (!hasInitialScale.current) {
+      target.scale.setScalar(targetScale);
+      hasInitialScale.current = true;
+    } else {
+      target.scale.setScalar(
+        MathUtils.damp(target.scale.x, targetScale, SMOOTHING, clampedDelta),
+      );
+    }
+
     target.rotation.x = MathUtils.damp(
       target.rotation.x,
-      1.05 + pointer.current.y * POINTER_TILT,
+      BASE_ROTATION_X +
+        pointer.current.y * POINTER_TILT +
+        scroll * SCROLL_ROTATE_X,
       SMOOTHING,
-      delta,
+      clampedDelta,
     );
     target.rotation.y = MathUtils.damp(
       target.rotation.y,
-      0.2 + pointer.current.x * POINTER_TILT + Math.sin(time * 0.35) * 0.08,
+      BASE_ROTATION_Y +
+        pointer.current.x * POINTER_TILT +
+        Math.sin(time * 0.35) * 0.08 +
+        scroll * SCROLL_ROTATE_Y,
       SMOOTHING,
-      delta,
+      clampedDelta,
     );
-    target.position.y = Math.sin(time * 0.6) * 0.06;
+    target.rotation.z = MathUtils.damp(
+      target.rotation.z,
+      BASE_ROTATION_Z + idleSpin.current + scroll * SCROLL_ROTATE_Z,
+      SMOOTHING,
+      clampedDelta,
+    );
+
+    // Keep vertical lift restrained on lite/mobile profiles so the sculpture
+    // stays centered inside its shorter responsive container.
+    const liftAmplitude = profile === "full" ? SCROLL_LIFT_Y : 0.08;
+    target.position.y = MathUtils.damp(
+      target.position.y,
+      Math.sin(time * 0.6) * 0.06 + scroll * liftAmplitude,
+      SMOOTHING,
+      clampedDelta,
+    );
   });
 
   return (
@@ -126,10 +181,16 @@ interface HeroSceneProps {
   profile: ActiveProfile;
   /** False while the hero is scrolled out of view, so the GPU can idle. */
   active: boolean;
+  scrollProgress: RefObject<number>;
   onReady: () => void;
 }
 
-export default function HeroScene({ profile, active, onReady }: HeroSceneProps) {
+export default function HeroScene({
+  profile,
+  active,
+  scrollProgress,
+  onReady,
+}: HeroSceneProps) {
   return (
     <Canvas
       frameloop={active && profile !== "still" ? "always" : "demand"}
@@ -138,7 +199,7 @@ export default function HeroScene({ profile, active, onReady }: HeroSceneProps) 
       gl={{ antialias: profile === "full", powerPreference: "high-performance" }}
       onCreated={onReady}
     >
-      <Sculpture profile={profile} />
+      <Sculpture profile={profile} scrollProgress={scrollProgress} />
     </Canvas>
   );
 }
