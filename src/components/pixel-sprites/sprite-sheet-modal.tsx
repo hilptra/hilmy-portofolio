@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react";
 import {
   HERO_SPRITES,
   HERO_SPRITE_KEYS,
@@ -22,17 +28,41 @@ interface SpriteSheetModalProps {
 export function SpriteSheetModal({ open, onClose }: SpriteSheetModalProps) {
   const [activeState, setActiveState] = useState<HeroSpriteState>("idle");
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
     if (open && !dialog.open) {
+      previousFocusRef.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
       dialog.showModal();
     } else if (!open && dialog.open) {
       dialog.close();
     }
   }, [open]);
+
+  function handleDialogClose() {
+    onClose();
+    previousFocusRef.current?.focus();
+  }
+
+  function handleTabKeyDown(
+    index: number,
+    event: KeyboardEvent<HTMLButtonElement>,
+  ) {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    const delta = event.key === "ArrowRight" ? 1 : -1;
+    const nextIndex =
+      (index + delta + HERO_SPRITE_STATES.length) % HERO_SPRITE_STATES.length;
+    setActiveState(HERO_SPRITE_STATES[nextIndex]);
+    tabRefs.current[nextIndex]?.focus();
+  }
 
   function handleBackdropClick(event: MouseEvent<HTMLDialogElement>) {
     if (event.target === dialogRef.current) {
@@ -43,7 +73,7 @@ export function SpriteSheetModal({ open, onClose }: SpriteSheetModalProps) {
   return (
     <dialog
       ref={dialogRef}
-      onClose={onClose}
+      onClose={handleDialogClose}
       onClick={handleBackdropClick}
       aria-labelledby="sprite-modal-title"
       className="m-auto w-[calc(100%-2rem)] max-w-3xl rounded bg-dark-teal text-warm-cream border-2 border-turquoise rpg-shadow-lg p-0 backdrop:bg-midnight-navy/80"
@@ -79,15 +109,20 @@ export function SpriteSheetModal({ open, onClose }: SpriteSheetModalProps) {
               role="tablist"
               aria-label="Sprite animation state"
             >
-              {HERO_SPRITE_STATES.map((state) => {
+              {HERO_SPRITE_STATES.map((state, idx) => {
                 const isSelected = activeState === state;
                 return (
                   <button
                     key={state}
+                    ref={(el) => {
+                      tabRefs.current[idx] = el;
+                    }}
                     type="button"
                     role="tab"
+                    tabIndex={isSelected ? 0 : -1}
                     aria-selected={isSelected}
                     onClick={() => setActiveState(state)}
+                    onKeyDown={(event) => handleTabKeyDown(idx, event)}
                     className={`min-h-9 px-2.5 py-1 rounded-xs font-label text-label-sm transition-colors duration-120 cursor-pointer ${
                       isSelected
                         ? "bg-pixel-yellow text-midnight-navy font-semibold"

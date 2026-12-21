@@ -2,6 +2,12 @@ import Image from "next/image";
 import { contactContent } from "@/data/contact";
 import { HeroEntrance } from "./hero-entrance";
 import { HeroIslandStage } from "./hero-island-stage";
+import {
+  HeroGroundStage,
+  HeroMotionProvider,
+  HeroSkyStage,
+  HeroThorBadge,
+} from "./hero-npcs";
 
 const linkColors: Record<string, string> = {
   GitHub: "text-sky-blue hover:text-pixel-yellow",
@@ -82,24 +88,29 @@ export function Hero() {
         </div>
       </div>
 
-      <div className="relative z-10 container-page pt-gutter-xl pb-gutter-xl md:pt-12 md:pb-12">
-        <div className="grid grid-cols-12 gap-gutter-xl items-center">
-          {/* Hero Copy (6 cols on lg) */}
-          <HeroEntrance className="col-span-12 lg:col-span-6 flex flex-col items-start gap-gutter-lg">
-            <div data-hero-eyebrow className="inline-flex">
-              <span
-                role="status"
-                className="inline-flex items-center gap-gutter-sm px-gutter-md py-1.5 rounded-full bg-dark-teal text-meadow-green border-2 border-meadow-green"
-              >
+      <HeroMotionProvider>
+        <div className="relative z-10 container-page pt-gutter-xl pb-gutter-xl md:pt-12 md:pb-12">
+          {/* Living NPC Sky Layer: Iron Man flying across the hero sky */}
+          <HeroSkyStage />
+
+          <div className="relative z-10 grid grid-cols-12 gap-gutter-xl items-center">
+            {/* Hero Copy (6 cols on lg) */}
+            <HeroEntrance className="col-span-12 lg:col-span-6 flex flex-col items-start gap-gutter-lg">
+              <div data-hero-eyebrow className="relative inline-flex mt-gutter-md">
+                <HeroThorBadge />
                 <span
-                  className="w-2 h-2 rounded-full bg-meadow-green"
-                  aria-hidden="true"
-                />
-                <span className="font-label text-label-sm">
-                  AVAILABLE FOR COLLABORATION
+                  role="status"
+                  className="inline-flex items-center gap-gutter-sm px-gutter-md py-1.5 rounded-full bg-dark-teal text-meadow-green border-2 border-meadow-green"
+                >
+                  <span
+                    className="w-2 h-2 rounded-full bg-meadow-green"
+                    aria-hidden="true"
+                  />
+                  <span className="font-label text-label-sm">
+                    AVAILABLE FOR COLLABORATION
+                  </span>
                 </span>
-              </span>
-            </div>
+              </div>
 
             <div className="flex flex-col gap-gutter-sm">
               <h1
@@ -213,7 +224,11 @@ export function Hero() {
           {/* Hero Voxel 3D World Showcase (6 cols on lg) */}
           <HeroIslandStage />
         </div>
+
+        {/* Living NPC Ground & Web-Swing Stage: Spider-Man roaming */}
+        <HeroGroundStage />
       </div>
+      </HeroMotionProvider>
 
       {/* Seamless Terrain Transition: Grassy Island Cliff Edge & Waterfall */}
       <div className="pointer-events-none relative z-10 w-full" aria-hidden="true">

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { PixelHeroGuardian } from "@/components/pixel-sprites/pixel-hero-guardian";
 
 interface AboutCharacterCardProps {
   roleValue: string;
@@ -30,9 +31,17 @@ export function AboutCharacterCard({
           <span className="font-label text-label-md text-pixel-yellow">
             PLAYER_01
           </span>
-          <span className="px-2 py-0.5 rounded-xs bg-meadow-green text-midnight-navy font-label text-label-sm transition-colors duration-120">
-            {isHovered ? "READY!" : "ACTIVE"}
-          </span>
+          <div className="flex items-center gap-gutter-sm">
+            <PixelHeroGuardian
+              hero="ironman"
+              ariaLabel="Iron Man hovering companion — click to interact"
+              className="animate-float-slow"
+              spriteClassName="w-7 h-7"
+            />
+            <span className="px-2 py-0.5 rounded-xs bg-meadow-green text-midnight-navy font-label text-label-sm transition-colors duration-120">
+              {isHovered ? "READY!" : "ACTIVE"}
+            </span>
+          </div>
         </header>
 
         <button

@@ -502,6 +502,57 @@
   display: block;
 }
 
+.living-npc {
+  position: absolute;
+  will-change: transform;
+  transition: filter 160ms ease;
+}
+
+.living-npc:hover {
+  filter: drop-shadow(0 0 6px rgba(255, 230, 109, 0.7));
+}
+
+.npc-sprite-flip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 120ms steps(2);
+}
+
+.npc-bubble {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.npc-bubble.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(-2px);
+}
+
+@keyframes pixelPop {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--px-dx, 0px), var(--px-dy, -18px)) scale(0.5);
+  }
+}
+
+.npc-particle {
+  position: absolute;
+  pointer-events: none;
+  animation: pixelPop 520ms steps(5) forwards;
+}
+
 .env-scrim-hero {
   background: linear-gradient(
     180deg,
@@ -574,7 +625,13 @@
   }
 
   .scene-3d-card,
-  .skill-slot {
+  .skill-slot,
+  .npc-sprite-flip,
+  .npc-bubble {
     transition: none;
+  }
+
+  .npc-particle {
+    animation: none;
   }
 }

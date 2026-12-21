@@ -1,0 +1,413 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { gsap } from "@/lib/motion/gsap";
+import type { HeroSpriteKey, HeroSpriteState } from "./hero-sprites";
+import { PixelSprite } from "./pixel-sprite";
+
+export type LivingNpcSpecialType =
+  | "default"
+  | "ironman-boost"
+  | "spiderman-swing";
+
+export interface LivingNpcProps {
+  id: string;
+  hero: HeroSpriteKey;
+  initialState?: HeroSpriteState;
+  startX?: number;
+  startY?: number;
+  dir?: 1 | -1;
+  speed?: number;
+  frameMs?: number;
+  actionDelay?: number;
+  specialDuration?: number;
+  hoverText: string;
+  specialText: string;
+  particleColors: readonly string[];
+  particleCount?: number;
+  particleSpreadY?: number;
+  maxXOverride?: number;
+  canExit?: boolean;
+  sinusY?: boolean;
+  specialType?: LivingNpcSpecialType;
+  motionPaused?: boolean;
+  ariaLabel: string;
+  bubbleClassName?: string;
+  spriteClassName?: string;
+  className?: string;
+  prefixContent?: ReactNode;
+  webLineId?: string;
+}
+
+/**
+ * Reusable Living Pixel NPC driven by a single IntersectionObserver-gated
+ * requestAnimationFrame loop per mounted NPC. Movement and facing mutate
+ * DOM transforms directly via refs to avoid per-frame React re-renders.
+ */
+export function LivingNpc({
+  id,
+  hero,
+  initialState = "walk",
+  startX = 24,
+  startY = 0,
+  dir: initialDir = 1,
+  speed = 48,
+  frameMs = 230,
+  actionDelay = 3800,
+  specialDuration = 1050,
+  hoverText,
+  specialText,
+  particleColors,
+  particleCount = 6,
+  particleSpreadY = -24,
+  maxXOverride,
+  canExit = false,
+  sinusY = false,
+  specialType = "default",
+  motionPaused = false,
+  ariaLabel,
+  bubbleClassName = "border-pixel-yellow text-pixel-yellow",
+  spriteClassName = "w-14 h-14",
+  className = "",
+  prefixContent,
+  webLineId,
+}: LivingNpcProps) {
+  const elRef = useRef<HTMLButtonElement>(null);
+  const flipRef = useRef<HTMLSpanElement>(null);
+  const bubbleRef = useRef<HTMLSpanElement>(null);
+
+  const [spritePose, setSpritePose] = useState<{
+    state: HeroSpriteState;
+    frame: number;
+  }>({ state: initialState, frame: 0 });
+  const [bubbleText, setBubbleText] = useState(specialText);
+  const [bubbleVisible, setBubbleVisible] = useState(false);
+
+  const simRef = useRef({
+    x: startX,
+    y: startY,
+    dir: initialDir as 1 | -1,
+    state: initialState,
+    frame: 0,
+    pausedByHover: false,
+    busy: false,
+    lastFrameTime: 0,
+    lastStepTime: 0,
+    nextActionAt: 0,
+    inView: true,
+    prefersReduced: false,
+  });
+
+  const timersRef = useRef<{
+    bubble: number | null;
+    special: number | null;
+    particles: number[];
+  }>({ bubble: null, special: null, particles: [] });
+
+  const activeTweenRef = useRef<gsap.core.Tween | gsap.core.Timeline | null>(
+    null,
+  );
+  const motionPausedRef = useRef(motionPaused);
+
+  useEffect(() => {
+    motionPausedRef.current = motionPaused;
+  }, [motionPaused]);
+
+  function showBubble(text: string, ms = 1200) {
+    setBubbleText(text);
+    setBubbleVisible(true);
+    if (timersRef.current.bubble !== null) {
+      window.clearTimeout(timersRef.current.bubble);
+    }
+    timersRef.current.bubble = window.setTimeout(() => {
+      setBubbleVisible(false);
+      timersRef.current.bubble = null;
+    }, ms);
+  }
+
+  function spawnParticles() {
+    const el = elRef.current;
+    const sim = simRef.current;
+    if (
+      sim.prefersReduced ||
+      motionPausedRef.current ||
+      !el ||
+      !el.parentElement
+    ) {
+      return;
+    }
+
+    const parent = el.parentElement;
+    const rect = el.getBoundingClientRect();
+    const pRect = parent.getBoundingClientRect();
+    const cx = rect.left - pRect.left + rect.width / 2;
+    const cy = rect.top - pRect.top + rect.height / 2;
+
+    for (let i = 0; i < particleCount; i += 1) {
+      const dot = document.createElement("span");
+      dot.className = "npc-particle w-2 h-2 rounded-xs";
+      dot.style.backgroundColor =
+        particleColors[i % particleColors.length] ?? "#FFE66D";
+      dot.style.left = `${cx}px`;
+      dot.style.top = `${cy}px`;
+      dot.style.setProperty(
+        "--px-dx",
+        `${((Math.random() - 0.5) * 44).toFixed(0)}px`,
+      );
+      dot.style.setProperty(
+        "--px-dy",
+        `${(particleSpreadY + (Math.random() - 0.5) * 20).toFixed(0)}px`,
+      );
+      parent.appendChild(dot);
+
+      const tid = window.setTimeout(() => {
+        dot.remove();
+      }, 540);
+      timersRef.current.particles.push(tid);
+    }
+  }
+
+  function triggerSpecial() {
+    const sim = simRef.current;
+    if (sim.busy) return;
+
+    sim.busy = true;
+    sim.state = "special";
+    setSpritePose({ state: "special", frame: 0 });
+    showBubble(specialText, Math.max(1100, specialDuration));
+    spawnParticles();
+
+    const el = elRef.current;
+    const stage = el?.parentElement;
+    const motionActive = !sim.prefersReduced && !motionPausedRef.current;
+
+    if (motionActive && specialType === "ironman-boost") {
+      const stageW = stage ? stage.clientWidth - 80 : 700;
+      const destX =
+        sim.x < stageW / 2 ? Math.max(40, stageW - 40) : 40;
+      sim.dir = destX > sim.x ? 1 : -1;
+      if (flipRef.current) {
+        flipRef.current.style.transform = `scaleX(${sim.dir})`;
+      }
+      activeTweenRef.current?.kill();
+      activeTweenRef.current = gsap
+        .timeline()
+        .to(sim, { y: -14, duration: 0.25, ease: "power2.out" })
+        .to(sim, { x: destX, duration: 0.95, ease: "power2.inOut" })
+        .to(sim, { y: 0, duration: 0.25, ease: "power2.in" });
+    } else if (motionActive && specialType === "spiderman-swing") {
+      const webLine = webLineId ? document.getElementById(webLineId) : null;
+      const stageW = stage ? stage.clientWidth - 64 : 600;
+      const targetX = Math.max(
+        24,
+        Math.min(stageW, sim.x + sim.dir * 180),
+      );
+
+      if (webLine) {
+        webLine.classList.remove("hidden");
+        webLine.style.left = `${sim.x + 22}px`;
+      }
+
+      activeTweenRef.current?.kill();
+      activeTweenRef.current = gsap.to(sim, {
+        x: targetX,
+        duration: 0.9,
+        ease: "power1.inOut",
+        onUpdate: () => {
+          sim.y = -Math.sin((sim.x / Math.max(1, targetX)) * Math.PI) * 28;
+          if (webLine) {
+            webLine.style.left = `${sim.x + 22}px`;
+          }
+        },
+        onComplete: () => {
+          sim.y = 0;
+          sim.state = "jump";
+          setSpritePose({ state: "jump", frame: 0 });
+          if (webLine) {
+            webLine.classList.add("hidden");
+          }
+          spawnParticles();
+        },
+      });
+    }
+
+    if (timersRef.current.special !== null) {
+      window.clearTimeout(timersRef.current.special);
+    }
+    timersRef.current.special = window.setTimeout(() => {
+      sim.busy = false;
+      sim.state = sim.pausedByHover ? "idle" : initialState;
+      sim.nextActionAt = performance.now() + actionDelay;
+      setSpritePose({ state: sim.state, frame: sim.frame });
+      timersRef.current.special = null;
+    }, specialDuration);
+  }
+
+  useEffect(() => {
+    const el = elRef.current;
+    if (!el) return;
+
+    const sim = simRef.current;
+    sim.nextActionAt = performance.now() + actionDelay;
+    el.style.transform = `translate3d(${sim.x.toFixed(1)}px, ${sim.y.toFixed(1)}px, 0)`;
+
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    sim.prefersReduced = mq.matches;
+    const onMqChange = (event: MediaQueryListEvent) => {
+      sim.prefersReduced = event.matches;
+    };
+    mq.addEventListener("change", onMqChange);
+
+    const stage = el.parentElement;
+    let observer: IntersectionObserver | null = null;
+    if (stage && "IntersectionObserver" in window) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          sim.inView = entries[0]?.isIntersecting ?? true;
+        },
+        { rootMargin: "120px" },
+      );
+      observer.observe(stage);
+    }
+
+    let rafId = 0;
+    const tick = (now: number) => {
+      if (!sim.prefersReduced && !motionPausedRef.current && sim.inView) {
+        const dt = sim.lastStepTime
+          ? Math.min(0.05, (now - sim.lastStepTime) / 1000)
+          : 0.016;
+        sim.lastStepTime = now;
+
+        if (now - sim.lastFrameTime >= frameMs) {
+          sim.lastFrameTime = now;
+          sim.frame = (sim.frame + 1) % 6;
+          setSpritePose({ state: sim.state, frame: sim.frame });
+        }
+
+        if (!sim.pausedByHover && !sim.busy && sim.state === "walk") {
+          const stageW = stage ? stage.clientWidth : 800;
+          const maxX = maxXOverride ?? Math.max(80, stageW - 64);
+          sim.x += sim.dir * speed * dt;
+
+          if (canExit) {
+            if (sim.x > stageW + 64) sim.x = -64;
+            else if (sim.x < -64) sim.x = stageW + 64;
+          } else {
+            if (sim.x >= maxX) {
+              sim.x = maxX;
+              sim.dir = -1;
+            } else if (sim.x <= 8) {
+              sim.x = 8;
+              sim.dir = 1;
+            }
+          }
+        }
+
+        if (sinusY && !sim.busy) {
+          sim.y = Math.sin(now / 360) * 5;
+        }
+
+        if (!sim.pausedByHover && !sim.busy && now >= sim.nextActionAt) {
+          const roll = Math.random();
+          if (roll < 0.32) {
+            triggerSpecial();
+          } else if (roll < 0.52 && specialType === "spiderman-swing") {
+            sim.state = "jump";
+            setSpritePose({ state: "jump", frame: sim.frame });
+            sim.nextActionAt = now + 750;
+          } else if (roll < 0.7) {
+            sim.state = "idle";
+            setSpritePose({ state: "idle", frame: sim.frame });
+            sim.nextActionAt = now + 1400;
+          } else {
+            sim.state = "walk";
+            setSpritePose({ state: "walk", frame: sim.frame });
+            sim.nextActionAt = now + 2600 + Math.random() * 1400;
+          }
+        }
+
+        el.style.transform = `translate3d(${sim.x.toFixed(1)}px, ${sim.y.toFixed(1)}px, 0)`;
+        if (flipRef.current) {
+          flipRef.current.style.transform = `scaleX(${sim.dir})`;
+        }
+      } else {
+        sim.lastStepTime = now;
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+
+    const timers = timersRef.current;
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
+      mq.removeEventListener("change", onMqChange);
+      activeTweenRef.current?.kill();
+      if (timers.bubble !== null) window.clearTimeout(timers.bubble);
+      if (timers.special !== null) window.clearTimeout(timers.special);
+      timers.particles.forEach((tid) => window.clearTimeout(tid));
+    };
+    // Static stage config props do not change after mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function handleMouseEnter(event: React.MouseEvent<HTMLButtonElement>) {
+    const sim = simRef.current;
+    const el = elRef.current;
+    sim.pausedByHover = true;
+    if (el) {
+      const r = el.getBoundingClientRect();
+      sim.dir = event.clientX < r.left + r.width / 2 ? -1 : 1;
+      if (flipRef.current) {
+        flipRef.current.style.transform = `scaleX(${sim.dir})`;
+      }
+    }
+    if (!sim.busy) {
+      sim.state = "idle";
+      setSpritePose({ state: "idle", frame: 0 });
+    }
+    showBubble(hoverText, 1100);
+  }
+
+  function handleMouseLeave() {
+    const sim = simRef.current;
+    sim.pausedByHover = false;
+    if (!sim.busy) {
+      sim.state = initialState;
+      setSpritePose({ state: initialState, frame: sim.frame });
+    }
+  }
+
+  return (
+    <button
+      ref={elRef}
+      id={id}
+      type="button"
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      onClick={triggerSpecial}
+      aria-label={ariaLabel}
+      className={`living-npc pointer-events-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${className}`}
+    >
+      <span
+        ref={bubbleRef}
+        className={`npc-bubble px-2 py-0.5 rounded-xs bg-midnight-navy border font-label text-label-sm ${bubbleClassName} ${
+          bubbleVisible ? "is-visible" : ""
+        }`}
+      >
+        {bubbleText}
+      </span>
+      <span ref={flipRef} className="npc-sprite-flip">
+        {prefixContent}
+        <PixelSprite
+          hero={hero}
+          state={spritePose.state}
+          frame={spritePose.frame}
+          className={spriteClassName}
+        />
+      </span>
+    </button>
+  );
+}
