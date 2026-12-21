@@ -35,7 +35,7 @@ export function AboutCharacterCard({
             <PixelHeroGuardian
               hero="ironman"
               ariaLabel="Iron Man hovering companion — click to interact"
-              className="animate-float-slow"
+              className="animate-float-slow min-w-11 min-h-11 p-2 -m-2"
               spriteClassName="w-7 h-7"
             />
             <span className="px-2 py-0.5 rounded-xs bg-meadow-green text-midnight-navy font-label text-label-sm transition-colors duration-120">

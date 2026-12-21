@@ -4,13 +4,18 @@ import {
   createContext,
   useContext,
   useMemo,
+  useRef,
+  useState,
   type ReactNode,
 } from "react";
 import { LivingNpc } from "@/components/pixel-sprites/living-npc";
 import {
+  isGlobalMotionPaused,
   toggleGlobalMotion,
   useGlobalMotionPaused,
 } from "@/lib/motion/global-motion";
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/motion/gsap";
+import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 
 interface HeroMotionContextValue {
   motionPaused: boolean;
@@ -120,9 +125,37 @@ export function HeroThorBadge() {
 
 export function HeroGroundStage() {
   const { motionPaused } = useHeroMotion();
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [spideyBubble, setSpideyBubble] = useState<{
+    text: string;
+    key: number;
+  } | null>(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_ALLOWED_QUERY, () => {
+        const trigger = ScrollTrigger.create({
+          trigger: "#about",
+          start: "top 80%",
+          once: true,
+          onEnter: () => {
+            if (isGlobalMotionPaused()) return;
+            setSpideyBubble((prev) => ({
+              text: "LORE TIME!",
+              key: (prev?.key ?? 0) + 1,
+            }));
+          },
+        });
+        return () => trigger.kill();
+      });
+    },
+    { scope: stageRef },
+  );
 
   return (
     <div
+      ref={stageRef}
       id="hero-ground-stage"
       className="pointer-events-none relative mt-gutter-lg h-16 w-full z-20"
     >
@@ -149,6 +182,7 @@ export function HeroGroundStage() {
         canExit
         specialType="spiderman-swing"
         webLineId="spiderman-web-line"
+        externalBubble={spideyBubble}
         motionPaused={motionPaused}
         ariaLabel="Spider-Man roaming the hero stage — click for web-swing"
         bubbleClassName="border-coral-red text-coral-red"
