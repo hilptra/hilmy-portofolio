@@ -7,128 +7,142 @@ interface JourneyTimelineProps {
   entries: readonly JourneyEntry[];
 }
 
-function markerStyle(type: JourneyType, isSelected: boolean): string {
-  if (isSelected) {
-    return "border-accent bg-accent";
+const questTheme: Record<
+  JourneyType,
+  {
+    cardBorder: string;
+    marker: string;
+    badgeBg: string;
+    badgeLabel: string;
+    orgText: string;
+    tagBorder: string;
   }
-  switch (type) {
-    case "Education":
-      return "border-accent bg-ink";
-    case "Experience":
-      return "border-blue bg-ink";
-    case "Exploration":
-      return "border-muted bg-ink";
-  }
-}
+> = {
+  Experience: {
+    cardBorder: "border-meadow-green",
+    marker: "bg-meadow-green",
+    badgeBg: "bg-meadow-green text-midnight-navy",
+    badgeLabel: "ACTIVE QUEST",
+    orgText: "text-on-surface-variant",
+    tagBorder: "border-meadow-green/60 text-meadow-green",
+  },
+  Education: {
+    cardBorder: "border-sunset-orange",
+    marker: "bg-sunset-orange",
+    badgeBg: "bg-pixel-yellow text-midnight-navy",
+    badgeLabel: "MAIN CAMPAIGN",
+    orgText: "text-sky-blue",
+    tagBorder: "border-sunset-orange/60 text-sunset-orange",
+  },
+  Exploration: {
+    cardBorder: "border-turquoise",
+    marker: "bg-turquoise",
+    badgeBg: "bg-turquoise text-midnight-navy",
+    badgeLabel: "SIDE QUEST",
+    orgText: "text-lavender",
+    tagBorder: "border-lavender/60 text-lavender",
+  },
+};
 
 export function JourneyTimeline({ entries }: JourneyTimelineProps) {
   const [selectedId, setSelectedId] = useState<string>(entries[0]?.id ?? "");
 
-  const selectedEntry =
-    entries.find((entry) => entry.id === selectedId) ?? entries[0] ?? null;
-
   return (
     <div
-      data-reveal
-      className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-10"
+      data-reveal-group
+      className="relative pl-6 sm:pl-gutter-lg border-l-4 border-outline-variant flex flex-col gap-gutter-lg"
     >
-      {/* Vertical editorial timeline */}
-      <ol
-        aria-label="Education, experience, and exploration timeline"
-        className="relative ml-2 flex flex-col gap-4 border-l border-border pl-6 sm:pl-8 lg:col-span-6"
-      >
-        {entries.map((entry) => {
-          const isSelected = selectedEntry?.id === entry.id;
-          return (
-            <li key={entry.id} className="relative">
-              <span
-                aria-hidden="true"
-                className={`absolute top-6 -left-[calc(1.5rem+5px)] size-2.5 rounded-full border-2 transition-colors duration-200 sm:-left-[calc(2rem+5px)] ${markerStyle(
-                  entry.type,
-                  isSelected,
-                )}`}
-              />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-[4px] top-0 bottom-0 w-1 bg-turquoise origin-top"
+        style={{ transform: "scaleY(0.35)" }}
+      />
 
-              <button
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => setSelectedId(entry.id)}
-                className={`flex min-h-14 w-full flex-col gap-2 border p-5 text-left transition-colors duration-200 ${
-                  isSelected
-                    ? "border-accent bg-elevated"
-                    : "border-border/70 bg-transparent hover:border-border hover:bg-elevated/50"
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-caption uppercase text-accent">
-                    {entry.index} / {entry.type}
-                  </span>
-                  <span className="font-mono text-caption text-muted">
-                    {entry.period ?? entry.status}
-                  </span>
-                </div>
+      {entries.map((entry) => {
+        const theme = questTheme[entry.type];
+        const isExpanded = selectedId === entry.id;
 
-                <span className="font-display text-lg font-semibold tracking-tight text-foreground sm:text-xl">
-                  {entry.title}
+        return (
+          <article
+            key={entry.id}
+            data-reveal-item
+            className={`relative rounded bg-deep-blue border-2 ${theme.cardBorder} rpg-shadow p-5 sm:p-gutter-lg flex flex-col gap-gutter-md`}
+          >
+            <span
+              aria-hidden="true"
+              className={`absolute -left-[32px] top-6 w-4 h-4 rounded-xs ${theme.marker} border-2 border-warm-cream`}
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div className="flex flex-wrap items-center gap-gutter-sm">
+                <span
+                  className={`px-2.5 py-0.5 rounded-xs font-label text-label-sm ${theme.badgeBg}`}
+                >
+                  {theme.badgeLabel}
                 </span>
-
-                <span className="font-mono text-caption uppercase text-muted">
-                  {entry.organization}
+                <span className="font-label text-label-md text-on-surface-variant tabular-nums">
+                  {entry.period ?? entry.status}
                 </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+              </div>
 
-      {/* Adjacent detail panel */}
-      {selectedEntry && (
-        <aside
-          aria-live="polite"
-          aria-label="Selected journey entry details"
-          className="flex flex-col justify-between gap-6 border border-border bg-elevated p-6 sm:p-8 lg:col-span-6"
-        >
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-              <span className="font-mono text-caption uppercase text-accent">
-                {selectedEntry.index} / {selectedEntry.type}
-              </span>
-              <span className="font-mono text-caption uppercase text-muted">
-                {selectedEntry.period
-                  ? `${selectedEntry.period} · ${selectedEntry.status}`
-                  : selectedEntry.status}
+              <span className={`font-label text-label-sm ${theme.orgText}`}>
+                {entry.organization}
               </span>
             </div>
 
-            <h3 className="font-display text-card text-foreground">
-              {selectedEntry.title}
-            </h3>
+            <div className="flex flex-col gap-gutter-xs">
+              <h3 className="font-headline text-headline-lg font-semibold text-warm-cream">
+                {entry.title}
+              </h3>
+              <p className="font-body text-body-md text-on-surface-variant max-w-prose text-pretty">
+                {entry.description}
+              </p>
+            </div>
 
-            <p className="font-mono text-caption uppercase text-muted">
-              {selectedEntry.organization}
-            </p>
-
-            <p className="pt-1 text-sm leading-relaxed text-foreground/90 sm:text-base">
-              {selectedEntry.description}
-            </p>
-          </div>
-
-          <ul className="divide-y divide-border/70 border-t border-border pt-2">
-            {selectedEntry.details.map((detail) => (
-              <li
-                key={detail}
-                className="flex items-start gap-3 py-2.5 text-sm text-muted"
-              >
+            <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div className="flex flex-wrap gap-gutter-sm">
                 <span
-                  aria-hidden="true"
-                  className="mt-2 h-px w-3 shrink-0 bg-accent/70"
-                />
-                <span>{detail}</span>
-              </li>
-            ))}
-          </ul>
-        </aside>
-      )}
+                  className={`px-2.5 py-1 rounded-xs bg-dark-teal border font-label text-label-sm ${theme.tagBorder}`}
+                >
+                  {entry.type}
+                </span>
+                <span className="px-2.5 py-1 rounded-xs bg-dark-teal border border-sky-blue/60 font-label text-label-sm text-sky-blue">
+                  {entry.status}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                aria-expanded={isExpanded}
+                onClick={() =>
+                  setSelectedId((prev) => (prev === entry.id ? "" : entry.id))
+                }
+                className="inline-flex min-h-9 items-center gap-1.5 px-3 py-1 rounded-sm bg-midnight-navy text-warm-cream border border-outline-variant hover:border-pixel-yellow font-label text-label-sm transition-colors duration-120 cursor-pointer"
+              >
+                <span>{isExpanded ? "Hide Log" : "Inspect Log"}</span>
+                <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>
+              </button>
+            </div>
+
+            {isExpanded && (
+              <ul className="border-t border-outline-variant pt-gutter-sm flex flex-col gap-2">
+                {entry.details.map((detail) => (
+                  <li
+                    key={detail}
+                    className="flex items-start gap-2 font-body text-body-sm text-on-surface-variant"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="mt-2 w-1.5 h-1.5 shrink-0 bg-turquoise"
+                    />
+                    <span>{detail}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </article>
+        );
+      })}
     </div>
   );
 }

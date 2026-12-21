@@ -67,7 +67,7 @@ export function CopyEmailButton({ email }: CopyEmailButtonProps) {
             ? `${email} copied to clipboard`
             : `Copy email address ${email}`
         }
-        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-button border border-border px-5 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-elevated"
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-sm bg-deep-blue border-2 border-pixel-yellow px-5 font-label text-label-md text-warm-cream rpg-shadow rpg-btn-press transition-colors duration-120 hover:bg-pixel-yellow hover:text-midnight-navy cursor-pointer"
       >
         <span>{label}</span>
       </button>
@@ -75,7 +75,7 @@ export function CopyEmailButton({ email }: CopyEmailButtonProps) {
       <span
         role="status"
         aria-live="polite"
-        className="font-mono text-caption text-muted"
+        className="font-label text-label-sm text-on-surface-variant"
       >
         {status === "copied"
           ? "Email copied to clipboard."

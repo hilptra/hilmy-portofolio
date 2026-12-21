@@ -333,6 +333,27 @@
   }
 }
 
+@keyframes portalSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes portalPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.04);
+  }
+}
+
 .animate-float-slow {
   animation: floatSlow 3.6s ease-in-out infinite;
 }
@@ -351,6 +372,14 @@
 
 .animate-char-breathe {
   animation: charBreathe 3.4s ease-in-out infinite;
+}
+
+.animate-portal-spin {
+  animation: portalSpin 18s linear infinite;
+}
+
+.animate-portal-pulse {
+  animation: portalPulse 3s ease-in-out infinite;
 }
 
 .is-paused .animate-float-slow,
@@ -428,6 +457,14 @@
   );
 }
 
+.pixel-bridge-planks {
+  background-image: repeating-linear-gradient(
+    90deg,
+    #ffb84d 0 18px,
+    #445273 18px 22px
+  );
+}
+
 .workshop-pegboard {
   background-image: radial-gradient(
     circle,
@@ -495,12 +532,34 @@
   );
 }
 
+.env-scrim-quests {
+  background: linear-gradient(
+    180deg,
+    rgba(38, 60, 72, 0.92) 0%,
+    rgba(23, 27, 53, 0.52) 25%,
+    rgba(38, 60, 72, 0.56) 76%,
+    rgba(23, 27, 53, 0.92) 100%
+  );
+}
+
+.env-scrim-contact {
+  background: linear-gradient(
+    180deg,
+    rgba(23, 27, 53, 0.92) 0%,
+    rgba(23, 27, 53, 0.54) 24%,
+    rgba(23, 27, 53, 0.58) 76%,
+    rgba(23, 27, 53, 0.95) 100%
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-float-slow,
   .animate-drift-cloud,
   .animate-particle-bob,
   .animate-star-twinkle,
-  .animate-char-breathe {
+  .animate-char-breathe,
+  .animate-portal-spin,
+  .animate-portal-pulse {
     animation: none;
   }
 

@@ -1,92 +1,175 @@
+import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { contactContent } from "@/data/contact";
 import { CopyEmailButton } from "./copy-email-button";
 
+const channelThemes: Record<string, { border: string; iconColor: string }> = {
+  LinkedIn: {
+    border: "border-sky-blue",
+    iconColor: "text-sky-blue",
+  },
+  GitHub: {
+    border: "border-meadow-green",
+    iconColor: "text-meadow-green",
+  },
+  Instagram: {
+    border: "border-candy-pink",
+    iconColor: "text-candy-pink",
+  },
+};
+
 export function Contact() {
+  const mainChannels = contactContent.channels.filter(
+    (channel) => channel.label === "LinkedIn" || channel.label === "GitHub",
+  );
+  const extraChannels = contactContent.channels.filter(
+    (channel) => channel.label !== "LinkedIn" && channel.label !== "GitHub",
+  );
+
   return (
     <section
       id="contact"
       aria-labelledby="contact-title"
-      className="surface-light border-t border-border"
+      className="relative overflow-hidden bg-midnight-navy"
     >
-      <ScrollReveal className="container-page section-space flex flex-col gap-12 lg:gap-16">
-        {/* Top editorial rule */}
-        <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
-          <p className="flex items-center gap-3 font-mono text-caption uppercase text-muted">
-            <span
-              aria-hidden="true"
-              className="size-1.5 rounded-full bg-accent"
-            />
-            {contactContent.sectionIndex}
-          </p>
-          <p className="font-mono text-caption uppercase text-muted">
-            {contactContent.eyebrow}
-          </p>
+      {/* Integrated Portal Sanctuary Pixel-Art Backdrop, Stars & Floating Rune Crystals */}
+      <div
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+        aria-hidden="true"
+      >
+        <Image
+          src="/images/contact-portal-bg.png"
+          alt=""
+          fill
+          sizes="100vw"
+          className="pixel-env-bg"
+        />
+        <div className="absolute inset-0 env-scrim-contact" />
+        <div className="absolute inset-0">
+          <span className="absolute top-12 left-[12%] w-1.5 h-1.5 bg-turquoise/80 animate-star-twinkle" />
+          <span className="absolute top-24 right-[16%] w-2 h-2 bg-lavender/80 animate-star-twinkle" />
+          <span className="absolute bottom-16 left-[24%] w-1.5 h-1.5 bg-pixel-yellow/80 animate-star-twinkle" />
         </div>
+        <div className="absolute inset-0">
+          <div className="hidden md:block absolute top-16 left-8 w-3 h-5 bg-turquoise/75 border border-warm-cream/40 animate-particle-bob" />
+          <div className="hidden md:block absolute bottom-20 right-10 w-3 h-5 bg-lavender/75 border border-warm-cream/40 animate-particle-bob" />
+        </div>
+      </div>
 
-        {/* Closing editorial statement & primary email actions */}
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end lg:gap-12">
-          <div data-reveal className="flex flex-col gap-6 lg:col-span-7">
-            <h2
-              id="contact-title"
-              className="max-w-[14ch] font-display text-[clamp(2.5rem,1.2rem+4.8vw,5.25rem)] leading-[0.98] tracking-[-0.03em] text-foreground"
+      <ScrollReveal className="relative z-10 container-page section-space">
+        <div data-reveal className="island-base">
+          <div className="rounded bg-dark-teal border-2 border-turquoise rpg-shadow-lg overflow-hidden grid grid-cols-12 items-stretch">
+            {/* CSS Warp Portal Stage (5 cols) */}
+            <div
+              aria-hidden="true"
+              className="relative col-span-12 lg:col-span-5 bg-midnight-navy pixel-grid-bg border-b-2 lg:border-b-0 lg:border-r-2 border-turquoise/50 overflow-hidden min-h-[240px] sm:min-h-[280px] flex items-center justify-center p-gutter-xl"
             >
-              {contactContent.headlineLines[0]}
-              <br />
-              {contactContent.headlineLines[1]}{" "}
-              <span className="text-muted">
-                {contactContent.headlineLines[2]}
+              <div className="relative flex items-center justify-center w-48 h-48">
+                <div className="w-40 h-40 rounded-full border-2 border-dashed border-turquoise/60 animate-portal-spin" />
+                <div className="absolute w-28 h-28 rounded-full border-2 border-candy-pink/60 animate-portal-pulse" />
+                <div className="w-12 h-12 rounded-sm bg-dark-teal border-2 border-pixel-yellow rpg-shadow flex items-center justify-center">
+                  <span className="w-4 h-4 bg-turquoise" />
+                </div>
+              </div>
+
+              <div className="pointer-events-none absolute top-4 left-4 w-2.5 h-2.5 rounded-xs bg-meadow-green animate-particle-bob" />
+              <div className="pointer-events-none absolute bottom-5 right-5 w-2.5 h-2.5 rounded-xs bg-pixel-yellow animate-particle-bob" />
+
+              <span className="absolute bottom-3 left-3 px-2 py-0.5 rounded-xs bg-midnight-navy/90 border border-lavender font-label text-label-sm text-lavender">
+                WARP PORTAL // READY
               </span>
-            </h2>
-
-            <p className="max-w-[44ch] text-foreground/90 sm:text-lg sm:leading-relaxed">
-              {contactContent.supportingCopy}
-            </p>
-
-            <div className="flex flex-col items-start gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
-              <a
-                href={contactContent.primaryEmail.href}
-                aria-label={`Send email to ${contactContent.primaryEmail.value}`}
-                className="inline-flex min-h-12 items-center justify-center gap-3 rounded-button bg-foreground px-6 font-medium text-background transition-colors duration-200 hover:bg-foreground/85"
-              >
-                <span className="break-all sm:break-normal">
-                  {contactContent.primaryEmail.value}
-                </span>
-                <span aria-hidden="true">↗</span>
-              </a>
-
-              <CopyEmailButton email={contactContent.primaryEmail.value} />
             </div>
-          </div>
 
-          {/* Verified social & developer profiles */}
-          <div className="lg:col-span-5">
-            <ul
-              data-reveal-group
-              className="divide-y divide-border border-y border-border"
-            >
-              {contactContent.channels.map((channel) => (
-                <li key={channel.label} data-reveal-item>
+            {/* Contact Info & Action Cards (7 cols) */}
+            <div className="col-span-12 lg:col-span-7 p-6 sm:p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+              <div className="flex flex-col gap-gutter-sm">
+                <span className="font-label text-label-md text-turquoise">
+                  {"// FINAL DESTINATION"}
+                </span>
+                <h2
+                  id="contact-title"
+                  className="font-display text-display-lg text-warm-cream"
+                >
+                  Have a project in mind?
+                </h2>
+                <p className="font-body text-body-lg text-on-surface-variant">
+                  {contactContent.supportingCopy}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+                <a
+                  href={contactContent.primaryEmail.href}
+                  aria-label={`Send email to ${contactContent.primaryEmail.value}`}
+                  className="rounded-sm bg-deep-blue border-2 border-pixel-yellow hover:bg-surface-container-high p-gutter-md flex flex-col gap-1 transition-colors duration-120"
+                >
+                  <span className="font-label text-label-sm text-pixel-yellow">
+                    EMAIL
+                  </span>
+                  <span className="font-body text-body-sm text-warm-cream break-all">
+                    {contactContent.primaryEmail.value}
+                  </span>
+                </a>
+
+                {mainChannels.map((channel) => {
+                  const theme = channelThemes[channel.label] ?? {
+                    border: "border-turquoise",
+                    iconColor: "text-turquoise",
+                  };
+                  return (
+                    <a
+                      key={channel.label}
+                      href={channel.href}
+                      target={channel.external ? "_blank" : undefined}
+                      rel={channel.external ? "noopener noreferrer" : undefined}
+                      aria-label={`${channel.label}: ${channel.value}${
+                        channel.external ? " (opens in a new tab)" : ""
+                      }`}
+                      className={`rounded-sm bg-deep-blue border-2 ${theme.border} hover:bg-surface-container-high p-gutter-md flex flex-col gap-1 transition-colors duration-120`}
+                    >
+                      <span
+                        className={`font-label text-label-sm ${theme.iconColor} uppercase`}
+                      >
+                        {channel.label}
+                      </span>
+                      <span className="font-body text-body-sm text-warm-cream">
+                        {channel.value} ↗
+                      </span>
+                    </a>
+                  );
+                })}
+              </div>
+
+              <div className="pt-gutter-sm flex flex-wrap items-center gap-gutter-md">
+                <a
+                  href={contactContent.primaryEmail.href}
+                  className="inline-flex min-h-12 items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded-sm bg-turquoise text-midnight-navy border-2 border-warm-cream rpg-shadow rpg-btn-press hover:bg-pixel-yellow transition-colors duration-120"
+                >
+                  <span className="font-label text-label-lg font-semibold">
+                    Start a Conversation
+                  </span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+
+                <CopyEmailButton email={contactContent.primaryEmail.value} />
+
+                {extraChannels.map((channel) => (
                   <a
+                    key={channel.label}
                     href={channel.href}
                     target={channel.external ? "_blank" : undefined}
                     rel={channel.external ? "noopener noreferrer" : undefined}
-                    aria-label={`${channel.label}: ${channel.value}${
-                      channel.external ? " (opens in a new tab)" : ""
-                    }`}
-                    className="flex min-h-14 items-center justify-between gap-4 py-3 text-foreground underline-offset-4 transition-colors duration-200 hover:text-muted hover:underline"
+                    aria-label={`${channel.label}: ${channel.value} (opens in a new tab)`}
+                    className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-sm bg-deep-blue border border-candy-pink/70 hover:border-candy-pink font-label text-label-sm text-candy-pink transition-colors duration-120"
                   >
-                    <span className="font-mono text-caption uppercase text-muted">
-                      {channel.label}
+                    <span>
+                      {channel.label}: {channel.value}
                     </span>
-                    <span className="flex items-center gap-2 text-sm font-medium">
-                      {channel.value}
-                      <span aria-hidden="true">↗</span>
-                    </span>
+                    <span aria-hidden="true">↗</span>
                   </a>
-                </li>
-              ))}
-            </ul>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </ScrollReveal>
