@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { expertiseContent } from "@/data/expertise";
 import { TechExplorer } from "./tech-explorer";
@@ -7,51 +8,59 @@ export function Expertise() {
     <section
       id="expertise"
       aria-labelledby="expertise-title"
-      className="surface-dark border-t border-border"
+      className="relative overflow-hidden bg-midnight-navy"
     >
-      <ScrollReveal className="container-page section-space flex flex-col gap-12 lg:gap-16">
-        {/* Top editorial rule */}
-        <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
-          <p className="flex items-center gap-3 font-mono text-caption uppercase text-muted">
-            <span
-              aria-hidden="true"
-              className="size-1.5 rounded-full bg-accent"
-            />
-            {expertiseContent.sectionIndex}
-          </p>
-          <p className="font-mono text-caption uppercase text-muted">
-            {expertiseContent.eyebrow}
-          </p>
+      {/* Integrated Workshop Pixel-Art Backdrop, Rafters & Hanging Arcane Lamps */}
+      <div
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+        aria-hidden="true"
+      >
+        <Image
+          src="/images/skills-workshop-bg.png"
+          alt=""
+          fill
+          sizes="100vw"
+          className="pixel-env-bg"
+        />
+        <div className="absolute inset-0 env-scrim-skills" />
+        <div className="relative h-2 w-full bg-dark-indigo border-b-2 border-outline-variant/60" />
+        <div className="container-page flex items-start justify-between opacity-80">
+          <div className="flex flex-col items-center">
+            <span className="w-0.5 h-6 bg-outline" />
+            <span className="w-5 h-3 bg-pixel-yellow border border-midnight-navy" />
+          </div>
+          <div className="hidden md:flex flex-col items-center">
+            <span className="w-0.5 h-8 bg-outline" />
+            <span className="w-5 h-3 bg-turquoise border border-midnight-navy" />
+          </div>
+          <div className="flex flex-col items-center">
+            <span className="w-0.5 h-6 bg-outline" />
+            <span className="w-5 h-3 bg-sunset-orange border border-midnight-navy" />
+          </div>
         </div>
+      </div>
 
-        {/* Asymmetric headline & editorial note */}
-        <div
-          data-reveal
-          className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end lg:gap-12"
-        >
-          <h2
-            id="expertise-title"
-            className="font-display text-section lg:col-span-8"
-          >
-            {expertiseContent.headlineLines[0]}
-            <br />
-            {expertiseContent.headlineLines[1]}
-            <br />
-            <span className="text-accent">
-              {expertiseContent.headlineLines[2]}
-            </span>
-          </h2>
-
-          <p className="max-w-[34ch] text-muted lg:col-span-4 lg:justify-self-end">
-            {expertiseContent.introNote}
-          </p>
-        </div>
-
+      <ScrollReveal className="relative z-10 container-page section-space">
         <TechExplorer
           categories={expertiseContent.categories}
           allDescription={expertiseContent.allCategoryDescription}
         />
       </ScrollReveal>
+
+      {/* Seamless Terrain Transition: Workshop Threshold into Adventure Path */}
+      <div className="pointer-events-none relative z-10 w-full" aria-hidden="true">
+        <div className="h-3 w-full pixel-grass-ledge border-t-2 border-midnight-navy" />
+        <div className="h-6 w-full bg-dark-teal/95 flex items-start justify-between px-6 sm:px-16">
+          <div className="flex gap-2 -mt-2">
+            <span className="w-3 h-4 bg-meadow-green border border-midnight-navy" />
+            <span className="w-2 h-3 bg-pixel-yellow border border-midnight-navy" />
+          </div>
+          <div className="flex gap-2 -mt-2">
+            <span className="w-2 h-3 bg-sunset-orange border border-midnight-navy" />
+            <span className="w-3 h-4 bg-turquoise border border-midnight-navy" />
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

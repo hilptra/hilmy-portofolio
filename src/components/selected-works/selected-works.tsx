@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { selectedWorksContent } from "@/data/projects";
 import { ProjectShowcase } from "./project-showcase";
@@ -7,46 +8,66 @@ export function SelectedWorks() {
     <section
       id="work"
       aria-labelledby="work-title"
-      className="surface-light border-t border-border"
+      className="relative overflow-hidden bg-midnight-navy"
     >
-      <ScrollReveal className="container-page section-space flex flex-col gap-12 lg:gap-16">
-        {/* Top editorial rule */}
-        <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
-          <p className="flex items-center gap-3 font-mono text-caption uppercase text-muted">
-            <span
-              aria-hidden="true"
-              className="size-1.5 rounded-full bg-accent"
-            />
-            {selectedWorksContent.sectionIndex}
-          </p>
-          <p className="font-mono text-caption uppercase text-muted">
-            {selectedWorksContent.eyebrow}
-          </p>
+      {/* Integrated Archipelago Pixel-Art Backdrop, Sky & Drifting Clouds */}
+      <div
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+        aria-hidden="true"
+      >
+        <Image
+          src="/images/projects-archipelago-bg.png"
+          alt=""
+          fill
+          sizes="100vw"
+          className="pixel-env-bg"
+        />
+        <div className="absolute inset-0 env-scrim-projects" />
+        <div className="absolute inset-0">
+          <span className="absolute top-12 left-[10%] w-1.5 h-1.5 bg-warm-cream/80 animate-star-twinkle" />
+          <span className="absolute top-28 right-[14%] w-2 h-2 bg-pixel-yellow/80 animate-star-twinkle" />
+          <span className="absolute bottom-24 left-[20%] w-1.5 h-1.5 bg-turquoise/80 animate-star-twinkle" />
         </div>
+        <div className="absolute inset-0">
+          <div className="animate-drift-cloud absolute top-16 left-12 w-24 h-4 bg-deep-blue border-t-2 border-sky-blue/40" />
+          <div className="animate-drift-cloud absolute top-36 right-20 w-28 h-4 bg-dark-indigo border-t-2 border-lavender/40" />
+        </div>
+      </div>
 
-        {/* Asymmetric headline row */}
+      <ScrollReveal className="relative z-10 container-page section-space">
         <div
           data-reveal
-          className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end lg:gap-12"
+          className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-xl"
         >
-          <h2
-            id="work-title"
-            className="font-display text-section lg:col-span-8"
-          >
-            {selectedWorksContent.headlineLines[0]}
-            <br />
-            <span className="text-muted">
-              {selectedWorksContent.headlineLines[1]}
+          <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-midnight-navy/85 border border-pixel-yellow/40 rpg-shadow">
+            <span className="font-label text-label-md text-pixel-yellow">
+              {"// FLOATING PROJECT ISLANDS"}
             </span>
-          </h2>
+            <h2
+              id="work-title"
+              className="font-display text-display-lg text-warm-cream"
+            >
+              Selected Project Regions
+            </h2>
+          </div>
 
-          <p className="max-w-[34ch] text-muted lg:col-span-4 lg:justify-self-end">
+          <p className="font-body text-body-md text-on-surface-variant max-w-[44ch]">
             {selectedWorksContent.introNote}
           </p>
         </div>
 
         <ProjectShowcase projects={selectedWorksContent.projects} />
       </ScrollReveal>
+
+      {/* Seamless Terrain Transition: Floating Stone-Rune Steps into Adventure Path */}
+      <div className="pointer-events-none relative z-10 w-full" aria-hidden="true">
+        <div className="h-3 w-full pixel-cobble-path border-t-2 border-midnight-navy" />
+        <div className="h-5 w-full bg-dark-teal/95 flex items-center justify-between px-6 sm:px-16">
+          <span className="w-3 h-3 bg-lavender/80 border border-midnight-navy -mt-2" />
+          <span className="w-3 h-3 bg-pixel-yellow/80 border border-midnight-navy -mt-2" />
+          <span className="w-3 h-3 bg-turquoise/80 border border-midnight-navy -mt-2" />
+        </div>
+      </div>
     </section>
   );
 }

@@ -63,7 +63,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-deep-blue text-warm-cream font-body">
         <a
           href="#main"
-          className="fixed top-3 left-3 z-[60] -translate-y-20 rounded-sm border-2 border-warm-cream bg-pixel-yellow px-4 py-2 font-label text-sm font-semibold text-midnight-navy rpg-shadow focus-visible:translate-y-0"
+          className="fixed top-3 left-3 z-60 -translate-y-20 rounded-sm border-2 border-warm-cream bg-pixel-yellow px-4 py-2 font-label text-sm font-semibold text-midnight-navy rpg-shadow focus-visible:translate-y-0"
         >
           Skip to content
         </a>

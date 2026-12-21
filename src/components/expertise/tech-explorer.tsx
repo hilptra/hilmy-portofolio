@@ -14,17 +14,71 @@ interface TechExplorerProps {
   allDescription: string;
 }
 
+const categoryStyle: Record<
+  TechCategoryId,
+  {
+    code: string;
+    border: string;
+    badgeBg: string;
+    badgeText: string;
+    tabText: string;
+  }
+> = {
+  languages: {
+    code: "LG",
+    border: "border-sky-blue/60 hover:border-sky-blue",
+    badgeBg: "bg-sky-blue/15",
+    badgeText: "text-sky-blue",
+    tabText: "text-sky-blue",
+  },
+  frontend: {
+    code: "FE",
+    border: "border-turquoise/60 hover:border-turquoise",
+    badgeBg: "bg-turquoise/15",
+    badgeText: "text-turquoise",
+    tabText: "text-turquoise",
+  },
+  backend: {
+    code: "BE",
+    border: "border-coral-red/60 hover:border-coral-red",
+    badgeBg: "bg-coral-red",
+    badgeText: "text-midnight-navy",
+    tabText: "text-coral-red",
+  },
+  database: {
+    code: "DB",
+    border: "border-meadow-green/60 hover:border-meadow-green",
+    badgeBg: "bg-meadow-green/15",
+    badgeText: "text-meadow-green",
+    tabText: "text-meadow-green",
+  },
+  ecosystem: {
+    code: "EC",
+    border: "border-lavender/60 hover:border-lavender",
+    badgeBg: "bg-lavender",
+    badgeText: "text-midnight-navy",
+    tabText: "text-lavender",
+  },
+};
+
 export function TechExplorer({
   categories,
   allDescription,
 }: TechExplorerProps) {
-  const allTechnologies: readonly TechnologyEntry[] = categories.flatMap(
-    (category) => category.technologies,
+  const indexedTechnologies: readonly (TechnologyEntry & {
+    categoryId: TechCategoryId;
+    categoryLabel: string;
+  })[] = categories.flatMap((category) =>
+    category.technologies.map((tech) => ({
+      ...tech,
+      categoryId: category.id,
+      categoryLabel: category.label,
+    })),
   );
 
   const [activeFilter, setActiveFilter] = useState<FilterId>("all");
   const [selectedTechId, setSelectedTechId] = useState<string>(
-    allTechnologies[0]?.id ?? "",
+    indexedTechnologies[0]?.id ?? "",
   );
 
   const activeCategory =
@@ -33,8 +87,10 @@ export function TechExplorer({
       : (categories.find((category) => category.id === activeFilter) ?? null);
 
   const visibleTechnologies = activeCategory
-    ? activeCategory.technologies
-    : allTechnologies;
+    ? indexedTechnologies.filter(
+        (tech) => tech.categoryId === activeCategory.id,
+      )
+    : indexedTechnologies;
 
   const selectedTech =
     visibleTechnologies.find((tech) => tech.id === selectedTechId) ??
@@ -45,9 +101,8 @@ export function TechExplorer({
     setActiveFilter(nextFilter);
     const nextList =
       nextFilter === "all"
-        ? allTechnologies
-        : (categories.find((category) => category.id === nextFilter)
-            ?.technologies ?? []);
+        ? indexedTechnologies
+        : indexedTechnologies.filter((tech) => tech.categoryId === nextFilter);
 
     if (
       nextList.length > 0 &&
@@ -58,126 +113,154 @@ export function TechExplorer({
   }
 
   return (
-    <div data-reveal className="flex flex-col gap-8">
-      {/* Category selector bar */}
-      <div className="flex flex-col gap-4 border-y border-border py-6">
+    <div className="flex flex-col">
+      {/* Header + Category Filter Tabs */}
+      <div
+        data-reveal
+        className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-xl"
+      >
+        <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-midnight-navy/85 border border-sky-blue/40 rpg-shadow">
+          <span className="font-label text-label-md text-sky-blue">
+            {"// INVENTOR'S WORKSHOP & GEAR"}
+          </span>
+          <h2
+            id="expertise-title"
+            className="font-display text-display-lg text-warm-cream"
+          >
+            Developer Inventory
+          </h2>
+        </div>
+
         <div
-          role="group"
-          aria-label="Filter technologies by category"
-          className="flex flex-wrap gap-2"
+          role="tablist"
+          aria-label="Skill categories"
+          className="inline-flex flex-wrap gap-gutter-xs p-1 rounded bg-dark-teal border-2 border-turquoise/50"
         >
           <button
             type="button"
-            aria-pressed={activeFilter === "all"}
+            role="tab"
+            aria-selected={activeFilter === "all"}
             onClick={() => handleFilterSelect("all")}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-button px-4 font-mono text-caption uppercase transition-colors duration-200 ${
+            className={`min-h-9 px-3 py-1.5 rounded-sm font-label text-label-md transition-colors duration-120 cursor-pointer ${
               activeFilter === "all"
-                ? "bg-accent text-ink"
-                : "border border-border text-muted hover:text-foreground"
+                ? "bg-pixel-yellow text-midnight-navy font-semibold"
+                : "bg-transparent text-on-surface-variant hover:text-warm-cream"
             }`}
           >
-            <span>All</span>
-            <span className="opacity-70">{allTechnologies.length}</span>
+            All Gear ({indexedTechnologies.length})
           </button>
 
           {categories.map((category) => {
             const isActive = activeFilter === category.id;
+            const style = categoryStyle[category.id];
             return (
               <button
                 key={category.id}
                 type="button"
-                aria-pressed={isActive}
+                role="tab"
+                aria-selected={isActive}
                 onClick={() => handleFilterSelect(category.id)}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-button px-4 font-mono text-caption uppercase transition-colors duration-200 ${
+                className={`min-h-9 px-3 py-1.5 rounded-sm font-label text-label-md transition-colors duration-120 cursor-pointer ${
                   isActive
-                    ? "bg-accent text-ink"
-                    : "border border-border text-muted hover:text-foreground"
+                    ? "bg-pixel-yellow text-midnight-navy font-semibold"
+                    : `bg-transparent ${style.tabText} hover:text-warm-cream`
                 }`}
               >
-                <span>{category.label}</span>
-                <span className="opacity-70">
-                  {category.technologies.length}
+                {category.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <p className="font-body text-body-md text-on-surface-variant max-w-prose mb-gutter-lg">
+        {activeCategory ? activeCategory.description : allDescription}
+      </p>
+
+      <div
+        data-reveal
+        className="grid grid-cols-12 gap-gutter-lg items-start"
+      >
+        {/* Workshop Tool Pegboard & Inventory Rack (8 cols) */}
+        <div className="col-span-12 lg:col-span-8 p-gutter-md rounded bg-deep-blue/80 workshop-pegboard border-2 border-outline-variant rpg-shadow-lg grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-gutter-md">
+          {visibleTechnologies.map((tech) => {
+            const isSelected = selectedTech?.id === tech.id;
+            const style = categoryStyle[tech.categoryId];
+
+            return (
+              <button
+                key={tech.id}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => setSelectedTechId(tech.id)}
+                className={`skill-slot text-left rounded bg-dark-teal border-2 rpg-shadow p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer ${
+                  isSelected
+                    ? "border-pixel-yellow bg-surface-container-high"
+                    : style.border
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-label text-label-sm text-on-surface-variant truncate">
+                    {tech.context}
+                  </span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-xs font-label text-label-sm shrink-0 ${style.badgeBg} ${style.badgeText}`}
+                  >
+                    {style.code}
+                  </span>
+                </div>
+                <span className="font-headline text-headline-md font-semibold text-warm-cream">
+                  {tech.name}
                 </span>
               </button>
             );
           })}
         </div>
 
-        <p className="max-w-[60ch] text-sm text-muted">
-          {activeCategory ? activeCategory.description : allDescription}
-        </p>
-      </div>
-
-      {/* Interactive technology list + detail inspection panel */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:col-span-7">
-          {visibleTechnologies.map((tech) => {
-            const isSelected = selectedTech?.id === tech.id;
-            return (
-              <li key={tech.id}>
-                <button
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => setSelectedTechId(tech.id)}
-                  className={`flex min-h-12 w-full items-center justify-between gap-3 border px-4 py-3 text-left transition-colors duration-200 ${
-                    isSelected
-                      ? "border-accent bg-elevated text-foreground"
-                      : "border-border/70 bg-transparent text-foreground/90 hover:border-border hover:bg-elevated/50"
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5 text-sm font-medium">
-                    <span
-                      aria-hidden="true"
-                      className={`size-1.5 rounded-full transition-colors duration-200 ${
-                        isSelected ? "bg-accent" : "bg-border"
-                      }`}
-                    />
-                    {tech.name}
-                  </span>
-                  <span className="font-mono text-caption text-muted shrink-0">
-                    {tech.context}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-
-        {/* Detail panel */}
+        {/* Selected Item Lore Inspector (4 cols, Warm Cream RPG Panel) */}
         {selectedTech && (
           <aside
             aria-live="polite"
             aria-label="Selected technology details"
-            className="flex flex-col justify-between gap-6 border border-border bg-elevated p-6 sm:p-8 lg:col-span-5"
+            className="col-span-12 lg:col-span-4 rounded bg-warm-cream text-midnight-navy border-2 border-sunset-orange rpg-shadow-lg p-gutter-lg flex flex-col gap-gutter-md"
           >
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
-                <span className="font-mono text-caption uppercase text-accent">
-                  {selectedTech.context}
-                </span>
-                <span className="font-mono text-caption uppercase text-muted">
-                  Verified Usage
+            <div className="flex items-center justify-between pb-gutter-sm border-b border-deep-blue/20">
+              <div className="flex items-center gap-gutter-sm">
+                <span
+                  className="w-2.5 h-2.5 rounded-xs bg-coral-red"
+                  aria-hidden="true"
+                />
+                <span className="font-label text-label-sm text-deep-blue">
+                  ITEM INSPECTOR
                 </span>
               </div>
-
-              <h3 className="font-display text-card text-foreground">
-                {selectedTech.name}
-              </h3>
-
-              <p className="text-sm leading-relaxed text-foreground/90 sm:text-base">
-                {selectedTech.description}
-              </p>
+              <span className="px-2 py-0.5 rounded-xs bg-deep-blue font-label text-label-sm text-pixel-yellow">
+                {selectedTech.categoryLabel}
+              </span>
             </div>
 
-            <div className="flex flex-col gap-2.5 border-t border-border pt-4">
-              <span className="font-mono text-caption uppercase text-muted">
-                Used In
+            <div className="flex flex-col gap-gutter-xs">
+              <h3 className="font-display text-display-md text-midnight-navy">
+                {selectedTech.name}
+              </h3>
+              <span className="font-label text-label-md text-dark-teal">
+                Role: {selectedTech.context}
               </span>
-              <ul className="flex flex-wrap gap-2">
+            </div>
+
+            <p className="font-body text-body-md text-deep-blue text-pretty">
+              {selectedTech.description}
+            </p>
+
+            <div className="pt-gutter-sm border-t border-deep-blue/20 flex flex-col gap-2">
+              <span className="font-label text-label-sm text-deep-blue">
+                USED IN VERIFIED PROJECTS
+              </span>
+              <ul className="flex flex-wrap gap-1.5">
                 {selectedTech.relatedProjects.map((projectName) => (
                   <li
                     key={projectName}
-                    className="border border-border bg-background px-3 py-1 font-mono text-caption text-foreground"
+                    className="px-2 py-0.5 rounded-xs bg-deep-blue text-warm-cream font-label text-label-sm"
                   >
                     {projectName}
                   </li>
