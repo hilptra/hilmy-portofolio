@@ -1,11 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { LivingNpc } from "@/components/pixel-sprites/living-npc";
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/motion/gsap";
+import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 import type {
   TechCategory,
   TechCategoryId,
   TechnologyEntry,
 } from "@/data/expertise";
+
+const DEADPOOL_QUIPS = [
+  '"Nice stack! Needs more tacos though."',
+  '"Zero runtime surprises? I respect that."',
+  '"4th wall check: you\'re doing great!"',
+  '"Ooh, shiny developer inventory!"',
+] as const;
 
 type FilterId = "all" | TechCategoryId;
 
@@ -80,6 +90,36 @@ export function TechExplorer({
   const [selectedTechId, setSelectedTechId] = useState<string>(
     indexedTechnologies[0]?.id ?? "",
   );
+  const [deadpoolQuip, setDeadpoolQuip] = useState<string>(
+    '"Oh, TypeScript? Love the strict types!"',
+  );
+  const [quipIndex, setQuipIndex] = useState(0);
+  const [deadpoolBubble, setDeadpoolBubble] = useState<{
+    text: string;
+    key: number;
+  } | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_ALLOWED_QUERY, () => {
+        const trigger = ScrollTrigger.create({
+          trigger: "#expertise",
+          start: "top 72%",
+          once: true,
+          onEnter: () => {
+            setDeadpoolBubble((prev) => ({
+              text: "CHECK THIS STACK!",
+              key: (prev?.key ?? 0) + 1,
+            }));
+          },
+        });
+        return () => trigger.kill();
+      });
+    },
+    { scope: containerRef },
+  );
 
   const activeCategory =
     activeFilter === "all"
@@ -112,8 +152,23 @@ export function TechExplorer({
     }
   }
 
+  function handleSkillSelect(tech: TechnologyEntry) {
+    setSelectedTechId(tech.id);
+    setDeadpoolQuip(`"Inspecting ${tech.name}? Solid choice!"`);
+    setDeadpoolBubble((prev) => ({
+      text: `${tech.name.toUpperCase()}!`,
+      key: (prev?.key ?? 0) + 1,
+    }));
+  }
+
+  function handleDeadpoolClick() {
+    const nextIdx = (quipIndex + 1) % DEADPOOL_QUIPS.length;
+    setQuipIndex(nextIdx);
+    setDeadpoolQuip(DEADPOOL_QUIPS[nextIdx]);
+  }
+
   return (
-    <div className="flex flex-col">
+    <div ref={containerRef} className="flex flex-col">
       {/* Header + Category Filter Tabs */}
       <div
         data-reveal
@@ -192,7 +247,7 @@ export function TechExplorer({
                 key={tech.id}
                 type="button"
                 aria-pressed={isSelected}
-                onClick={() => setSelectedTechId(tech.id)}
+                onClick={() => handleSkillSelect(tech)}
                 className={`skill-slot text-left rounded bg-dark-teal border-2 rpg-shadow p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer ${
                   isSelected
                     ? "border-pixel-yellow bg-surface-container-high"
@@ -217,13 +272,43 @@ export function TechExplorer({
           })}
         </div>
 
-        {/* Selected Item Lore Inspector (4 cols, Warm Cream RPG Panel) */}
+        {/* Selected Item Lore Inspector (4 cols, Warm Cream RPG Panel) + Living Deadpool NPC */}
         {selectedTech && (
           <aside
             aria-live="polite"
             aria-label="Selected technology details"
-            className="col-span-12 lg:col-span-4 rounded bg-warm-cream text-midnight-navy border-2 border-sunset-orange rpg-shadow-lg p-gutter-lg flex flex-col gap-gutter-md"
+            className="relative col-span-12 lg:col-span-4 mt-12 lg:mt-0 rounded bg-warm-cream text-midnight-navy border-2 border-sunset-orange rpg-shadow-lg p-gutter-lg flex flex-col gap-gutter-md"
           >
+            {/* Living NPC Ledge: Deadpool roaming along the top of the inspector */}
+            <div
+              id="skills-npc-stage"
+              className="pointer-events-none absolute -top-14 inset-x-3 h-14 z-20"
+            >
+              <LivingNpc
+                id="npc-deadpool"
+                hero="deadpool"
+                initialState="idle"
+                startX={20}
+                dir={1}
+                speed={32}
+                frameMs={260}
+                actionDelay={3500}
+                specialDuration={1100}
+                hoverText="HEY YOU!"
+                specialText="KATANA TIME!"
+                particleColors={["#E53E3E", "#FFF4DC", "#CBD5E0"]}
+                particleCount={6}
+                particleSpreadY={-20}
+                cursorContainerRef={containerRef}
+                externalBubble={deadpoolBubble}
+                onSpecialClick={handleDeadpoolClick}
+                ariaLabel="Deadpool lounging on the Item Inspector — click for a katana dance and quip"
+                bubbleClassName="border-coral-red text-warm-cream"
+                spriteClassName="w-14 h-14"
+                className="bottom-0 left-4 flex items-end"
+              />
+            </div>
+
             <div className="flex items-center justify-between pb-gutter-sm border-b border-deep-blue/20">
               <div className="flex items-center gap-gutter-sm">
                 <span
@@ -253,6 +338,12 @@ export function TechExplorer({
             </p>
 
             <div className="pt-gutter-sm border-t border-deep-blue/20 flex flex-col gap-2">
+              <span
+                id="deadpool-quip"
+                className="font-label text-label-sm text-deep-blue"
+              >
+                {deadpoolQuip}
+              </span>
               <span className="font-label text-label-sm text-deep-blue">
                 USED IN VERIFIED PROJECTS
               </span>

@@ -2,6 +2,7 @@ import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { selectedWorksContent } from "@/data/projects";
 import { ProjectShowcase } from "./project-showcase";
+import { ProjectsPatrolStage } from "./projects-patrol-stage";
 
 export function SelectedWorks() {
   return (
@@ -56,6 +57,8 @@ export function SelectedWorks() {
             {selectedWorksContent.introNote}
           </p>
         </div>
+
+        <ProjectsPatrolStage />
 
         <ProjectShowcase projects={selectedWorksContent.projects} />
       </ScrollReveal>

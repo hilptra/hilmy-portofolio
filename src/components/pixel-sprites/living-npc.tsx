@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { gsap } from "@/lib/motion/gsap";
 import type { HeroSpriteKey, HeroSpriteState } from "./hero-sprites";
 import { PixelSprite } from "./pixel-sprite";
@@ -8,7 +14,8 @@ import { PixelSprite } from "./pixel-sprite";
 export type LivingNpcSpecialType =
   | "default"
   | "ironman-boost"
-  | "spiderman-swing";
+  | "spiderman-swing"
+  | "hulk-smash";
 
 export interface LivingNpcProps {
   id: string;
@@ -37,6 +44,10 @@ export interface LivingNpcProps {
   className?: string;
   prefixContent?: ReactNode;
   webLineId?: string;
+  cursorContainerRef?: RefObject<HTMLElement | null>;
+  externalBubble?: { text: string; key: number } | null;
+  externalSpecialKey?: number;
+  onSpecialClick?: () => void;
 }
 
 /**
@@ -71,6 +82,10 @@ export function LivingNpc({
   className = "",
   prefixContent,
   webLineId,
+  cursorContainerRef,
+  externalBubble,
+  externalSpecialKey = 0,
+  onSpecialClick,
 }: LivingNpcProps) {
   const elRef = useRef<HTMLButtonElement>(null);
   const flipRef = useRef<HTMLSpanElement>(null);
@@ -80,8 +95,6 @@ export function LivingNpc({
     state: HeroSpriteState;
     frame: number;
   }>({ state: initialState, frame: 0 });
-  const [bubbleText, setBubbleText] = useState(specialText);
-  const [bubbleVisible, setBubbleVisible] = useState(false);
 
   const simRef = useRef({
     x: startX,
@@ -114,13 +127,15 @@ export function LivingNpc({
   }, [motionPaused]);
 
   function showBubble(text: string, ms = 1200) {
-    setBubbleText(text);
-    setBubbleVisible(true);
+    const bubble = bubbleRef.current;
+    if (!bubble) return;
+    bubble.textContent = text;
+    bubble.classList.add("is-visible");
     if (timersRef.current.bubble !== null) {
       window.clearTimeout(timersRef.current.bubble);
     }
     timersRef.current.bubble = window.setTimeout(() => {
-      setBubbleVisible(false);
+      bubble.classList.remove("is-visible");
       timersRef.current.bubble = null;
     }, ms);
   }
@@ -167,7 +182,7 @@ export function LivingNpc({
     }
   }
 
-  function triggerSpecial() {
+  function triggerSpecial(fromClick = false) {
     const sim = simRef.current;
     if (sim.busy) return;
 
@@ -175,6 +190,9 @@ export function LivingNpc({
     sim.state = "special";
     setSpritePose({ state: "special", frame: 0 });
     showBubble(specialText, Math.max(1100, specialDuration));
+    if (fromClick) {
+      onSpecialClick?.();
+    }
     spawnParticles();
 
     const el = elRef.current;
@@ -229,6 +247,29 @@ export function LivingNpc({
           spawnParticles();
         },
       });
+    } else if (motionActive && specialType === "hulk-smash") {
+      activeTweenRef.current?.kill();
+      activeTweenRef.current = gsap
+        .timeline()
+        .to(sim, {
+          y: -26,
+          duration: 0.28,
+          ease: "power2.out",
+          onStart: () => {
+            sim.state = "jump";
+            setSpritePose({ state: "jump", frame: 0 });
+          },
+        })
+        .to(sim, {
+          y: 0,
+          duration: 0.22,
+          ease: "power3.in",
+          onComplete: () => {
+            sim.state = "special";
+            setSpritePose({ state: "special", frame: 0 });
+            spawnParticles();
+          },
+        });
     }
 
     if (timersRef.current.special !== null) {
@@ -353,6 +394,36 @@ export function LivingNpc({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    const container = cursorContainerRef?.current;
+    if (!container) return;
+
+    const onMouseMove = (event: MouseEvent) => {
+      const sim = simRef.current;
+      const el = elRef.current;
+      if (sim.busy || !el) return;
+      const r = el.getBoundingClientRect();
+      sim.dir = event.clientX < r.left + r.width / 2 ? -1 : 1;
+      if (flipRef.current) {
+        flipRef.current.style.transform = `scaleX(${sim.dir})`;
+      }
+    };
+
+    container.addEventListener("mousemove", onMouseMove, { passive: true });
+    return () => container.removeEventListener("mousemove", onMouseMove);
+  }, [cursorContainerRef]);
+
+  useEffect(() => {
+    if (!externalBubble) return;
+    showBubble(externalBubble.text, 1300);
+  }, [externalBubble]);
+
+  useEffect(() => {
+    if (externalSpecialKey <= 0) return;
+    triggerSpecial(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [externalSpecialKey]);
+
   function handleMouseEnter(event: React.MouseEvent<HTMLButtonElement>) {
     const sim = simRef.current;
     const el = elRef.current;
@@ -387,17 +458,15 @@ export function LivingNpc({
       type="button"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      onClick={triggerSpecial}
+      onClick={() => triggerSpecial(true)}
       aria-label={ariaLabel}
       className={`living-npc pointer-events-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${className}`}
     >
       <span
         ref={bubbleRef}
-        className={`npc-bubble px-2 py-0.5 rounded-xs bg-midnight-navy border font-label text-label-sm ${bubbleClassName} ${
-          bubbleVisible ? "is-visible" : ""
-        }`}
+        className={`npc-bubble px-2 py-0.5 rounded-xs bg-midnight-navy border font-label text-label-sm ${bubbleClassName}`}
       >
-        {bubbleText}
+        {specialText}
       </span>
       <span ref={flipRef} className="npc-sprite-flip">
         {prefixContent}

@@ -2,6 +2,7 @@ import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { contactContent } from "@/data/contact";
 import { CopyEmailButton } from "./copy-email-button";
+import { PortalGuardians } from "./portal-guardians";
 
 const channelThemes: Record<string, { border: string; iconColor: string }> = {
   LinkedIn: {
@@ -61,11 +62,11 @@ export function Contact() {
         <div data-reveal className="island-base">
           <div className="rounded bg-dark-teal border-2 border-turquoise rpg-shadow-lg overflow-hidden grid grid-cols-12 items-stretch">
             {/* CSS Warp Portal Stage (5 cols) */}
-            <div
-              aria-hidden="true"
-              className="relative col-span-12 lg:col-span-5 bg-midnight-navy pixel-grid-bg border-b-2 lg:border-b-0 lg:border-r-2 border-turquoise/50 overflow-hidden min-h-[240px] sm:min-h-[280px] flex items-center justify-center p-gutter-xl"
-            >
-              <div className="relative flex items-center justify-center w-48 h-48">
+            <div className="relative col-span-12 lg:col-span-5 bg-midnight-navy pixel-grid-bg border-b-2 lg:border-b-0 lg:border-r-2 border-turquoise/50 overflow-hidden min-h-[240px] sm:min-h-[280px] flex items-center justify-center p-gutter-xl">
+              <div
+                aria-hidden="true"
+                className="relative flex items-center justify-center w-48 h-48"
+              >
                 <div className="w-40 h-40 rounded-full border-2 border-dashed border-turquoise/60 animate-portal-spin" />
                 <div className="absolute w-28 h-28 rounded-full border-2 border-candy-pink/60 animate-portal-pulse" />
                 <div className="w-12 h-12 rounded-sm bg-dark-teal border-2 border-pixel-yellow rpg-shadow flex items-center justify-center">
@@ -73,12 +74,16 @@ export function Contact() {
                 </div>
               </div>
 
-              <div className="pointer-events-none absolute top-4 left-4 w-2.5 h-2.5 rounded-xs bg-meadow-green animate-particle-bob" />
-              <div className="pointer-events-none absolute bottom-5 right-5 w-2.5 h-2.5 rounded-xs bg-pixel-yellow animate-particle-bob" />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-4 left-4 w-2.5 h-2.5 rounded-xs bg-meadow-green animate-particle-bob"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-5 right-5 w-2.5 h-2.5 rounded-xs bg-pixel-yellow animate-particle-bob"
+              />
 
-              <span className="absolute bottom-3 left-3 px-2 py-0.5 rounded-xs bg-midnight-navy/90 border border-lavender font-label text-label-sm text-lavender">
-                WARP PORTAL // READY
-              </span>
+              <PortalGuardians />
             </div>
 
             {/* Contact Info & Action Cards (7 cols) */}
