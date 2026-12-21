@@ -1,18 +1,31 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Space_Grotesk } from "next/font/google";
+import {
+  Instrument_Sans,
+  Pixelify_Sans,
+  Spline_Sans_Mono,
+} from "next/font/google";
 import { Footer } from "@/components/footer/footer";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+const pixelifySans = Pixelify_Sans({
+  variable: "--font-pixelify",
   subsets: ["latin"],
+  weight: ["600", "700"],
   display: "swap",
 });
 
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
+const instrumentSans = Instrument_Sans({
+  variable: "--font-instrument",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const splineSansMono = Spline_Sans_Mono({
+  variable: "--font-spline-mono",
+  subsets: ["latin"],
+  weight: ["500", "600"],
   display: "swap",
 });
 
@@ -38,27 +51,29 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#101114",
+  themeColor: "#171B35",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${spaceGrotesk.variable} h-full antialiased`}
+      className={`${pixelifySans.variable} ${instrumentSans.variable} ${splineSansMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-full flex flex-col bg-deep-blue text-warm-cream font-body">
         <a
           href="#main"
-          className="fixed top-3 left-3 z-[60] -translate-y-20 rounded-button bg-foreground px-4 py-2 text-sm font-medium text-background focus-visible:translate-y-0"
+          className="fixed top-3 left-3 z-[60] -translate-y-20 rounded-sm border-2 border-warm-cream bg-pixel-yellow px-4 py-2 font-label text-sm font-semibold text-midnight-navy rpg-shadow focus-visible:translate-y-0"
         >
           Skip to content
         </a>
-        <SiteHeader />
-        <main id="main" className="flex flex-1 flex-col">
-          {children}
-        </main>
-        <Footer />
+        <div className="flex min-h-full flex-1 flex-col pixel-grid-bg">
+          <SiteHeader />
+          <main id="main" className="flex flex-1 flex-col">
+            {children}
+          </main>
+          <Footer />
+        </div>
       </body>
     </html>
   );
