@@ -31,6 +31,7 @@ export function About() {
           src="/images/about-village-bg.png"
           alt=""
           fill
+          unoptimized
           sizes="100vw"
           className="pixel-env-bg"
         />

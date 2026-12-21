@@ -19,6 +19,7 @@ export function Journey() {
           src="/images/journey-forest-bg.png"
           alt=""
           fill
+          unoptimized
           sizes="100vw"
           className="pixel-env-bg"
         />

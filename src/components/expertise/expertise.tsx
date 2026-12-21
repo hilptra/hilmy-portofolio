@@ -19,6 +19,7 @@ export function Expertise() {
           src="/images/skills-workshop-bg.png"
           alt=""
           fill
+          unoptimized
           sizes="100vw"
           className="pixel-env-bg"
         />

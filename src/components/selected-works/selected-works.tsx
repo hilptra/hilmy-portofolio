@@ -19,6 +19,7 @@ export function SelectedWorks() {
           src="/images/projects-archipelago-bg.png"
           alt=""
           fill
+          unoptimized
           sizes="100vw"
           className="pixel-env-bg"
         />

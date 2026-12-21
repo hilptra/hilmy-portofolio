@@ -488,8 +488,7 @@
 .pixel-env-bg {
   image-rendering: pixelated;
   object-fit: cover;
-  transform: scale(1.08);
-  transform-origin: center center;
+  object-position: center;
 }
 
 .env-scrim-hero {
