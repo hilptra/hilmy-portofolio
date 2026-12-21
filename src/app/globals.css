@@ -107,6 +107,7 @@
 
   /* Stitch Typography */
   --font-display: var(--font-pixelify), ui-sans-serif, system-ui, sans-serif;
+  --font-headline: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
   --font-label: var(--font-spline-mono), ui-monospace, monospace;
@@ -132,18 +133,27 @@
   --text-hero: clamp(2rem, 1.35rem + 2.8vw, 3.5rem);
   --text-hero--line-height: 1.1;
   --text-hero--letter-spacing: -0.02em;
+  --text-display-xl: clamp(2rem, 1.35rem + 2.8vw, 3.5rem);
+  --text-display-xl--line-height: 1.1;
+  --text-display-xl--letter-spacing: -0.02em;
   --text-section: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem);
   --text-section--line-height: 1.15;
   --text-section--letter-spacing: -0.015em;
+  --text-headline-lg: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
+  --text-headline-lg--line-height: 1.3;
   --text-card: clamp(1.25rem, 1.1rem + 0.6vw, 1.75rem);
   --text-card--line-height: 1.25;
   --text-body: 0.9375rem; /* 15px body-md */
   --text-body--line-height: 1.6;
+  --text-body-lg: 1.0625rem; /* 17px body-lg */
+  --text-body-lg--line-height: 1.6;
   --text-caption: 0.75rem; /* 12px label-md */
   --text-caption--line-height: 1.35;
   --text-caption--letter-spacing: 0.04em;
   --text-headline-md: 1.25rem;
   --text-headline-md--line-height: 1.4;
+  --text-label-lg: 0.875rem;
+  --text-label-lg--line-height: 1.25rem;
   --text-label-md: 0.75rem;
   --text-label-md--line-height: 1rem;
   --text-label-sm: 0.75rem;
@@ -255,4 +265,149 @@
 
 @utility section-space {
   padding-block: var(--section-space);
+}
+
+/* Stitch Hero Pixel Environment & Island Motion */
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes driftCloud {
+  0%,
+  100% {
+    transform: translateX(0px) translateY(0px);
+  }
+  50% {
+    transform: translateX(10px) translateY(-4px);
+  }
+}
+
+@keyframes particleBob {
+  0%,
+  100% {
+    transform: translateY(0px);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateY(-10px);
+    opacity: 1;
+  }
+}
+
+@keyframes starTwinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 3.6s ease-in-out infinite;
+}
+
+.animate-drift-cloud {
+  animation: driftCloud 6s ease-in-out infinite;
+}
+
+.animate-particle-bob {
+  animation: particleBob 2.8s ease-in-out infinite;
+}
+
+.animate-star-twinkle {
+  animation: starTwinkle 3.2s ease-in-out infinite;
+}
+
+.is-paused .animate-float-slow,
+.is-paused .animate-drift-cloud,
+.is-paused .animate-particle-bob,
+.is-paused .animate-star-twinkle,
+.motion-paused .animate-float-slow,
+.motion-paused .animate-drift-cloud,
+.motion-paused .animate-particle-bob,
+.motion-paused .animate-star-twinkle {
+  animation-play-state: paused !important;
+}
+
+.scene-3d-stage {
+  perspective: 1100px;
+}
+
+.scene-3d-card {
+  transform-style: preserve-3d;
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.island-base {
+  position: relative;
+}
+
+.island-base::after {
+  content: "";
+  display: block;
+  height: 14px;
+  margin: 0 12px;
+  background: linear-gradient(
+    90deg,
+    #445273 0 12%,
+    #29294b 12% 28%,
+    #445273 28% 52%,
+    #171b35 52% 68%,
+    #445273 68% 88%,
+    #29294b 88% 100%
+  );
+  border-left: 4px solid var(--rpg-shadow-color);
+  border-right: 4px solid var(--rpg-shadow-color);
+  border-bottom: 4px solid var(--rpg-shadow-color);
+  box-shadow: inset 0 4px 0 rgba(13, 16, 36, 0.45);
+}
+
+.pixel-grass-ledge {
+  background-image: repeating-linear-gradient(
+    90deg,
+    #8ce99a 0 16px,
+    #38d9c5 16px 24px,
+    #8ce99a 24px 40px,
+    #263c48 40px 48px
+  );
+}
+
+.pixel-env-bg {
+  image-rendering: pixelated;
+  object-fit: cover;
+  transform: scale(1.08);
+  transform-origin: center center;
+}
+
+.env-scrim-hero {
+  background: linear-gradient(
+    180deg,
+    rgba(23, 27, 53, 0.78) 0%,
+    rgba(23, 27, 53, 0.46) 28%,
+    rgba(23, 27, 53, 0.48) 72%,
+    rgba(38, 60, 72, 0.92) 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-drift-cloud,
+  .animate-particle-bob,
+  .animate-star-twinkle {
+    animation: none;
+  }
+
+  .scene-3d-card {
+    transition: none;
+  }
 }

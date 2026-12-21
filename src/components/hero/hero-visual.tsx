@@ -14,9 +14,10 @@ const HeroScene = dynamic(() => import("./scene/hero-scene"), { ssr: false });
 
 interface HeroVisualProps {
   className?: string;
+  paused?: boolean;
 }
 
-export function HeroVisual({ className }: HeroVisualProps) {
+export function HeroVisual({ className, paused = false }: HeroVisualProps) {
   const profile = useSceneProfile();
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollProgress = useRef(0);
@@ -89,7 +90,7 @@ export function HeroVisual({ className }: HeroVisualProps) {
           <SceneBoundary>
             <HeroScene
               profile={profile}
-              active={inView}
+              active={inView && !paused}
               scrollProgress={scrollProgress}
               onReady={() => setReady(true)}
             />

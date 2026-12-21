@@ -10,7 +10,7 @@ export function SculpturePoster() {
         className="aspect-square w-[min(100%,30rem)] rotate-[-24deg] scale-y-[0.62]"
         style={{
           background:
-            "conic-gradient(from 200deg, var(--elevated), var(--lime), var(--foreground), var(--blue), var(--coral), var(--elevated))",
+            "conic-gradient(from 200deg, var(--elevated), var(--pixel-yellow), var(--turquoise), var(--sky-blue), var(--lavender), var(--elevated))",
           maskImage:
             "radial-gradient(farthest-side, transparent 56%, #000 58%, #000 98%, transparent 100%)",
           WebkitMaskImage:
