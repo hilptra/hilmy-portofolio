@@ -345,12 +345,12 @@
 @keyframes portalPulse {
   0%,
   100% {
-    opacity: 0.45;
-    transform: scale(0.96);
+    opacity: 0.25;
+    transform: scale(0.98);
   }
   50% {
-    opacity: 0.85;
-    transform: scale(1.04);
+    opacity: 0.55;
+    transform: scale(1.02);
   }
 }
 
@@ -375,11 +375,11 @@
 }
 
 .animate-portal-spin {
-  animation: portalSpin 18s linear infinite;
+  animation: portalSpin 28s linear infinite;
 }
 
 .animate-portal-pulse {
-  animation: portalPulse 3s ease-in-out infinite;
+  animation: portalPulse 4.5s ease-in-out infinite;
 }
 
 .is-paused .animate-float-slow,

@@ -1,19 +1,76 @@
 "use client";
 
-import { useState } from "react";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 import { PixelHeroGuardian } from "@/components/pixel-sprites/pixel-hero-guardian";
 import { SpriteSheetModal } from "@/components/pixel-sprites/sprite-sheet-modal";
 import { useHeroMotion } from "./hero-npcs";
-import { HeroVisual } from "./hero-visual";
 
 /**
  * Interactive Stitch RPG floating island frame ("ZONE 01 // DEVELOPER SANCTUARY")
- * hosting the lazy-loaded R3F 3D scene, island guardians, motion pause toggle,
- * and the Hero Sprites inspector modal trigger.
+ * hosting the Stitch isometric voxel island artwork, 3D perspective tilt,
+ * pointer parallax, island guardians, motion pause toggle, and Hero Sprites modal.
  */
 export function HeroIslandStage() {
   const { motionPaused, toggleMotion } = useHeroMotion();
   const [spritesOpen, setSpritesOpen] = useState(false);
+
+  const frameRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const coordsRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const frame = frameRef.current;
+    const img = imgRef.current;
+    const coords = coordsRef.current;
+    if (!frame || !img) return;
+
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    const resetTransform = () => {
+      frame.style.transform = "";
+      img.style.transform = "scale(1) translate(0px, 0px)";
+      if (coords) coords.textContent = "X:104 Y:28";
+    };
+
+    if (motionPaused || mq.matches) {
+      resetTransform();
+      return;
+    }
+
+    const onMouseMove = (event: MouseEvent) => {
+      if (mq.matches) return;
+      const rect = frame.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const x = (event.clientX - rect.left) / rect.width - 0.5;
+      const y = (event.clientY - rect.top) / rect.height - 0.5;
+      const rotY = (x * 7).toFixed(2);
+      const rotX = (-y * 7).toFixed(2);
+
+      frame.style.transform = `perspective(1100px) rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+      img.style.transform = `scale(1.03) translate(${(-x * 10).toFixed(1)}px, ${(-y * 10).toFixed(1)}px)`;
+
+      if (coords) {
+        coords.textContent = `X:${Math.round(104 + x * 24)} Y:${Math.round(28 - y * 24)}`;
+      }
+    };
+
+    const onMouseLeave = () => {
+      resetTransform();
+    };
+
+    frame.addEventListener("mousemove", onMouseMove, { passive: true });
+    frame.addEventListener("mouseleave", onMouseLeave);
+    mq.addEventListener("change", resetTransform);
+
+    return () => {
+      frame.removeEventListener("mousemove", onMouseMove);
+      frame.removeEventListener("mouseleave", onMouseLeave);
+      mq.removeEventListener("change", resetTransform);
+      resetTransform();
+    };
+  }, [motionPaused]);
 
   return (
     <div
@@ -23,6 +80,7 @@ export function HeroIslandStage() {
       data-r3f-scene="hero-floating-island"
     >
       <div
+        ref={frameRef}
         id="hero-island-frame"
         className="scene-3d-card island-base relative rounded bg-dark-teal border-2 border-turquoise rpg-shadow-lg p-gutter-md animate-float-slow"
       >
@@ -30,7 +88,11 @@ export function HeroIslandStage() {
           <span className="font-label text-label-sm text-meadow-green">
             ZONE 01 // DEVELOPER SANCTUARY
           </span>
-          <span className="font-label text-label-sm text-pixel-yellow tabular-nums">
+          <span
+            ref={coordsRef}
+            id="hero-coords"
+            className="font-label text-label-sm text-pixel-yellow tabular-nums"
+          >
             X:104 Y:28
           </span>
         </div>
@@ -67,9 +129,16 @@ export function HeroIslandStage() {
             <span className="w-2.5 h-2.5 rounded-xs bg-meadow-green block" />
           </div>
 
-          <HeroVisual
-            className="relative h-full w-full"
-            paused={motionPaused}
+          <Image
+            ref={imgRef}
+            id="hero-parallax-img"
+            src="/images/hero-floating-island.png"
+            alt="Isometric 3D voxel floating developer island with pixel character at a glowing workstation"
+            fill
+            priority
+            unoptimized
+            sizes="(max-width: 1024px) 100vw, 50vw"
+            className="object-cover object-center transition-transform duration-300 ease-out"
           />
 
           {/* Island Guardians: Captain America & Black Panther */}
@@ -114,8 +183,20 @@ export function HeroIslandStage() {
                   stroke="currentColor"
                   strokeWidth="1.5"
                 />
-                <rect x="5.5" y="6.5" width="1.5" height="1.5" fill="currentColor" />
-                <rect x="9" y="6.5" width="1.5" height="1.5" fill="currentColor" />
+                <rect
+                  x="5.5"
+                  y="6.5"
+                  width="1.5"
+                  height="1.5"
+                  fill="currentColor"
+                />
+                <rect
+                  x="9"
+                  y="6.5"
+                  width="1.5"
+                  height="1.5"
+                  fill="currentColor"
+                />
                 <path d="M8 2V4" stroke="currentColor" strokeWidth="1.5" />
               </svg>
               <span>Hero Sprites</span>

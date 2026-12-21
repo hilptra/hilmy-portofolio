@@ -2,7 +2,9 @@ import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { contactContent } from "@/data/contact";
 import { CopyEmailButton } from "./copy-email-button";
+import { PortalCta } from "./portal-cta";
 import { PortalGuardians } from "./portal-guardians";
+import { PortalStage } from "./portal-stage";
 
 const channelThemes: Record<string, { border: string; iconColor: string }> = {
   LinkedIn: {
@@ -61,30 +63,10 @@ export function Contact() {
       <ScrollReveal className="relative z-10 container-page section-space">
         <div data-reveal className="island-base">
           <div className="rounded bg-dark-teal border-2 border-turquoise rpg-shadow-lg overflow-hidden grid grid-cols-12 items-stretch">
-            {/* CSS Warp Portal Stage (5 cols) */}
-            <div className="relative col-span-12 lg:col-span-5 bg-midnight-navy pixel-grid-bg border-b-2 lg:border-b-0 lg:border-r-2 border-turquoise/50 overflow-hidden min-h-[240px] sm:min-h-[280px] flex items-center justify-center p-gutter-xl">
-              <div
-                aria-hidden="true"
-                className="relative flex items-center justify-center w-48 h-48"
-              >
-                <div className="w-40 h-40 rounded-full border-2 border-dashed border-turquoise/60 animate-portal-spin" />
-                <div className="absolute w-28 h-28 rounded-full border-2 border-candy-pink/60 animate-portal-pulse" />
-                <div className="w-12 h-12 rounded-sm bg-dark-teal border-2 border-pixel-yellow rpg-shadow flex items-center justify-center">
-                  <span className="w-4 h-4 bg-turquoise" />
-                </div>
-              </div>
-
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute top-4 left-4 w-2.5 h-2.5 rounded-xs bg-meadow-green animate-particle-bob"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute bottom-5 right-5 w-2.5 h-2.5 rounded-xs bg-pixel-yellow animate-particle-bob"
-              />
-
+            {/* 3D R3F Warp Portal Stage (5 cols) with CSS fallback */}
+            <PortalStage>
               <PortalGuardians />
-            </div>
+            </PortalStage>
 
             {/* Contact Info & Action Cards (7 cols) */}
             <div className="col-span-12 lg:col-span-7 p-6 sm:p-gutter-xl flex flex-col justify-between gap-gutter-lg">
@@ -147,15 +129,7 @@ export function Contact() {
               </div>
 
               <div className="pt-gutter-sm flex flex-wrap items-center gap-gutter-md">
-                <a
-                  href={contactContent.primaryEmail.href}
-                  className="inline-flex min-h-12 items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded-sm bg-turquoise text-midnight-navy border-2 border-warm-cream rpg-shadow rpg-btn-press hover:bg-pixel-yellow transition-colors duration-120"
-                >
-                  <span className="font-label text-label-lg font-semibold">
-                    Start a Conversation
-                  </span>
-                  <span aria-hidden="true">↗</span>
-                </a>
+                <PortalCta href={contactContent.primaryEmail.href} />
 
                 <CopyEmailButton email={contactContent.primaryEmail.value} />
 
