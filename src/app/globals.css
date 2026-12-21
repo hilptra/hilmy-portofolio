@@ -491,6 +491,17 @@
   object-position: center;
 }
 
+.pixel-sprite {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.pixel-sprite svg {
+  shape-rendering: crispEdges;
+  image-rendering: pixelated;
+  display: block;
+}
+
 .env-scrim-hero {
   background: linear-gradient(
     180deg,

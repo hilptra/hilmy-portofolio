@@ -1,0 +1,154 @@
+"use client";
+
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import {
+  HERO_SPRITES,
+  HERO_SPRITE_KEYS,
+  HERO_SPRITE_STATES,
+  type HeroSpriteState,
+} from "./hero-sprites";
+import { PixelSprite } from "./pixel-sprite";
+
+interface SpriteSheetModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+/**
+ * Reusable Stitch Sprite Sheet & Animation States modal (`#sprite-sheet-modal`).
+ * Displays all seven 16x16 pixel-art characters across IDLE, WALK, RUN, JUMP,
+ * SPECIAL, and REACT states using the shared PixelSprite renderer.
+ */
+export function SpriteSheetModal({ open, onClose }: SpriteSheetModalProps) {
+  const [activeState, setActiveState] = useState<HeroSpriteState>("idle");
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (open && !dialog.open) {
+      dialog.showModal();
+    } else if (!open && dialog.open) {
+      dialog.close();
+    }
+  }, [open]);
+
+  function handleBackdropClick(event: MouseEvent<HTMLDialogElement>) {
+    if (event.target === dialogRef.current) {
+      onClose();
+    }
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      onClose={onClose}
+      onClick={handleBackdropClick}
+      aria-labelledby="sprite-modal-title"
+      className="m-auto w-[calc(100%-2rem)] max-w-3xl rounded bg-dark-teal text-warm-cream border-2 border-turquoise rpg-shadow-lg p-0 backdrop:bg-midnight-navy/80"
+    >
+      <div className="flex max-h-[85dvh] flex-col gap-gutter-md overflow-y-auto p-5 sm:p-gutter-lg">
+        <header className="flex items-start justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
+          <div>
+            <span className="font-label text-label-sm text-pixel-yellow">
+              16-BIT FAN-ART SPRITE SYSTEM
+            </span>
+            <h2
+              id="sprite-modal-title"
+              className="font-display text-display-md text-warm-cream"
+            >
+              Superhero Sprites &amp; Animation States
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close sprite sheet"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-sm bg-deep-blue text-warm-cream border-2 border-outline-variant hover:border-pixel-yellow transition-colors duration-120 cursor-pointer"
+          >
+            ✕
+          </button>
+        </header>
+
+        <div className="flex flex-col gap-gutter-md">
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div
+              className="inline-flex flex-wrap gap-gutter-xs"
+              role="tablist"
+              aria-label="Sprite animation state"
+            >
+              {HERO_SPRITE_STATES.map((state) => {
+                const isSelected = activeState === state;
+                return (
+                  <button
+                    key={state}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setActiveState(state)}
+                    className={`min-h-9 px-2.5 py-1 rounded-xs font-label text-label-sm transition-colors duration-120 cursor-pointer ${
+                      isSelected
+                        ? "bg-pixel-yellow text-midnight-navy font-semibold"
+                        : "bg-deep-blue text-warm-cream border border-outline-variant hover:border-turquoise"
+                    }`}
+                  >
+                    {state.toUpperCase()}
+                  </button>
+                );
+              })}
+            </div>
+
+            <span className="font-label text-label-sm text-on-surface-variant">
+              Multi-frame sprite sheets · 16×16 crispEdges
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-gutter-sm">
+            {HERO_SPRITE_KEYS.map((key) => {
+              const hero = HERO_SPRITES[key];
+              const stateLabel =
+                activeState === "special"
+                  ? hero.action
+                  : activeState.toUpperCase();
+
+              return (
+                <div
+                  key={key}
+                  className="rounded-sm bg-deep-blue border border-turquoise/50 p-gutter-sm flex flex-col items-center gap-2"
+                >
+                  <PixelSprite
+                    hero={key}
+                    state={activeState}
+                    frame={1}
+                    className="w-12 h-12"
+                  />
+                  <span className="font-headline text-body-sm font-semibold text-warm-cream">
+                    {hero.name}
+                  </span>
+                  <span className="font-label text-label-sm text-pixel-yellow">
+                    {stateLabel}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <footer className="pt-gutter-md border-t border-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+          <span className="font-body text-body-sm text-on-surface-variant">
+            Click any sprite in the world to trigger its signature action.
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex min-h-11 items-center px-gutter-md py-2 rounded-sm bg-turquoise text-midnight-navy border-2 border-warm-cream font-label text-label-md font-semibold hover:bg-pixel-yellow transition-colors duration-120 cursor-pointer"
+          >
+            Close Inspector
+          </button>
+        </footer>
+      </div>
+    </dialog>
+  );
+}
