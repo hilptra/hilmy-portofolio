@@ -412,3 +412,96 @@ A task is complete only when:
 6. Accessibility and performance implications have been reviewed.
 7. The full `git diff` has been inspected.
 8. No unverified visual claims are made.
+
+---
+
+## 16. Pixel RPG Design Direction (Google Stitch — Active)
+
+This section defines the active visual direction (**Pixel RPG Developer Portfolio — Google Stitch**, Phase 10.1 onward) and supersedes the previous Experimental Editorial visual direction and tokens in Sections 1 and 5. All engineering, architecture, TypeScript, accessibility, performance, content integrity, and Git workflow rules in this document remain mandatory.
+
+### 16.1 Design Source of Truth
+
+- **Primary source of truth:** Google Stitch project `https://stitch.google.com/projects/14821735902055922959`.
+- Use the HTML/CSS exports provided by the user from Stitch as the implementation reference.
+- Do not create a new visual interpretation when the Stitch reference is available.
+- Do not invent layouts, colors, characters, illustrations, backgrounds, components, or animations that are not supported by the reference.
+- If specific design information is unavailable or inaccessible, audit what is present and report the limitation instead of guessing.
+
+### 16.2 Design System (Phase 10.1 Foundation)
+
+Use the Phase 10.1 foundation already implemented in `src/app/globals.css`, `src/app/layout.tsx`, and `src/components/site-header.tsx`.
+
+#### Typography
+
+- **Display / RPG HUD:** `Pixelify Sans` (`--font-pixelify`)
+- **Headline / Body:** `Instrument Sans` (`--font-instrument`)
+- **Labels / Metadata:** `Spline Sans Mono` (`--font-spline-mono`)
+
+#### Color palette
+
+| Token | Value |
+|---|---|
+| `midnight-navy` | `#171B35` |
+| `deep-blue` | `#202746` |
+| `dark-teal` | `#263C48` |
+| `dark-indigo` | `#29294B` |
+| `warm-cream` | `#FFF4DC` |
+| `on-surface-variant` | `#E6DEC8` |
+| `pixel-yellow` | `#FFE66D` |
+| `turquoise` | `#38D9C5` |
+| `coral-red` | `#FF6B6B` |
+| `sunset-orange` | `#FFB84D` |
+| `meadow-green` | `#8CE99A` |
+| `candy-pink` | `#F783AC` |
+| `sky-blue` | `#74C0FC` |
+| `lavender` | `#B197FC` |
+| `outline` | `#68749E` |
+| `outline-variant` | `#445273` |
+
+#### Implementation rules
+
+- Use the CSS variables and design tokens already defined in `src/app/globals.css`.
+- Do not duplicate token values with hardcoded CSS when tokens are already available.
+- Do not change typography or the color palette without a justified reason grounded in the Stitch reference.
+- Maintain visual consistency across all sections.
+
+### 16.3 Visual Consistency
+
+- Every section must follow its corresponding Stitch design.
+- Do not preserve the legacy editorial style where it conflicts with the new Pixel RPG design.
+- Do not invent a Connected Pixel World or new environmental elements without evidence in Stitch.
+- Reuse visual primitives when consistent with the design, and avoid unnecessary component over-abstraction.
+
+### 16.4 Animation & Interaction
+
+- Implement animations based on behaviors found in Stitch.
+- Use GSAP or CSS according to actual implementation needs.
+- Preserve accessibility, full keyboard interaction, and `prefers-reduced-motion` support.
+- Avoid heavy or unnecessary animations.
+- Do not remove Three.js / React Three Fiber before evaluating its actual need in the Hero section.
+
+### 16.5 Responsive Design
+
+- Inspect desktop and mobile layouts based on the Stitch reference.
+- Do not merely scale down desktop layouts for smaller screens.
+- Avoid horizontal overflow across all viewports.
+- Pay close attention to typography, spacing, panels, navigation, and touch targets.
+- Continue validating layouts across `360px` through `1920px`.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
