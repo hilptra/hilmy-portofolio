@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
 import type { HeroSpriteKey, HeroSpriteState } from "./hero-sprites";
 import { PixelSprite } from "./pixel-sprite";
@@ -120,11 +121,13 @@ export function LivingNpc({
   const activeTweenRef = useRef<gsap.core.Tween | gsap.core.Timeline | null>(
     null,
   );
-  const motionPausedRef = useRef(motionPaused);
+  const globalPaused = useGlobalMotionPaused();
+  const effectivePaused = motionPaused || globalPaused;
+  const motionPausedRef = useRef(effectivePaused);
 
   useEffect(() => {
-    motionPausedRef.current = motionPaused;
-  }, [motionPaused]);
+    motionPausedRef.current = effectivePaused;
+  }, [effectivePaused]);
 
   function showBubble(text: string, ms = 1200) {
     const bubble = bubbleRef.current;
@@ -464,6 +467,7 @@ export function LivingNpc({
     >
       <span
         ref={bubbleRef}
+        aria-hidden="true"
         className={`npc-bubble px-2 py-0.5 rounded-xs bg-midnight-navy border font-label text-label-sm ${bubbleClassName}`}
       >
         {specialText}

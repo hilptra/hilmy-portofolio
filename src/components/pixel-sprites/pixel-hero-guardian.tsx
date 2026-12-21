@@ -53,7 +53,7 @@ export function PixelHeroGuardian({
       type="button"
       onClick={handleClick}
       aria-label={ariaLabel}
-      className={`cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+      className={`inline-flex items-center justify-center p-1.5 -m-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
         className ?? ""
       }`}
     >

@@ -4,10 +4,13 @@ import {
   createContext,
   useContext,
   useMemo,
-  useState,
   type ReactNode,
 } from "react";
 import { LivingNpc } from "@/components/pixel-sprites/living-npc";
+import {
+  toggleGlobalMotion,
+  useGlobalMotionPaused,
+} from "@/lib/motion/global-motion";
 
 interface HeroMotionContextValue {
   motionPaused: boolean;
@@ -20,11 +23,11 @@ const HeroMotionContext = createContext<HeroMotionContextValue>({
 });
 
 export function HeroMotionProvider({ children }: { children: ReactNode }) {
-  const [motionPaused, setMotionPaused] = useState(false);
+  const motionPaused = useGlobalMotionPaused();
   const value = useMemo(
     () => ({
       motionPaused,
-      toggleMotion: () => setMotionPaused((prev) => !prev),
+      toggleMotion: toggleGlobalMotion,
     }),
     [motionPaused],
   );
@@ -46,7 +49,7 @@ export function HeroSkyStage() {
   return (
     <div
       id="hero-sky-stage"
-      className="pointer-events-none absolute inset-x-0 top-2 h-24 z-30 overflow-hidden"
+      className="pointer-events-none absolute inset-x-0 top-2 h-24 z-30"
     >
       <LivingNpc
         id="npc-ironman"
@@ -110,7 +113,7 @@ export function HeroThorBadge() {
       ariaLabel="Thor walking on Available for Collaboration badge — click to summon lightning"
       bubbleClassName="border-sky-blue text-sky-blue"
       spriteClassName="w-8 h-8"
-      className="-top-8 left-0 z-20"
+      className="-top-8 left-0 z-20 p-1.5 -m-1.5"
     />
   );
 }
@@ -121,7 +124,7 @@ export function HeroGroundStage() {
   return (
     <div
       id="hero-ground-stage"
-      className="pointer-events-none relative mt-gutter-lg h-16 w-full z-20 overflow-hidden"
+      className="pointer-events-none relative mt-gutter-lg h-16 w-full z-20"
     >
       <div
         id="spiderman-web-line"

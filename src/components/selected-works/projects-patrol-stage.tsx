@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { LivingNpc } from "@/components/pixel-sprites/living-npc";
+import { isGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/motion/gsap";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 
@@ -26,6 +27,7 @@ export function ProjectsPatrolStage() {
           start: "top 75%",
           once: true,
           onEnter: () => {
+            if (isGlobalMotionPaused()) return;
             setHulkTriggerKey((prev) => prev + 1);
             setThorBubble((prev) => ({
               text: "EXPLORE!",
@@ -43,7 +45,7 @@ export function ProjectsPatrolStage() {
     <div
       ref={stageRef}
       id="projects-patrol-stage"
-      className="pointer-events-none relative h-16 w-full mb-gutter-lg z-20 overflow-hidden"
+      className="pointer-events-none relative h-16 w-full mb-gutter-lg z-20"
     >
       <div
         className="pointer-events-none absolute bottom-0 inset-x-0 h-2 pixel-bridge-planks border-y border-midnight-navy"

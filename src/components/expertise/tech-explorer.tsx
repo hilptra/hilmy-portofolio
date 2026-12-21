@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { LivingNpc } from "@/components/pixel-sprites/living-npc";
+import { isGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/motion/gsap";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 import type {
@@ -109,6 +110,7 @@ export function TechExplorer({
           start: "top 72%",
           once: true,
           onEnter: () => {
+            if (isGlobalMotionPaused()) return;
             setDeadpoolBubble((prev) => ({
               text: "CHECK THIS STACK!",
               key: (prev?.key ?? 0) + 1,

@@ -389,7 +389,10 @@
 .motion-paused .animate-float-slow,
 .motion-paused .animate-drift-cloud,
 .motion-paused .animate-particle-bob,
-.motion-paused .animate-star-twinkle {
+.motion-paused .animate-star-twinkle,
+.motion-paused .animate-char-breathe,
+.motion-paused .animate-portal-spin,
+.motion-paused .animate-portal-pulse {
   animation-play-state: paused !important;
 }
 
