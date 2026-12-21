@@ -550,6 +550,23 @@
   }
 }
 
+@keyframes thrusterFlicker {
+  0%,
+  100% {
+    transform: scaleY(0.85);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scaleY(1.25);
+    opacity: 1;
+  }
+}
+
+.animate-thruster-flicker {
+  transform-origin: top center;
+  animation: thrusterFlicker 110ms steps(2) infinite;
+}
+
 .npc-particle {
   position: absolute;
   pointer-events: none;
@@ -634,7 +651,8 @@
     transition: none;
   }
 
-  .npc-particle {
+  .npc-particle,
+  .animate-thruster-flicker {
     animation: none;
   }
 }

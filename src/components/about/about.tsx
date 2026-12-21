@@ -64,9 +64,6 @@ export function About() {
           data-reveal
           className="inline-flex flex-col gap-gutter-xs mb-gutter-xl px-gutter-md py-gutter-sm rounded bg-midnight-navy/85 border border-turquoise/40 rpg-shadow"
         >
-          <span className="font-label text-label-md text-meadow-green">
-            {"// CHARACTER PROFILE"}
-          </span>
           <h2
             id="about-title"
             className="font-display text-display-lg text-warm-cream"

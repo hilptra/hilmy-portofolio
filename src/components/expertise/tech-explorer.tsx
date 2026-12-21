@@ -177,9 +177,6 @@ export function TechExplorer({
         className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-xl"
       >
         <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-midnight-navy/85 border border-sky-blue/40 rpg-shadow">
-          <span className="font-label text-label-md text-sky-blue">
-            {"// INVENTOR'S WORKSHOP & GEAR"}
-          </span>
           <h2
             id="expertise-title"
             className="font-display text-display-lg text-warm-cream"

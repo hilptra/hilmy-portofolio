@@ -5,7 +5,6 @@ import { HeroIslandStage } from "./hero-island-stage";
 import {
   HeroGroundStage,
   HeroMotionProvider,
-  HeroSkyStage,
   HeroThorBadge,
 } from "./hero-npcs";
 
@@ -90,9 +89,6 @@ export function Hero() {
 
       <HeroMotionProvider>
         <div className="relative z-10 container-page pt-gutter-xl pb-gutter-xl md:pt-12 md:pb-12">
-          {/* Living NPC Sky Layer: Iron Man flying across the hero sky */}
-          <HeroSkyStage />
-
           <div className="relative z-10 grid grid-cols-12 gap-gutter-xl items-center">
             {/* Hero Copy (6 cols on lg) */}
             <HeroEntrance className="col-span-12 lg:col-span-6 flex flex-col items-start gap-gutter-lg">

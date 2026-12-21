@@ -5,6 +5,7 @@ import {
   Spline_Sans_Mono,
 } from "next/font/google";
 import { Footer } from "@/components/footer/footer";
+import { FloatingIronMan } from "@/components/pixel-sprites/floating-iron-man";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
@@ -73,6 +74,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </main>
           <Footer />
+          <FloatingIronMan />
         </div>
       </body>
     </html>

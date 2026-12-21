@@ -48,52 +48,6 @@ export function useHeroMotion() {
   return useContext(HeroMotionContext);
 }
 
-export function HeroSkyStage() {
-  const { motionPaused } = useHeroMotion();
-
-  return (
-    <div
-      id="hero-sky-stage"
-      className="pointer-events-none absolute inset-x-0 top-2 h-24 z-30"
-    >
-      <LivingNpc
-        id="npc-ironman"
-        hero="ironman"
-        initialState="walk"
-        startX={48}
-        startY={0}
-        dir={1}
-        speed={95}
-        frameMs={240}
-        actionDelay={4200}
-        specialDuration={1500}
-        hoverText="JARVIS?"
-        specialText="THRUSTERS MAX!"
-        particleColors={["#FFE66D", "#FFB84D", "#38D9C5"]}
-        particleCount={7}
-        particleSpreadY={16}
-        canExit
-        sinusY
-        specialType="ironman-boost"
-        motionPaused={motionPaused}
-        ariaLabel="Iron Man flying across the hero world — click for repulsor boost"
-        bubbleClassName="border-pixel-yellow text-pixel-yellow"
-        spriteClassName="w-14 h-14"
-        className="top-2 left-6 flex items-center gap-1"
-        prefixContent={
-          <span
-            className="flex items-center gap-0.5 mr-0.5"
-            aria-hidden="true"
-          >
-            <span className="w-1.5 h-1.5 bg-sunset-orange" />
-            <span className="w-2 h-2 bg-pixel-yellow" />
-          </span>
-        }
-      />
-    </div>
-  );
-}
-
 export function HeroThorBadge() {
   const { motionPaused } = useHeroMotion();
 
