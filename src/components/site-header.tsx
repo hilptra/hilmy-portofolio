@@ -87,11 +87,21 @@ function useWorldHud(progressRef: React.RefObject<HTMLDivElement | null>): Secti
 
     window.addEventListener("hashchange", syncFromHash);
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", updateProgress, { passive: true });
+
+    let resizeObserver: ResizeObserver | null = null;
+    if ("ResizeObserver" in window) {
+      resizeObserver = new ResizeObserver(updateProgress);
+      resizeObserver.observe(document.documentElement);
+    }
+
     return () => {
       window.cancelAnimationFrame(frame);
       observer.disconnect();
+      resizeObserver?.disconnect();
       window.removeEventListener("hashchange", syncFromHash);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", updateProgress);
     };
   }, [progressRef]);
 
@@ -189,21 +199,6 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-gutter-sm">
-          <span className="hidden items-center gap-gutter-xs rounded-sm border border-sky-blue/60 bg-dark-teal px-2.5 py-1 font-label text-label-sm font-medium tabular-nums text-sky-blue lg:inline-flex">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 16 16"
-              className="size-3.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            >
-              <circle cx="8" cy="8" r="6" />
-              <path d="M9.8 6.2 8.7 8.7l-2.5 1.1 1.1-2.5 2.5-1.1Z" />
-            </svg>
-            IDN // LV.2026
-          </span>
-
           <button
             ref={buttonRef}
             type="button"
@@ -239,7 +234,8 @@ export function SiteHeader() {
       >
         <div
           ref={progressRef}
-          className="h-full w-full origin-left scale-x-0 bg-turquoise transition-transform duration-120"
+          style={{ transform: "scaleX(0)" }}
+          className="h-full w-full origin-left bg-turquoise"
         />
       </div>
 

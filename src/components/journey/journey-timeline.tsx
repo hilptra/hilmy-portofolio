@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
+import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 import type { JourneyEntry, JourneyType } from "@/data/journey";
 
 interface JourneyTimelineProps {
@@ -44,18 +46,83 @@ const questTheme: Record<
   },
 };
 
+const TRIGGER_VIEWPORT_RATIO = 0.6;
+
 export function JourneyTimeline({ entries }: JourneyTimelineProps) {
   const [selectedId, setSelectedId] = useState<string>(entries[0]?.id ?? "");
+  const timelineRef = useRef<HTMLDivElement>(null);
+  const lineRef = useRef<HTMLDivElement>(null);
+  const motionPaused = useGlobalMotionPaused();
+
+  useEffect(() => {
+    const timeline = timelineRef.current;
+    const line = lineRef.current;
+    if (!timeline || !line) return;
+
+    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
+    let rafId: number | null = null;
+
+    const updateProgress = () => {
+      rafId = null;
+
+      if (motionPaused || !mq.matches) {
+        line.style.transform = "scaleY(1)";
+        return;
+      }
+
+      const rect = timeline.getBoundingClientRect();
+      const total = rect.height;
+      if (total <= 0) {
+        line.style.transform = "scaleY(0)";
+        return;
+      }
+
+      const triggerY = window.innerHeight * TRIGGER_VIEWPORT_RATIO;
+      const raw = (triggerY - rect.top) / total;
+      const progress = Math.min(1, Math.max(0, raw));
+      line.style.transform = `scaleY(${progress.toFixed(4)})`;
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateProgress);
+    };
+
+    scheduleUpdate();
+
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
+    mq.addEventListener("change", scheduleUpdate);
+
+    let resizeObserver: ResizeObserver | null = null;
+    if ("ResizeObserver" in window) {
+      resizeObserver = new ResizeObserver(scheduleUpdate);
+      resizeObserver.observe(timeline);
+    }
+
+    return () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+      resizeObserver?.disconnect();
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+      mq.removeEventListener("change", scheduleUpdate);
+    };
+  }, [motionPaused]);
 
   return (
     <div
+      ref={timelineRef}
       data-reveal-group
-      className="relative pl-6 sm:pl-gutter-lg border-l-4 border-outline-variant flex flex-col gap-gutter-lg"
+      className="relative pl-gutter-lg border-l-4 border-outline-variant flex flex-col gap-gutter-lg"
     >
       <div
+        ref={lineRef}
+        id="quest-timeline-line"
         aria-hidden="true"
+        style={{ transform: "scaleY(0)" }}
         className="pointer-events-none absolute -left-[4px] top-0 bottom-0 w-1 bg-turquoise origin-top"
-        style={{ transform: "scaleY(0.35)" }}
       />
 
       {entries.map((entry) => {
