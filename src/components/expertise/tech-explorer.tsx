@@ -188,7 +188,7 @@ export function TechExplorer({
           <div
             role="tablist"
             aria-label={t.expertise.categoryTablistAria}
-            className="flex md:inline-flex w-full md:w-auto max-w-full items-center md:flex-wrap gap-1.5 md:gap-gutter-xs overflow-x-auto md:overflow-visible px-1.5 py-1 md:p-1 rounded bg-dark-teal border-2 border-turquoise/50 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex md:inline-flex w-full md:w-auto max-w-full items-center md:flex-wrap gap-1.5 md:gap-gutter-xs overflow-x-auto md:overflow-visible px-1.5 py-1 md:p-1 rounded bg-dark-teal border-2 border-turquoise/50 scrollbar:none [&::-webkit-scrollbar]:hidden"
           >
             <button
               type="button"

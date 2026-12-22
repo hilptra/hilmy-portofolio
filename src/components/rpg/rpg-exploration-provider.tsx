@@ -363,8 +363,8 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
                         ? "opacity-0"
                         : "opacity-100"
                       : item.exiting
-                        ? "opacity-0 -translate-y-1.5 transition-[opacity,transform] duration-[180ms] ease-in"
-                        : "animate-quest-toast-in transition-transform duration-[180ms] ease-out"
+                        ? "opacity-0 -translate-y-1.5 transition-[opacity,transform] duration-180 ease-in"
+                        : "animate-quest-toast-in transition-transform duration-180 ease-out"
                   }`}
                 >
                   <div className="min-w-0 flex items-start gap-2">

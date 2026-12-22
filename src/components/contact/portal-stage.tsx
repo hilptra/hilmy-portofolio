@@ -64,7 +64,7 @@ export function PortalStage({ children }: PortalStageProps) {
     <div
       ref={stageRef}
       id="portal-stage"
-      className="relative col-span-12 lg:col-span-5 bg-midnight-navy border-b-2 lg:border-b-0 lg:border-r-2 border-turquoise/50 overflow-hidden min-h-[280px] sm:min-h-[320px] flex items-center justify-center"
+      className="relative col-span-12 lg:col-span-5 bg-midnight-navy border-b-2 lg:border-b-0 lg:border-r-2 border-turquoise/50 overflow-hidden min-h-70 sm:min-h-80 flex items-center justify-center"
     >
       {/* Primary Stitch Pixel-Art Portal Artwork */}
       <Image

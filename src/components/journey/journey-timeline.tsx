@@ -172,7 +172,7 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
       {/* Continuous Vertical Progress Rail (left on mobile, center on tablet/desktop) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-[12px] md:left-1/2 md:-translate-x-1/2 top-0 bottom-0 w-1 rounded-xs bg-outline-variant/80"
+        className="pointer-events-none absolute left-3 md:left-1/2 md:-translate-x-1/2 top-0 bottom-0 w-1 rounded-xs bg-outline-variant/80"
       >
         <div
           ref={lineRef}

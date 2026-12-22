@@ -418,7 +418,7 @@ export function SiteHeader() {
                 href={`#${item.id}`}
                 aria-current={isActive ? "location" : undefined}
                 onClick={() => lockSection(item.id)}
-                className={`relative rounded-sm px-2.5 xl:px-3 py-1.5 font-label text-label-md font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise after:pointer-events-none after:absolute after:inset-x-2 after:-bottom-px after:h-[2px] after:origin-center ${motionClass} ${stateClass}`}
+                className={`relative rounded-sm px-2.5 xl:px-3 py-1.5 font-label text-label-md font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise after:pointer-events-none after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:origin-center ${motionClass} ${stateClass}`}
               >
                 {t.header.navLabels[item.id]}
               </a>

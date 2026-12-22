@@ -256,8 +256,8 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
       style={{ perspective: "1200px" }}
       className={
         isHero
-          ? "relative w-full min-h-[320px] sm:min-h-[400px] lg:min-h-[450px] xl:min-h-[490px] overflow-visible"
-          : "relative w-full min-h-[340px] sm:min-h-[420px] lg:min-h-[480px] overflow-hidden rounded-sm border-2 border-outline-variant bg-midnight-navy"
+          ? "relative w-full min-h-80 sm:min-h-100 lg:min-h-112.5 xl:min-h-122.5 overflow-visible"
+          : "relative w-full min-h-85 sm:min-h-105 lg:min-h-120 overflow-hidden rounded-sm border-2 border-outline-variant bg-midnight-navy"
       }
     >
       {/* Modal Radial Sky Backdrop */}
@@ -496,7 +496,7 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
                         ? "drop-shadow-[0_0_14px_rgba(255,230,109,0.72)]"
                         : isDiscovered
                           ? "drop-shadow-[0_0_8px_rgba(56,217,197,0.38)] group-hover:drop-shadow-[0_0_14px_rgba(255,230,109,0.6)] group-focus-visible:drop-shadow-[0_0_14px_rgba(255,230,109,0.6)]"
-                          : "opacity-90 grayscale-[20%] group-hover:opacity-100 group-hover:grayscale-0 group-focus-visible:opacity-100 group-focus-visible:grayscale-0"
+                          : "opacity-90 grayscale-20 group-hover:opacity-100 group-hover:grayscale-0 group-focus-visible:opacity-100 group-focus-visible:grayscale-0"
                     }`}
                   >
                     <Image
@@ -557,7 +557,7 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
                     className={
                       isSelected
                         ? "inline"
-                        : "inline max-w-[82px] truncate sm:max-w-none"
+                        : "inline max-w-20.5 truncate sm:max-w-none"
                     }
                   >
                     {node.title}

@@ -321,7 +321,7 @@ const WorldMapContent = memo(function WorldMapContent({
                     <CollectibleIcon
                       id={item.id}
                       className={`size-6 ${
-                        isCollected ? "" : "opacity-50 grayscale-[40%]"
+                        isCollected ? "" : "opacity-50 grayscale-40"
                       }`}
                     />
                   </span>

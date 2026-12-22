@@ -140,7 +140,7 @@ export function AboutCharacterCard({
           onMouseLeave={() => setIsHovered(false)}
           onClick={handlePortraitClick}
           aria-label="Interact with Hilmy Putra character portrait to cycle profile dialogue"
-          className="group relative w-full max-w-[220px] sm:max-w-[240px] lg:max-w-[188px] xl:max-w-[208px] mx-auto aspect-square rounded-sm overflow-hidden border-2 border-turquoise hover:border-pixel-yellow bg-midnight-navy transition-colors duration-120 cursor-pointer"
+          className="group relative w-full max-w-55 sm:max-w-60 lg:max-w-47 xl:max-w-52 mx-auto aspect-square rounded-sm overflow-hidden border-2 border-turquoise hover:border-pixel-yellow bg-midnight-navy transition-colors duration-120 cursor-pointer"
         >
           <div className="relative w-full h-full animate-char-breathe group-hover:scale-[1.03] transition-transform duration-200">
             <Image
