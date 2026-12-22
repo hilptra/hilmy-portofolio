@@ -280,9 +280,13 @@ export function LivingNpc({
     }
     timersRef.current.special = window.setTimeout(() => {
       sim.busy = false;
-      sim.state = sim.pausedByHover ? "idle" : initialState;
+      const restState =
+        sim.pausedByHover || motionPausedRef.current || sim.prefersReduced
+          ? "idle"
+          : initialState;
+      sim.state = restState;
       sim.nextActionAt = performance.now() + actionDelay;
-      setSpritePose({ state: sim.state, frame: sim.frame });
+      setSpritePose({ state: restState, frame: sim.frame });
       timersRef.current.special = null;
     }, specialDuration);
   }
@@ -292,7 +296,6 @@ export function LivingNpc({
     if (!el) return;
 
     const sim = simRef.current;
-    sim.nextActionAt = performance.now() + actionDelay;
     el.style.transform = `translate3d(${sim.x.toFixed(1)}px, ${sim.y.toFixed(1)}px, 0)`;
 
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -312,6 +315,60 @@ export function LivingNpc({
         { rootMargin: "120px" },
       );
       observer.observe(stage);
+    }
+
+    const timers = timersRef.current;
+    return () => {
+      observer?.disconnect();
+      mq.removeEventListener("change", onMqChange);
+      activeTweenRef.current?.kill();
+      if (timers.bubble !== null) window.clearTimeout(timers.bubble);
+      if (timers.special !== null) window.clearTimeout(timers.special);
+      timers.particles.forEach((tid) => window.clearTimeout(tid));
+    };
+    // Static stage config props do not change after mount.
+  }, []);
+
+  useEffect(() => {
+    const el = elRef.current;
+    if (!el) return;
+
+    const sim = simRef.current;
+    const stage = el.parentElement;
+
+    if (effectivePaused) {
+      activeTweenRef.current?.kill();
+      activeTweenRef.current = null;
+      if (timersRef.current.special !== null) {
+        window.clearTimeout(timersRef.current.special);
+        timersRef.current.special = null;
+      }
+      if (webLineId) {
+        document.getElementById(webLineId)?.classList.add("hidden");
+      }
+      sim.busy = false;
+      sim.y = startY;
+      sim.state = "idle";
+      sim.frame = 0;
+      el.style.transform = `translate3d(${sim.x.toFixed(1)}px, ${sim.y.toFixed(1)}px, 0)`;
+      if (flipRef.current) {
+        flipRef.current.style.transform = `scaleX(${sim.dir})`;
+      }
+      const resetRaf = window.requestAnimationFrame(() => {
+        setSpritePose({ state: "idle", frame: 0 });
+      });
+      return () => {
+        window.cancelAnimationFrame(resetRaf);
+      };
+    }
+
+    const nowStart = performance.now();
+    sim.lastStepTime = nowStart;
+    sim.lastFrameTime = nowStart;
+    sim.nextActionAt = nowStart + actionDelay;
+
+    if (!sim.busy) {
+      sim.state = sim.pausedByHover || sim.prefersReduced ? "idle" : initialState;
     }
 
     let rafId = 0;
@@ -383,19 +440,12 @@ export function LivingNpc({
 
     rafId = window.requestAnimationFrame(tick);
 
-    const timers = timersRef.current;
     return () => {
       window.cancelAnimationFrame(rafId);
-      observer?.disconnect();
-      mq.removeEventListener("change", onMqChange);
-      activeTweenRef.current?.kill();
-      if (timers.bubble !== null) window.clearTimeout(timers.bubble);
-      if (timers.special !== null) window.clearTimeout(timers.special);
-      timers.particles.forEach((tid) => window.clearTimeout(tid));
     };
     // Static stage config props do not change after mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [effectivePaused]);
 
   useEffect(() => {
     const container = cursorContainerRef?.current;
@@ -449,8 +499,10 @@ export function LivingNpc({
     const sim = simRef.current;
     sim.pausedByHover = false;
     if (!sim.busy) {
-      sim.state = initialState;
-      setSpritePose({ state: initialState, frame: sim.frame });
+      const nextState =
+        motionPausedRef.current || sim.prefersReduced ? "idle" : initialState;
+      sim.state = nextState;
+      setSpritePose({ state: nextState, frame: sim.frame });
     }
   }
 
