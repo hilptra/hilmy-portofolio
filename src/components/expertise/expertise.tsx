@@ -8,7 +8,7 @@ export function Expertise() {
     <section
       id="expertise"
       aria-labelledby="expertise-title"
-      className="relative overflow-hidden bg-midnight-navy"
+      className="relative overflow-x-clip bg-midnight-navy"
     >
       {/* Integrated Workshop Pixel-Art Backdrop, Rafters & Hanging Arcane Lamps */}
       <div

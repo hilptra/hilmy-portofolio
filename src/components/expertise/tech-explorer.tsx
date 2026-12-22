@@ -276,7 +276,7 @@ export function TechExplorer({
           <aside
             aria-live="polite"
             aria-label="Selected technology details"
-            className="relative col-span-12 lg:col-span-4 mt-16 sm:mt-20 lg:mt-0 rounded bg-warm-cream text-midnight-navy border-2 border-sunset-orange rpg-shadow-lg p-gutter-lg flex flex-col gap-gutter-md"
+            className="relative col-span-12 lg:col-span-4 lg:sticky lg:top-[max(9.5rem,calc(50vh-10.5rem))] mt-16 sm:mt-20 lg:mt-0 rounded bg-warm-cream text-midnight-navy border-2 border-sunset-orange rpg-shadow-lg p-gutter-lg flex flex-col gap-gutter-md"
           >
             {/* Living NPC Ledge: Deadpool roaming along the top of the inspector */}
             <div
