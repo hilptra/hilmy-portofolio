@@ -42,9 +42,6 @@ export function SelectedWorks() {
           className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-xl"
         >
           <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-midnight-navy/85 border border-pixel-yellow/40 rpg-shadow">
-            <span className="font-label text-label-md text-pixel-yellow">
-              {"// FLOATING PROJECT ISLANDS"}
-            </span>
             <h2
               id="work-title"
               className="font-display text-display-lg text-warm-cream"
@@ -52,10 +49,6 @@ export function SelectedWorks() {
               Selected Project Regions
             </h2>
           </div>
-
-          <p className="font-body text-body-md text-on-surface-variant max-w-[44ch]">
-            {selectedWorksContent.introNote}
-          </p>
         </div>
 
         <ProjectsPatrolStage />

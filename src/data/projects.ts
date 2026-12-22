@@ -20,8 +20,6 @@ export const selectedWorksContent = {
   sectionIndex: "04 / Projects",
   eyebrow: "Selected Works",
   headlineLines: ["Selected Works.", "Built end-to-end."] as const,
-  introNote:
-    "Full-stack web applications and interactive builds—inspect each case study for architecture, scope, and verified links.",
   projects: [
     {
       slug: "gamevo-store",
