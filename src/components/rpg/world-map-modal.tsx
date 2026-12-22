@@ -158,7 +158,9 @@ const WorldMapContent = memo(function WorldMapContent({
         >
           <div
             style={{ width: `${xpPercent}%` }}
-            className="h-full bg-pixel-yellow transition-[width] duration-300"
+            className={`h-full bg-pixel-yellow ${
+              animatePanel ? "transition-[width] duration-300" : "transition-none"
+            }`}
           />
         </div>
       </div>
@@ -346,7 +348,7 @@ const WorldMapContent = memo(function WorldMapContent({
         <button
           type="button"
           onClick={onResetProgress}
-          className="inline-flex min-h-10 items-center px-3 py-1.5 rounded-sm border border-outline-variant bg-deep-blue hover:border-coral-red hover:text-coral-red font-label text-label-sm text-on-surface-variant transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
+          className="inline-flex min-h-11 items-center px-3 py-1.5 rounded-sm border border-outline-variant bg-deep-blue hover:border-coral-red hover:text-coral-red font-label text-label-sm text-on-surface-variant transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
         >
           Reset Progress
         </button>

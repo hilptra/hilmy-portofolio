@@ -90,7 +90,11 @@ export function CollectiblePickup({
       onClick={handleCollect}
       title={`${item.name} (+${item.xpReward} XP)`}
       aria-label={`Collect hidden artifact: ${item.name} (+${item.xpReward} XP)`}
-      className={`group relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border bg-midnight-navy/80 p-1.5 transition-[transform,opacity,border-color] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+      className={`group relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border bg-midnight-navy/80 p-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+        motionDisabled
+          ? "transition-none"
+          : "transition-[transform,opacity,border-color] duration-150"
+      } ${
         GLOW_CLASSES[id]
       } ${
         bursting
@@ -113,7 +117,9 @@ export function CollectiblePickup({
 
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute whitespace-nowrap rounded-xs border border-pixel-yellow bg-midnight-navy px-2 py-0.5 font-label text-[11px] font-semibold text-pixel-yellow opacity-0 transition-opacity duration-120 group-hover:opacity-100 group-focus-visible:opacity-100 ${
+        className={`pointer-events-none absolute whitespace-nowrap rounded-xs border border-pixel-yellow bg-midnight-navy px-2 py-0.5 font-label text-[11px] font-semibold text-pixel-yellow opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 ${
+          motionDisabled ? "transition-none" : "transition-opacity duration-120"
+        } ${
           tooltipPlacement === "bottom"
             ? "top-full right-0 mt-1.5"
             : "bottom-full left-1/2 -translate-x-1/2 mb-1.5"

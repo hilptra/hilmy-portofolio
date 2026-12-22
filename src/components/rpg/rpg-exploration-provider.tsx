@@ -303,16 +303,35 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
                 item.kind === "quest"
                   ? item.quest.xpReward
                   : item.artifact.xpReward;
+              const isAchievement =
+                item.kind === "quest" && Boolean(item.quest.achievementLabel);
+
+              const borderClass =
+                item.kind === "artifact"
+                  ? "border-turquoise/85"
+                  : isAchievement
+                    ? "border-lavender/90"
+                    : "border-pixel-yellow/80";
+
+              const categoryLabel =
+                item.kind === "artifact"
+                  ? "ARTIFACT DISCOVERED!"
+                  : isAchievement
+                    ? "ACHIEVEMENT UNLOCKED!"
+                    : "QUEST COMPLETE!";
+
+              const categoryColorClass =
+                item.kind === "artifact"
+                  ? "text-turquoise"
+                  : isAchievement
+                    ? "text-lavender"
+                    : "text-pixel-yellow";
 
               return (
                 <div
                   key={item.key}
                   role="status"
-                  className={`pointer-events-auto rounded-xs bg-midnight-navy/95 border ${
-                    item.kind === "artifact"
-                      ? "border-turquoise/85"
-                      : "border-pixel-yellow/80"
-                  } rpg-shadow px-2.5 py-2 flex items-center justify-between gap-2 ${
+                  className={`pointer-events-auto rounded-xs bg-midnight-navy/95 border ${borderClass} rpg-shadow px-2.5 py-2 flex items-center justify-between gap-2 ${
                     motionReduced
                       ? item.exiting
                         ? "opacity-0"
@@ -335,19 +354,37 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
                         aria-hidden="true"
                         className="mt-0.5 size-3.5 shrink-0"
                       >
-                        <rect x="2" y="1" width="8" height="2" fill="#FFE66D" />
-                        <rect x="3" y="3" width="6" height="3" fill="#FFB84D" />
-                        <rect x="5" y="6" width="2" height="2" fill="#FFE66D" />
+                        <rect
+                          x="2"
+                          y="1"
+                          width="8"
+                          height="2"
+                          fill={isAchievement ? "#B197FC" : "#FFE66D"}
+                        />
+                        <rect
+                          x="3"
+                          y="3"
+                          width="6"
+                          height="3"
+                          fill={isAchievement ? "#F783AC" : "#FFB84D"}
+                        />
+                        <rect
+                          x="5"
+                          y="6"
+                          width="2"
+                          height="2"
+                          fill={isAchievement ? "#B197FC" : "#FFE66D"}
+                        />
                         <rect x="3" y="8" width="6" height="2" fill="#38D9C5" />
                       </svg>
                     )}
 
                     <div className="min-w-0 flex flex-col gap-0.5">
-                      {item.kind === "artifact" && (
-                        <span className="font-label text-[11px] font-semibold text-turquoise uppercase leading-none">
-                          ARTIFACT DISCOVERED!
-                        </span>
-                      )}
+                      <span
+                        className={`font-label text-[11px] font-semibold uppercase leading-none ${categoryColorClass}`}
+                      >
+                        {categoryLabel}
+                      </span>
                       <div className="flex items-center gap-1.5">
                         <span className="font-headline text-[13px] font-semibold text-warm-cream truncate">
                           {titleText}
@@ -371,7 +408,9 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
                     type="button"
                     onClick={() => startToastExit(item.key)}
                     aria-label={`Dismiss ${titleText} notification`}
-                    className="relative inline-flex size-6 shrink-0 items-center justify-center rounded-xs text-on-surface-variant hover:bg-deep-blue hover:text-coral-red font-label text-xs transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow after:content-[''] after:absolute after:-inset-2.5"
+                    className={`relative inline-flex size-6 shrink-0 items-center justify-center rounded-xs text-on-surface-variant hover:bg-deep-blue hover:text-coral-red font-label text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow after:content-[''] after:absolute after:-inset-2.5 ${
+                      motionReduced ? "transition-none" : "transition-colors duration-120"
+                    }`}
                   >
                     ×
                   </button>
