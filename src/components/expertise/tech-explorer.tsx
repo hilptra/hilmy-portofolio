@@ -247,7 +247,7 @@ export function TechExplorer({
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => handleSkillSelect(tech)}
-                className={`skill-slot text-left rounded bg-dark-teal border-2 rpg-shadow p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer ${
+                className={`skill-slot text-left rounded bg-dark-teal border-2 rpg-shadow px-3.5 py-2.5 flex flex-col justify-between gap-1.5 cursor-pointer ${
                   isSelected
                     ? "border-pixel-yellow bg-surface-container-high"
                     : style.border

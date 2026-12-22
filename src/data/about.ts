@@ -13,7 +13,7 @@ export const aboutContent = {
     "human craft.",
   ] as const,
   paragraphs: [
-    "Information Systems student passionate about building web and mobile applications, exploring technology, and creating meaningful digital experiences.",
+    "I am an active Information Systems student at Universitas Bina Sarana Informatika, currently based in East Jakarta. I am a fast learner who can easily adapt to new environments and challenges. With my academic background and technical experience, I am able to work effectively in a team, contribute to projects, and continuously develop my skills.",
   ] as const,
   sidebar: {
     roleLabel: "Role",
