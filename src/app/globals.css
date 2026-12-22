@@ -574,13 +574,26 @@
 }
 
 .env-scrim-hero {
-  background: linear-gradient(
-    180deg,
-    rgba(23, 27, 53, 0.78) 0%,
-    rgba(23, 27, 53, 0.46) 28%,
-    rgba(23, 27, 53, 0.48) 72%,
-    rgba(38, 60, 72, 0.92) 100%
-  );
+  background:
+    radial-gradient(
+      ellipse 70% 80% at 24% 48%,
+      rgba(23, 27, 53, 0.78) 0%,
+      rgba(23, 27, 53, 0.42) 60%,
+      transparent 100%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(23, 27, 53, 0.82) 0%,
+      rgba(23, 27, 53, 0.56) 48%,
+      rgba(23, 27, 53, 0.24) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(23, 27, 53, 0.78) 0%,
+      rgba(23, 27, 53, 0.42) 28%,
+      rgba(23, 27, 53, 0.46) 72%,
+      rgba(38, 60, 72, 0.92) 100%
+    );
 }
 
 .env-scrim-about {

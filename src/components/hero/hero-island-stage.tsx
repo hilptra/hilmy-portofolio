@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { PixelHeroGuardian } from "@/components/pixel-sprites/pixel-hero-guardian";
 import { SpriteSheetModal } from "@/components/pixel-sprites/sprite-sheet-modal";
 import { useHeroMotion } from "./hero-npcs";
 
@@ -139,20 +138,6 @@ export function HeroIslandStage() {
             unoptimized
             sizes="(max-width: 1024px) 100vw, 50vw"
             className="object-cover object-center transition-transform duration-300 ease-out"
-          />
-
-          {/* Island Guardians: Captain America & Black Panther */}
-          <PixelHeroGuardian
-            hero="cap"
-            ariaLabel="Captain America pixel sprite — click for shield pose"
-            className="absolute bottom-3 right-14 z-20"
-            spriteClassName="w-9 h-9"
-          />
-          <PixelHeroGuardian
-            hero="panther"
-            ariaLabel="Black Panther pixel sprite — click for agile dash"
-            className="absolute bottom-3 right-3 z-20"
-            spriteClassName="w-9 h-9"
           />
         </div>
 

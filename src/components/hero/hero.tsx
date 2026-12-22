@@ -3,7 +3,6 @@ import { contactContent } from "@/data/contact";
 import { HeroEntrance } from "./hero-entrance";
 import { HeroIslandStage } from "./hero-island-stage";
 import {
-  HeroGroundStage,
   HeroMotionProvider,
   HeroThorBadge,
 } from "./hero-npcs";
@@ -82,8 +81,8 @@ export function Hero() {
             <span className="w-8 h-3 bg-dark-indigo/90 border-t-2 border-lavender/40" />
             <span className="w-12 h-5 bg-dark-indigo/90 border-t-2 border-warm-cream/30 -ml-1" />
           </div>
-          <div className="absolute bottom-28 left-[42%] w-3 h-4 bg-turquoise/80 border border-warm-cream/60 animate-particle-bob" />
-          <div className="absolute top-40 left-[48%] w-2.5 h-3 bg-pixel-yellow/80 border border-warm-cream/60 animate-particle-bob" />
+          <div className="hidden md:block absolute bottom-28 left-[54%] w-3 h-4 bg-turquoise/80 border border-warm-cream/60 animate-particle-bob" />
+          <div className="hidden md:block absolute top-40 left-[56%] w-2.5 h-3 bg-pixel-yellow/80 border border-warm-cream/60 animate-particle-bob" />
         </div>
       </div>
 
@@ -111,7 +110,7 @@ export function Hero() {
             <div className="flex flex-col gap-gutter-sm">
               <h1
                 id="home-title"
-                className="font-display text-display-xl text-warm-cream text-balance"
+                className="font-headline text-display-xl font-extrabold leading-[1.08] tracking-[-0.025em] text-warm-cream text-balance"
               >
                 <span data-hero-line className="block">
                   Hi, I&apos;m Hilmy Putra
@@ -119,7 +118,7 @@ export function Hero() {
               </h1>
               <p
                 data-hero-line
-                className="font-headline text-headline-lg font-semibold text-pixel-yellow"
+                className="font-headline text-headline-lg font-bold leading-snug text-pixel-yellow text-pretty"
               >
                 Information Systems Student &amp; Full-Stack Developer
               </p>
@@ -127,7 +126,7 @@ export function Hero() {
 
             <p
               data-hero-body
-              className="font-body text-body-lg text-on-surface-variant max-w-prose text-pretty"
+              className="font-body text-body-lg font-normal leading-[1.6] text-warm-cream/95 max-w-prose text-pretty"
             >
               Information Systems student and Full-Stack Developer crafting
               maintainable web applications, structured architectures, and
@@ -220,9 +219,6 @@ export function Hero() {
           {/* Hero Voxel 3D World Showcase (6 cols on lg) */}
           <HeroIslandStage />
         </div>
-
-        {/* Living NPC Ground & Web-Swing Stage: Spider-Man roaming */}
-        <HeroGroundStage />
       </div>
       </HeroMotionProvider>
 
