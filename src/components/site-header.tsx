@@ -24,10 +24,7 @@ function isSectionId(value: string): value is SectionId {
 }
 
 function isReducedMotionActive(): boolean {
-  return (
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-    document.documentElement.classList.contains("motion-off")
-  );
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 function isNearPageBottom(): boolean {
@@ -432,7 +429,9 @@ export function SiteHeader() {
               openWorldMap();
             }}
             aria-label={`Open World Map (${discoveredCount} of ${totalLocations} realms discovered)`}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-pixel-yellow/75 bg-midnight-navy px-2.5 sm:px-3 font-label text-label-sm font-semibold text-pixel-yellow hover:bg-pixel-yellow hover:text-midnight-navy transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-pixel-yellow/75 bg-midnight-navy px-2.5 sm:px-3 font-label text-label-sm font-semibold text-pixel-yellow hover:bg-pixel-yellow hover:text-midnight-navy cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
+              motionPaused ? "transition-none" : "transition-colors duration-120"
+            }`}
           >
             <svg
               aria-hidden="true"
