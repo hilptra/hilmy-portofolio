@@ -233,7 +233,7 @@ export function SiteHeader() {
             </svg>
             <span className="hidden sm:inline">WORLD MAP</span>
             <span className="sm:hidden">MAP</span>
-            <span className="rounded-xs bg-dark-teal px-1 py-0.5 text-[10px] text-turquoise">
+            <span className="rounded-xs bg-dark-teal px-1.5 py-0.5 text-[11px] font-semibold text-turquoise">
               {discoveredCount}/{totalLocations}
             </span>
           </button>

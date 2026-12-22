@@ -496,7 +496,7 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
                         ? "drop-shadow-[0_0_14px_rgba(255,230,109,0.72)]"
                         : isDiscovered
                           ? "drop-shadow-[0_0_8px_rgba(56,217,197,0.38)] group-hover:drop-shadow-[0_0_14px_rgba(255,230,109,0.6)] group-focus-visible:drop-shadow-[0_0_14px_rgba(255,230,109,0.6)]"
-                          : "opacity-80 grayscale-[28%] group-hover:opacity-100 group-hover:grayscale-0 group-focus-visible:opacity-100 group-focus-visible:grayscale-0"
+                          : "opacity-90 grayscale-[20%] group-hover:opacity-100 group-hover:grayscale-0 group-focus-visible:opacity-100 group-focus-visible:grayscale-0"
                     }`}
                   >
                     <Image
@@ -544,12 +544,12 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
 
                 {/* Zone & Realm Label */}
                 <span
-                  className={`-mt-3 sm:-mt-3.5 inline-flex items-center gap-1 rounded-xs border px-1.5 py-0.5 font-label text-[9px] sm:text-[10px] font-semibold leading-none whitespace-nowrap rpg-shadow transition-colors duration-120 ${
+                  className={`-mt-3 sm:-mt-3.5 inline-flex items-center gap-1 rounded-xs border px-1.5 py-0.5 font-label text-[10px] sm:text-[11px] font-semibold leading-none whitespace-nowrap rpg-shadow transition-colors duration-120 ${
                     isSelected
                       ? "border-pixel-yellow bg-midnight-navy text-pixel-yellow"
                       : isDiscovered
-                        ? "border-turquoise bg-deep-blue/95 text-warm-cream group-hover:border-pixel-yellow group-focus-visible:border-pixel-yellow"
-                        : "border-outline-variant bg-midnight-navy/95 text-on-surface-variant group-hover:border-sky-blue group-focus-visible:border-sky-blue"
+                        ? "border-turquoise bg-deep-blue text-warm-cream group-hover:border-pixel-yellow group-focus-visible:border-pixel-yellow"
+                        : "border-outline bg-midnight-navy text-warm-cream/90 group-hover:border-sky-blue group-focus-visible:border-sky-blue"
                   }`}
                 >
                   <span>{node.code}</span>
@@ -557,9 +557,7 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
                     className={
                       isSelected
                         ? "inline"
-                        : isHero
-                          ? "hidden group-hover:inline group-focus-visible:inline sm:inline"
-                          : "hidden sm:inline"
+                        : "inline max-w-[82px] truncate sm:max-w-none"
                     }
                   >
                     {node.title}

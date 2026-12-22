@@ -344,17 +344,17 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
 
                     <div className="min-w-0 flex flex-col gap-0.5">
                       {item.kind === "artifact" && (
-                        <span className="font-label text-[9px] font-semibold text-turquoise uppercase leading-none">
+                        <span className="font-label text-[11px] font-semibold text-turquoise uppercase leading-none">
                           ARTIFACT DISCOVERED!
                         </span>
                       )}
                       <div className="flex items-center gap-1.5">
-                        <span className="font-headline text-xs font-semibold text-warm-cream truncate">
+                        <span className="font-headline text-[13px] font-semibold text-warm-cream truncate">
                           {titleText}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5 font-label text-[10px] leading-tight">
-                        <span className="text-meadow-green font-semibold">
+                      <div className="flex flex-wrap items-center gap-1.5 font-label text-xs leading-tight">
+                        <span className="text-meadow-green font-bold">
                           +{xpAmount} XP
                         </span>
                         {item.kind === "quest" &&

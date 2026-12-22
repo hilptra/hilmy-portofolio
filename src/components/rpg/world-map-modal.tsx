@@ -172,7 +172,7 @@ const WorldMapContent = memo(function WorldMapContent({
           >
             Voxel Archipelago
           </h3>
-          <span className="font-label text-[10px] text-on-surface-variant">
+          <span className="font-label text-[11px] text-on-surface-variant">
             Select an island (01–06)
           </span>
         </div>
@@ -228,7 +228,7 @@ const WorldMapContent = memo(function WorldMapContent({
                     {quest.description}
                   </p>
                   {quest.achievementLabel && (
-                    <span className="font-label text-[10px] text-lavender">
+                    <span className="font-label text-[11px] text-lavender">
                       Reward Badge: {quest.achievementLabel}
                     </span>
                   )}
@@ -236,7 +236,7 @@ const WorldMapContent = memo(function WorldMapContent({
 
                 <div className="flex flex-col items-end shrink-0 gap-1">
                   <span
-                    className={`px-1.5 py-0.5 rounded-xs font-label text-[10px] font-semibold ${
+                    className={`px-1.5 py-0.5 rounded-xs font-label text-[11px] font-semibold ${
                       isDone
                         ? "bg-meadow-green text-midnight-navy"
                         : "bg-midnight-navy text-pixel-yellow border border-pixel-yellow/50"
@@ -246,7 +246,7 @@ const WorldMapContent = memo(function WorldMapContent({
                       ? `DONE +${quest.xpReward} XP`
                       : `+${quest.xpReward} XP`}
                   </span>
-                  <span className="font-label text-[10px] text-on-surface-variant">
+                  <span className="font-label text-[11px] text-on-surface-variant">
                     {visitedReqCount}/{quest.requiredSections.length}
                   </span>
                 </div>
@@ -268,7 +268,7 @@ const WorldMapContent = memo(function WorldMapContent({
           >
             ARTIFACT COLLECTION
           </h3>
-          <div className="flex flex-wrap items-center gap-2 font-label text-[10px]">
+          <div className="flex flex-wrap items-center gap-2 font-label text-[11px]">
             <span className="px-2 py-0.5 rounded-xs bg-deep-blue border border-turquoise/50 text-warm-cream">
               COLLECTED: {collectedCount} / {HIDDEN_COLLECTIBLES.length}
             </span>
@@ -305,7 +305,7 @@ const WorldMapContent = memo(function WorldMapContent({
                     <CollectibleIcon
                       id={item.id}
                       className={`size-6 ${
-                        isCollected ? "" : "opacity-35 grayscale"
+                        isCollected ? "" : "opacity-50 grayscale-[40%]"
                       }`}
                     />
                   </span>
@@ -317,17 +317,17 @@ const WorldMapContent = memo(function WorldMapContent({
                     >
                       {item.name}
                     </span>
-                    <span className="font-label text-[10px] text-on-surface-variant">
+                    <span className="font-label text-[11px] text-on-surface-variant">
                       {locationLabel} · +{item.xpReward} XP
                     </span>
                   </div>
                 </div>
 
                 <span
-                  className={`shrink-0 px-1.5 py-0.5 rounded-xs font-label text-[10px] font-semibold ${
+                  className={`shrink-0 px-1.5 py-0.5 rounded-xs font-label text-[11px] font-semibold ${
                     isCollected
                       ? "bg-meadow-green text-midnight-navy"
-                      : "bg-deep-blue text-on-surface-variant border border-outline-variant"
+                      : "bg-deep-blue text-warm-cream/90 border border-outline"
                   }`}
                 >
                   {isCollected ? "DISCOVERED" : "LOCKED"}

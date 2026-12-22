@@ -113,7 +113,7 @@ export function CollectiblePickup({
 
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute whitespace-nowrap rounded-xs border border-pixel-yellow bg-midnight-navy px-1.5 py-0.5 font-label text-[10px] text-pixel-yellow opacity-0 transition-opacity duration-120 group-hover:opacity-100 group-focus-visible:opacity-100 ${
+        className={`pointer-events-none absolute whitespace-nowrap rounded-xs border border-pixel-yellow bg-midnight-navy px-2 py-0.5 font-label text-[11px] font-semibold text-pixel-yellow opacity-0 transition-opacity duration-120 group-hover:opacity-100 group-focus-visible:opacity-100 ${
           tooltipPlacement === "bottom"
             ? "top-full right-0 mt-1.5"
             : "bottom-full left-1/2 -translate-x-1/2 mb-1.5"
