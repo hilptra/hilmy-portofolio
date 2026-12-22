@@ -3,8 +3,12 @@
 import { useSyncExternalStore } from "react";
 import { navItems, type SectionId } from "@/data/navigation";
 import {
+  HIDDEN_COLLECTIBLES,
+  MAX_TOTAL_XP,
   RPG_QUESTS,
   type AchievementId,
+  type CollectibleId,
+  type HiddenCollectible,
   type QuestId,
   type RpgQuest,
 } from "@/data/rpg-exploration";
@@ -18,13 +22,16 @@ export interface ExplorationState {
   completedQuestIds: readonly QuestId[];
   xp: number;
   unlockedAchievements: readonly AchievementId[];
-  collectedIds: readonly string[];
+  collectedIds: readonly CollectibleId[];
   talkedNpcIds: readonly string[];
 }
 
 const VALID_SECTION_IDS = new Set<string>(navItems.map((item) => item.id));
 const VALID_QUEST_IDS = new Set<string>(RPG_QUESTS.map((quest) => quest.id));
 const VALID_ACHIEVEMENT_IDS = new Set<string>(["realm-explorer"]);
+const VALID_COLLECTIBLE_IDS = new Set<string>(
+  HIDDEN_COLLECTIBLES.map((item) => item.id),
+);
 
 const INITIAL_STATE: ExplorationState = {
   version: SCHEMA_VERSION,
@@ -40,6 +47,9 @@ let currentState: ExplorationState = INITIAL_STATE;
 let isHydrated = false;
 const listeners = new Set<() => void>();
 const questUnlockListeners = new Set<(quests: readonly RpgQuest[]) => void>();
+const artifactCollectListeners = new Set<
+  (artifact: HiddenCollectible) => void
+>();
 
 function notifyListeners() {
   listeners.forEach((listener) => listener());
@@ -48,6 +58,10 @@ function notifyListeners() {
 function notifyQuestUnlocks(quests: readonly RpgQuest[]) {
   if (quests.length === 0) return;
   questUnlockListeners.forEach((listener) => listener(quests));
+}
+
+function notifyArtifactCollect(artifact: HiddenCollectible) {
+  artifactCollectListeners.forEach((listener) => listener(artifact));
 }
 
 function uniqueStrings<T extends string>(
@@ -72,6 +86,9 @@ function reconcileQuests(state: ExplorationState): ExplorationState {
   const visitedSet = new Set<SectionId>(state.visitedSections);
   const completedSet = new Set<QuestId>(state.completedQuestIds);
   const achievementSet = new Set<AchievementId>(state.unlockedAchievements);
+  const collectedSet = new Set<CollectibleId>(
+    state.collectedIds.filter((id) => VALID_COLLECTIBLE_IDS.has(id)),
+  );
 
   for (const quest of RPG_QUESTS) {
     const isComplete = quest.requiredSections.every((id) => visitedSet.has(id));
@@ -83,20 +100,29 @@ function reconcileQuests(state: ExplorationState): ExplorationState {
     }
   }
 
-  let nextXp = 0;
+  let questXp = 0;
   for (const quest of RPG_QUESTS) {
     if (completedSet.has(quest.id)) {
-      nextXp += quest.xpReward;
+      questXp += quest.xpReward;
     }
   }
+
+  let collectibleXp = 0;
+  for (const item of HIDDEN_COLLECTIBLES) {
+    if (collectedSet.has(item.id)) {
+      collectibleXp += item.xpReward;
+    }
+  }
+
+  const totalXp = Math.min(MAX_TOTAL_XP, Math.max(0, questXp + collectibleXp));
 
   return {
     version: SCHEMA_VERSION,
     visitedSections: Array.from(visitedSet),
     completedQuestIds: Array.from(completedSet),
-    xp: Math.max(0, nextXp),
+    xp: totalXp,
     unlockedAchievements: Array.from(achievementSet),
-    collectedIds: [...state.collectedIds],
+    collectedIds: Array.from(collectedSet),
     talkedNpcIds: [...state.talkedNpcIds],
   };
 }
@@ -128,7 +154,10 @@ function parseStoredState(raw: string): ExplorationState | null {
         record.unlockedAchievements,
         VALID_ACHIEVEMENT_IDS,
       ),
-      collectedIds: uniqueStrings<string>(record.collectedIds),
+      collectedIds: uniqueStrings<CollectibleId>(
+        record.collectedIds,
+        VALID_COLLECTIBLE_IDS,
+      ),
       talkedNpcIds: uniqueStrings<string>(record.talkedNpcIds),
     };
 
@@ -156,7 +185,8 @@ function statesEqual(a: ExplorationState, b: ExplorationState): boolean {
     a.collectedIds.length === b.collectedIds.length &&
     a.talkedNpcIds.length === b.talkedNpcIds.length &&
     a.visitedSections.every((val, i) => val === b.visitedSections[i]) &&
-    a.completedQuestIds.every((val, i) => val === b.completedQuestIds[i])
+    a.completedQuestIds.every((val, i) => val === b.completedQuestIds[i]) &&
+    a.collectedIds.every((val, i) => val === b.collectedIds[i])
   );
 }
 
@@ -181,6 +211,15 @@ export function subscribeQuestUnlocks(
   questUnlockListeners.add(listener);
   return () => {
     questUnlockListeners.delete(listener);
+  };
+}
+
+export function subscribeArtifactCollects(
+  listener: (artifact: HiddenCollectible) => void,
+): () => void {
+  artifactCollectListeners.add(listener);
+  return () => {
+    artifactCollectListeners.delete(listener);
   };
 }
 
@@ -254,6 +293,31 @@ export function discoverSection(sectionId: SectionId): void {
       nextState.completedQuestIds.includes(quest.id),
   );
   notifyQuestUnlocks(newlyCompleted);
+}
+
+/**
+ * Claims a hidden collectible artifact once, recalculates total XP
+ * deterministically, persists to localStorage, and emits a collect event.
+ */
+export function collectArtifact(collectibleId: CollectibleId): void {
+  if (!VALID_COLLECTIBLE_IDS.has(collectibleId)) return;
+  if (currentState.collectedIds.includes(collectibleId)) return;
+
+  const artifact = HIDDEN_COLLECTIBLES.find(
+    (item) => item.id === collectibleId,
+  );
+  if (!artifact) return;
+
+  const nextState = reconcileQuests({
+    ...currentState,
+    collectedIds: [...currentState.collectedIds, collectibleId],
+  });
+
+  if (statesEqual(nextState, currentState)) return;
+  currentState = nextState;
+  persistState(currentState);
+  notifyListeners();
+  notifyArtifactCollect(artifact);
 }
 
 export function resetExplorationProgress(): void {

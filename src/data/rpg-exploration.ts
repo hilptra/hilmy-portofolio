@@ -145,3 +145,64 @@ export const MAX_QUEST_XP = RPG_QUESTS.reduce(
   (sum, quest) => sum + quest.xpReward,
   0,
 );
+
+export type CollectibleId =
+  | "arc-reactor"
+  | "spider-token"
+  | "mjolnir-fragment"
+  | "infinity-shard";
+
+export interface HiddenCollectible {
+  id: CollectibleId;
+  name: string;
+  description: string;
+  sectionId: SectionId;
+  xpReward: number;
+  hint: string;
+}
+
+export const HIDDEN_COLLECTIBLES: readonly HiddenCollectible[] = [
+  {
+    id: "arc-reactor",
+    name: "Arc Reactor",
+    description:
+      "A miniaturized clean-energy core powering interactive UI modules.",
+    sectionId: "about",
+    xpReward: 25,
+    hint: "Inspect the Player Status card in Lore Village.",
+  },
+  {
+    id: "spider-token",
+    name: "Spider Token",
+    description:
+      "A woven web emblem dropped along the Adventurer Biography ledge.",
+    sectionId: "about",
+    xpReward: 25,
+    hint: "Look near the Lore Village section header.",
+  },
+  {
+    id: "mjolnir-fragment",
+    name: "Mjolnir Fragment",
+    description:
+      "An Uru metal shard charged with lightning from the Archipelago bridge.",
+    sectionId: "work",
+    xpReward: 25,
+    hint: "Search around the Project Archipelago header.",
+  },
+  {
+    id: "infinity-shard",
+    name: "Infinity Shard",
+    description:
+      "A luminescent dimensional crystal humming beside the Warp Portal.",
+    sectionId: "contact",
+    xpReward: 25,
+    hint: "Check the upper corner of the Warp Portal stage.",
+  },
+] as const;
+
+export const MAX_COLLECTIBLE_XP = HIDDEN_COLLECTIBLES.reduce(
+  (sum, item) => sum + item.xpReward,
+  0,
+);
+
+export const MAX_TOTAL_XP = MAX_QUEST_XP + MAX_COLLECTIBLE_XP;
