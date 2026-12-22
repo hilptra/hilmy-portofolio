@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { contactContent } from "@/data/contact";
 import { HeroEntrance } from "./hero-entrance";
-import { HeroIslandStage } from "./hero-island-stage";
+import { HeroControls, HeroIslandStage } from "./hero-island-stage";
 import {
   HeroMotionProvider,
   HeroThorBadge,
@@ -50,11 +50,6 @@ export function Hero() {
           <span className="absolute top-32 right-[8%] w-2 h-2 bg-lavender/80 animate-star-twinkle" />
           <span className="absolute bottom-36 left-[12%] w-1.5 h-1.5 bg-turquoise/75 animate-star-twinkle" />
 
-          {/* Pixel Crescent Moon */}
-          <div className="hidden md:block absolute top-12 right-[10%] w-12 h-12 rounded-sm bg-pixel-yellow/90 border-2 border-warm-cream/60 rpg-shadow">
-            <div className="absolute top-1 right-1 w-7 h-7 bg-midnight-navy rounded-sm" />
-          </div>
-
           {/* Distant Miniature Floating Island (Left) */}
           <div className="hidden lg:block absolute bottom-28 left-6 opacity-75">
             <div className="w-24 h-3 bg-meadow-green border-t-2 border-warm-cream/40" />
@@ -91,20 +86,12 @@ export function Hero() {
           <div className="relative z-10 grid grid-cols-12 gap-gutter-xl items-center">
             {/* Hero Copy (6 cols on lg) */}
             <HeroEntrance className="col-span-12 lg:col-span-6 flex flex-col items-start gap-gutter-lg">
-              <div data-hero-eyebrow className="relative inline-flex mt-gutter-md">
+              <div
+                data-hero-eyebrow
+                className="relative inline-flex flex-wrap items-center gap-gutter-xs mt-gutter-md"
+              >
                 <HeroThorBadge />
-                <span
-                  role="status"
-                  className="inline-flex items-center gap-gutter-sm px-gutter-md py-1.5 rounded-full bg-dark-teal text-meadow-green border-2 border-meadow-green"
-                >
-                  <span
-                    className="w-2 h-2 rounded-full bg-meadow-green"
-                    aria-hidden="true"
-                  />
-                  <span className="font-label text-label-sm">
-                    AVAILABLE FOR COLLABORATION
-                  </span>
-                </span>
+                <HeroControls />
               </div>
 
             <div className="flex flex-col gap-gutter-sm">
@@ -216,7 +203,7 @@ export function Hero() {
             </div>
           </HeroEntrance>
 
-          {/* Hero Voxel 3D World Showcase (6 cols on lg) */}
+          {/* Hero Voxel Archipelago World Showcase (6 cols on lg) */}
           <HeroIslandStage />
         </div>
       </div>

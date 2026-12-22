@@ -5,6 +5,7 @@ import {
   Spline_Sans_Mono,
 } from "next/font/google";
 import { Footer } from "@/components/footer/footer";
+import { GlobalVoxelClouds } from "@/components/layout/global-voxel-clouds";
 import { FloatingIronMan } from "@/components/pixel-sprites/floating-iron-man";
 import { RpgExplorationProvider } from "@/components/rpg/rpg-exploration-provider";
 import { SiteHeader } from "@/components/site-header";
@@ -71,6 +72,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         <div className="flex min-h-full flex-1 flex-col pixel-grid-bg">
           <RpgExplorationProvider>
+            <GlobalVoxelClouds />
             <SiteHeader />
             <main id="main" className="flex flex-1 flex-col">
               {children}

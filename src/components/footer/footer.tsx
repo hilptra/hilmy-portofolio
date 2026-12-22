@@ -15,7 +15,7 @@ async function CopyrightYear() {
 
 export function Footer() {
   return (
-    <footer className="bg-midnight-navy border-t border-outline-variant/40">
+    <footer className="relative z-10 bg-midnight-navy border-t border-outline-variant/40">
       <div className="container-page py-gutter-xl flex flex-col gap-gutter-lg">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
           <div className="flex flex-col gap-gutter-xs">

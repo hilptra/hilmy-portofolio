@@ -382,17 +382,163 @@
   animation: portalPulse 4.5s ease-in-out infinite;
 }
 
+@keyframes voxelIslandFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0) rotateZ(-0.55deg) rotateX(0deg);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0) rotateZ(0.65deg) rotateX(2deg);
+  }
+}
+
+@keyframes voxelIslandShadow {
+  0%,
+  100% {
+    transform: translateX(-50%) scale(1);
+    opacity: 0.44;
+  }
+  50% {
+    transform: translateX(-50%) scale(0.84);
+    opacity: 0.22;
+  }
+}
+
+@keyframes voxelCloudDrift {
+  0%,
+  100% {
+    transform: translate3d(-8px, 0px, 0);
+  }
+  50% {
+    transform: translate3d(10px, -3px, 0);
+  }
+}
+
+@keyframes voxelIslandSelectBounce {
+  0% {
+    transform: translate3d(0, 0px, 0) scale(1);
+  }
+  45% {
+    transform: translate3d(0, -7px, 0) scale(1.06);
+  }
+  100% {
+    transform: translate3d(0, -2px, 0) scale(1.03);
+  }
+}
+
+.animate-voxel-float {
+  animation: voxelIslandFloat 4.2s ease-in-out infinite;
+}
+
+.animate-voxel-shadow {
+  animation: voxelIslandShadow 4.2s ease-in-out infinite;
+}
+
+.animate-voxel-cloud {
+  animation: voxelCloudDrift 11s ease-in-out infinite;
+}
+
+.animate-voxel-select {
+  animation: voxelIslandSelectBounce 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes voxelEnergyFlow {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+@keyframes voxelFogDrift {
+  0%,
+  100% {
+    transform: translate3d(-1%, 0%, 0) scale(1);
+    opacity: 0.48;
+  }
+  50% {
+    transform: translate3d(1.5%, -1%, 0) scale(1.03);
+    opacity: 0.72;
+  }
+}
+
+@keyframes voxelMoteFloat {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0) scale(0.85);
+    opacity: 0.28;
+  }
+  50% {
+    transform: translate3d(4px, -12px, 0) scale(1.15);
+    opacity: 0.9;
+  }
+}
+
+.animate-voxel-energy {
+  animation: voxelEnergyFlow 3.8s linear infinite;
+}
+
+.animate-voxel-fog {
+  animation: voxelFogDrift 14s ease-in-out infinite;
+}
+
+.animate-voxel-mote {
+  animation: voxelMoteFloat 4.6s ease-in-out infinite;
+}
+
+@keyframes globalCloudTraverseRight {
+  0% {
+    transform: translate3d(calc(-100% - 24px), 0, 0);
+  }
+  100% {
+    transform: translate3d(calc(100vw + 24px), 0, 0);
+  }
+}
+
+@keyframes globalCloudTraverseLeft {
+  0% {
+    transform: translate3d(calc(100vw + 24px), 0, 0);
+  }
+  100% {
+    transform: translate3d(calc(-100% - 24px), 0, 0);
+  }
+}
+
+.animate-global-cloud-right {
+  animation: globalCloudTraverseRight 64s linear infinite;
+}
+
+.animate-global-cloud-left {
+  animation: globalCloudTraverseLeft 64s linear infinite;
+}
+
 .is-paused .animate-float-slow,
 .is-paused .animate-drift-cloud,
 .is-paused .animate-particle-bob,
 .is-paused .animate-star-twinkle,
+.is-paused .animate-voxel-float,
+.is-paused .animate-voxel-shadow,
+.is-paused .animate-voxel-cloud,
+.is-paused .animate-voxel-select,
+.is-paused .animate-voxel-energy,
+.is-paused .animate-voxel-fog,
+.is-paused .animate-voxel-mote,
+.is-paused .animate-global-cloud-right,
+.is-paused .animate-global-cloud-left,
 .motion-paused .animate-float-slow,
 .motion-paused .animate-drift-cloud,
 .motion-paused .animate-particle-bob,
 .motion-paused .animate-star-twinkle,
 .motion-paused .animate-char-breathe,
 .motion-paused .animate-portal-spin,
-.motion-paused .animate-portal-pulse {
+.motion-paused .animate-portal-pulse,
+.motion-paused .animate-voxel-float,
+.motion-paused .animate-voxel-shadow,
+.motion-paused .animate-voxel-cloud,
+.motion-paused .animate-voxel-select,
+.motion-paused .animate-voxel-energy,
+.motion-paused .animate-voxel-fog,
+.motion-paused .animate-voxel-mote,
+.motion-paused .animate-global-cloud-right,
+.motion-paused .animate-global-cloud-left {
   animation-play-state: paused !important;
 }
 
@@ -688,7 +834,16 @@
   .animate-star-twinkle,
   .animate-char-breathe,
   .animate-portal-spin,
-  .animate-portal-pulse {
+  .animate-portal-pulse,
+  .animate-voxel-float,
+  .animate-voxel-shadow,
+  .animate-voxel-cloud,
+  .animate-voxel-select,
+  .animate-voxel-energy,
+  .animate-voxel-fog,
+  .animate-voxel-mote,
+  .animate-global-cloud-right,
+  .animate-global-cloud-left {
     animation: none;
   }
 
