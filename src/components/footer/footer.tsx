@@ -1,12 +1,10 @@
 import { contactContent } from "@/data/contact";
+import { navItems } from "@/data/navigation";
 
-const footerLinks = [
-  { id: "about", label: "About" },
-  { id: "expertise", label: "Stack" },
-  { id: "work", label: "Projects" },
-  { id: "journey", label: "Journey" },
-  { id: "contact", label: "Contact" },
-] as const;
+const footerLinks = navItems.map((item) => ({
+  id: item.id,
+  label: item.id === "expertise" ? "Expertise" : item.label,
+}));
 
 async function CopyrightYear() {
   "use cache";
@@ -15,46 +13,44 @@ async function CopyrightYear() {
 
 export function Footer() {
   return (
-    <footer className="relative z-10 bg-midnight-navy border-t border-outline-variant/40">
+    <footer className="relative z-10 bg-midnight-navy border-t-2 border-turquoise/35">
       <div className="container-page py-gutter-xl flex flex-col gap-gutter-lg">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
-          <div className="flex flex-col gap-gutter-xs">
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-gutter-lg">
+          <div className="min-w-0 flex flex-col gap-gutter-xs">
             <span className="font-display text-display-md text-warm-cream">
               Hilmy Putra
             </span>
-            <p className="font-body text-body-sm text-on-surface-variant">
-              Full-Stack Developer · Built with Next.js, TypeScript &amp; GSAP · ©{" "}
-              <CopyrightYear /> Hilmy Putra
+            <p className="font-body text-body-sm text-on-surface-variant text-pretty">
+              Full-Stack Developer · Web Development &amp; Mobile App
+              Exploration · © <CopyrightYear /> Hilmy Putra
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-gutter-md">
-            <nav
-              aria-label="Footer sections"
-              className="flex flex-wrap items-center gap-gutter-md"
-            >
-              {footerLinks.map((item) => (
-                <a
-                  key={item.id}
-                  href={`#${item.id}`}
-                  className="inline-flex min-h-11 items-center font-label text-label-md text-on-surface-variant hover:text-warm-cream transition-colors duration-120"
-                >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-          </div>
+          <nav
+            aria-label="Footer sections"
+            className="flex w-full lg:w-auto lg:shrink-0 max-w-full flex-nowrap items-center gap-3 xl:gap-gutter-md overflow-x-auto lg:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {footerLinks.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className="inline-flex shrink-0 whitespace-nowrap min-h-11 items-center rounded-xs px-1 font-label text-label-md text-on-surface-variant hover:text-pixel-yellow transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
         </div>
 
         <div className="pt-gutter-md border-t border-outline-variant/40 flex flex-wrap items-center justify-between gap-gutter-sm">
-          <span className="font-label text-label-sm text-on-surface-variant">
+          <span className="font-label text-label-sm text-turquoise">
             VERIFIED CHANNELS
           </span>
-          <div className="flex flex-wrap items-center gap-gutter-md">
+          <div className="flex flex-wrap items-center gap-x-gutter-md gap-y-1">
             <a
               href={contactContent.primaryEmail.href}
               aria-label={`Email ${contactContent.primaryEmail.value}`}
-              className="inline-flex min-h-11 items-center font-label text-label-sm text-pixel-yellow hover:text-warm-cream transition-colors duration-120"
+              className="inline-flex min-h-11 items-center rounded-xs px-1 font-label text-label-sm text-pixel-yellow hover:text-warm-cream transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
             >
               Email
             </a>
@@ -65,7 +61,7 @@ export function Footer() {
                 target={channel.external ? "_blank" : undefined}
                 rel={channel.external ? "noopener noreferrer" : undefined}
                 aria-label={`${channel.label} (opens in a new tab)`}
-                className="inline-flex min-h-11 items-center font-label text-label-sm text-on-surface-variant hover:text-turquoise transition-colors duration-120"
+                className="inline-flex min-h-11 items-center rounded-xs px-1 font-label text-label-sm text-on-surface-variant hover:text-turquoise transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
               >
                 {channel.label}
               </a>
