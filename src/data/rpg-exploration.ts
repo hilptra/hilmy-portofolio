@@ -146,13 +146,15 @@ export const RPG_QUESTS: readonly RpgQuest[] = [
   {
     id: "full-journey",
     title: "Full Journey",
-    description: "Discover all six realms across the portfolio.",
+    description: "Discover all eight realms across the portfolio.",
     requiredSections: [
       "home",
       "about",
       "expertise",
       "work",
       "journey",
+      "activity",
+      "certification",
       "contact",
     ],
     xpReward: 125,
