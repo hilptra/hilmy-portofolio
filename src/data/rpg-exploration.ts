@@ -6,6 +6,8 @@ export type WorldLocationIcon =
   | "workshop"
   | "archipelago"
   | "trail"
+  | "activity"
+  | "certification"
   | "portal";
 
 export interface WorldLocation {
@@ -79,13 +81,31 @@ export const WORLD_LOCATIONS: readonly WorldLocation[] = [
     code: "05",
     name: "Forest Trail",
     sectionLabel: "Experience",
-    description: "Academic path, internship, and build milestones.",
+    description: "Professional experience and career milestones.",
     guardians: "Captain America & Black Panther",
     icon: "trail",
   },
   {
-    id: "contact",
+    id: "activity",
     code: "06",
+    name: "Lantern Plaza",
+    sectionLabel: "Activity",
+    description: "Organizational, volunteer, and academic research contributions.",
+    guardians: "Community & Research",
+    icon: "activity",
+  },
+  {
+    id: "certification",
+    code: "07",
+    name: "Crystal Archive",
+    sectionLabel: "Certification",
+    description: "Verified certifications and structured learning milestones.",
+    guardians: "Knowledge Archive",
+    icon: "certification",
+  },
+  {
+    id: "contact",
+    code: "08",
     name: "Warp Portal",
     sectionLabel: "Contact",
     description: "Direct communication channels and portal gateway.",

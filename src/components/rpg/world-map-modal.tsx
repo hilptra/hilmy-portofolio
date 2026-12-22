@@ -173,7 +173,7 @@ const WorldMapContent = memo(function WorldMapContent({
             Voxel Archipelago
           </h3>
           <span className="font-label text-[11px] text-on-surface-variant">
-            Select an island (01–06)
+            Select an island (01–0{WORLD_LOCATIONS.length})
           </span>
         </div>
 
