@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, type ReactNode } from "react";
+import { CollectiblePickup } from "@/components/rpg/collectible-pickup";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 
 interface PortalStageProps {
@@ -102,6 +103,10 @@ export function PortalStage({ children }: PortalStageProps) {
         aria-hidden="true"
         className="pointer-events-none absolute bottom-5 right-5 w-2.5 h-2.5 rounded-xs bg-pixel-yellow animate-particle-bob"
       />
+
+      <div className="absolute top-3 right-3 z-20">
+        <CollectiblePickup id="infinity-shard" tooltipPlacement="bottom" />
+      </div>
 
       {children}
     </div>

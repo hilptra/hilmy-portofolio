@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
+import { CollectiblePickup } from "@/components/rpg/collectible-pickup";
 import { aboutContent } from "@/data/about";
 import { AboutCharacterCard } from "./about-character-card";
 import { AboutSpidermanStage } from "./about-spiderman-stage";
@@ -63,14 +64,18 @@ export function About() {
       <ScrollReveal className="relative z-10 container-page py-10 sm:py-12 lg:py-11">
         <div
           data-reveal
-          className="inline-flex flex-col gap-gutter-xs mb-5 lg:mb-6 px-gutter-md py-1.5 rounded bg-midnight-navy/85 border border-turquoise/40 rpg-shadow"
+          className="flex flex-wrap items-center justify-between gap-gutter-md mb-5 lg:mb-6"
         >
-          <h2
-            id="about-title"
-            className="font-display text-display-lg text-warm-cream"
-          >
-            Player Status &amp; Lore
-          </h2>
+          <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-1.5 rounded bg-midnight-navy/85 border border-turquoise/40 rpg-shadow">
+            <h2
+              id="about-title"
+              className="font-display text-display-lg text-warm-cream"
+            >
+              Player Status &amp; Lore
+            </h2>
+          </div>
+
+          <CollectiblePickup id="spider-token" />
         </div>
 
         <div className="grid grid-cols-12 gap-4 lg:gap-5 items-stretch">

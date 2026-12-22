@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
+import { CollectiblePickup } from "@/components/rpg/collectible-pickup";
 import { selectedWorksContent } from "@/data/projects";
 import { ProjectShowcase } from "./project-showcase";
 import { ProjectsPatrolStage } from "./projects-patrol-stage";
@@ -49,6 +50,8 @@ export function SelectedWorks() {
               Selected Project Regions
             </h2>
           </div>
+
+          <CollectiblePickup id="mjolnir-fragment" />
         </div>
 
         <ProjectsPatrolStage />

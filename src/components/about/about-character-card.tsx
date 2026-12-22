@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { PixelHeroGuardian } from "@/components/pixel-sprites/pixel-hero-guardian";
+import { CollectiblePickup } from "@/components/rpg/collectible-pickup";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 
@@ -204,13 +205,16 @@ export function AboutCharacterCard({
         </div>
       </div>
 
-      <div className="pt-2 border-t border-outline-variant flex flex-col gap-0.5">
-        <span className="font-label text-label-sm text-sunset-orange">
-          EDUCATION
-        </span>
-        <p className="font-body text-body-sm text-warm-cream">
-          {educationValue}
-        </p>
+      <div className="pt-2 border-t border-outline-variant flex items-end justify-between gap-2">
+        <div className="flex flex-col gap-0.5">
+          <span className="font-label text-label-sm text-sunset-orange">
+            EDUCATION
+          </span>
+          <p className="font-body text-body-sm text-warm-cream">
+            {educationValue}
+          </p>
+        </div>
+        <CollectiblePickup id="arc-reactor" className="shrink-0" />
       </div>
     </article>
   );
