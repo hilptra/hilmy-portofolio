@@ -13,17 +13,19 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { navItems, type SectionId } from "@/data/navigation";
-import { type RpgQuest } from "@/data/rpg-exploration";
+import type { HiddenCollectible, RpgQuest } from "@/data/rpg-exploration";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 import {
   discoverSection,
   hydrateExplorationStore,
   resetExplorationProgress,
+  subscribeArtifactCollects,
   subscribeQuestUnlocks,
   useExplorationState,
   type ExplorationState,
 } from "@/lib/rpg/exploration-store";
+import { CollectibleIcon } from "./collectible-icon";
 import { WorldMapModal } from "./world-map-modal";
 
 interface RpgExplorationContextValue {
@@ -34,11 +36,20 @@ interface RpgExplorationContextValue {
   resetProgress: () => void;
 }
 
-interface QuestToastItem {
+type ToastInput =
+  | {
+      kind: "quest";
+      quest: RpgQuest;
+    }
+  | {
+      kind: "artifact";
+      artifact: HiddenCollectible;
+    };
+
+type ExplorationToastItem = ToastInput & {
   key: number;
-  quest: RpgQuest;
   exiting: boolean;
-}
+};
 
 const MAX_VISIBLE_TOASTS = 2;
 const TOAST_STAY_MS = 3100;
@@ -65,7 +76,7 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
   const globalMotionPaused = useGlobalMotionPaused();
 
   const [mapOpen, setMapOpen] = useState(false);
-  const [toasts, setToasts] = useState<QuestToastItem[]>([]);
+  const [toasts, setToasts] = useState<ExplorationToastItem[]>([]);
   const [reducedMotion, setReducedMotion] = useState(false);
   const isClient = useSyncExternalStore(
     () => () => {},
@@ -133,12 +144,12 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
   );
 
   const enqueueToasts = useCallback(
-    (quests: readonly RpgQuest[]) => {
-      if (quests.length === 0) return;
+    (items: readonly ToastInput[]) => {
+      if (items.length === 0) return;
 
-      const addedItems: QuestToastItem[] = quests.map((quest) => ({
+      const addedItems: ExplorationToastItem[] = items.map((entry) => ({
+        ...entry,
         key: nextKeyRef.current++,
-        quest,
         exiting: false,
       }));
 
@@ -193,11 +204,16 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
     [clearToastTimers, startToastExit],
   );
 
-  // Hydrate store, subscribe to newly unlocked quests, and observe all 6 sections
+  // Hydrate store, subscribe to newly unlocked quests & artifacts, and observe all 6 sections
   useEffect(() => {
     const cleanupStorage = hydrateExplorationStore();
     const unsubscribeQuests = subscribeQuestUnlocks((newlyCompleted) => {
-      enqueueToasts(newlyCompleted);
+      enqueueToasts(
+        newlyCompleted.map((quest) => ({ kind: "quest" as const, quest })),
+      );
+    });
+    const unsubscribeArtifacts = subscribeArtifactCollects((artifact) => {
+      enqueueToasts([{ kind: "artifact" as const, artifact }]);
     });
 
     const observer = new IntersectionObserver(
@@ -225,6 +241,7 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
     return () => {
       observer.disconnect();
       unsubscribeQuests();
+      unsubscribeArtifacts();
       cleanupStorage();
       timersMap.forEach((entry) => {
         if (entry.stay !== undefined) window.clearTimeout(entry.stay);
@@ -273,63 +290,88 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
             aria-live="polite"
             className="pointer-events-none fixed left-3 bottom-3 sm:left-5 sm:bottom-5 z-40 flex w-56 sm:w-64 max-w-[calc(100vw-6.5rem)] flex-col gap-1.5"
           >
-            {visibleToasts.map((item) => (
-              <div
-                key={item.key}
-                role="status"
-                className={`pointer-events-auto rounded-xs bg-midnight-navy/95 border border-pixel-yellow/80 rpg-shadow px-2.5 py-2 flex items-center justify-between gap-2 ${
-                  motionReduced
-                    ? item.exiting
-                      ? "opacity-0"
-                      : "opacity-100"
-                    : item.exiting
-                      ? "opacity-0 -translate-y-1.5 transition-[opacity,transform] duration-[180ms] ease-in"
-                      : "animate-quest-toast-in transition-transform duration-[180ms] ease-out"
-                }`}
-              >
-                <div className="min-w-0 flex items-start gap-2">
-                  {/* Compact Pixel Trophy / Quest Icon */}
-                  <svg
-                    viewBox="0 0 12 12"
-                    shapeRendering="crispEdges"
-                    aria-hidden="true"
-                    className="mt-0.5 size-3.5 shrink-0"
-                  >
-                    <rect x="2" y="1" width="8" height="2" fill="#FFE66D" />
-                    <rect x="3" y="3" width="6" height="3" fill="#FFB84D" />
-                    <rect x="5" y="6" width="2" height="2" fill="#FFE66D" />
-                    <rect x="3" y="8" width="6" height="2" fill="#38D9C5" />
-                  </svg>
+            {visibleToasts.map((item) => {
+              const titleText =
+                item.kind === "quest" ? item.quest.title : item.artifact.name;
+              const xpAmount =
+                item.kind === "quest"
+                  ? item.quest.xpReward
+                  : item.artifact.xpReward;
 
-                  <div className="min-w-0 flex flex-col gap-0.5">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-headline text-xs font-semibold text-warm-cream truncate">
-                        {item.quest.title}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5 font-label text-[10px] leading-tight">
-                      <span className="text-meadow-green font-semibold">
-                        +{item.quest.xpReward} XP
-                      </span>
-                      {item.quest.achievementLabel && (
-                        <span className="text-lavender font-semibold">
-                          ★ {item.quest.achievementLabel}
+              return (
+                <div
+                  key={item.key}
+                  role="status"
+                  className={`pointer-events-auto rounded-xs bg-midnight-navy/95 border ${
+                    item.kind === "artifact"
+                      ? "border-turquoise/85"
+                      : "border-pixel-yellow/80"
+                  } rpg-shadow px-2.5 py-2 flex items-center justify-between gap-2 ${
+                    motionReduced
+                      ? item.exiting
+                        ? "opacity-0"
+                        : "opacity-100"
+                      : item.exiting
+                        ? "opacity-0 -translate-y-1.5 transition-[opacity,transform] duration-[180ms] ease-in"
+                        : "animate-quest-toast-in transition-transform duration-[180ms] ease-out"
+                  }`}
+                >
+                  <div className="min-w-0 flex items-start gap-2">
+                    {item.kind === "artifact" ? (
+                      <CollectibleIcon
+                        id={item.artifact.id}
+                        className="mt-0.5 size-4 shrink-0"
+                      />
+                    ) : (
+                      <svg
+                        viewBox="0 0 12 12"
+                        shapeRendering="crispEdges"
+                        aria-hidden="true"
+                        className="mt-0.5 size-3.5 shrink-0"
+                      >
+                        <rect x="2" y="1" width="8" height="2" fill="#FFE66D" />
+                        <rect x="3" y="3" width="6" height="3" fill="#FFB84D" />
+                        <rect x="5" y="6" width="2" height="2" fill="#FFE66D" />
+                        <rect x="3" y="8" width="6" height="2" fill="#38D9C5" />
+                      </svg>
+                    )}
+
+                    <div className="min-w-0 flex flex-col gap-0.5">
+                      {item.kind === "artifact" && (
+                        <span className="font-label text-[9px] font-semibold text-turquoise uppercase leading-none">
+                          ARTIFACT DISCOVERED!
                         </span>
                       )}
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-headline text-xs font-semibold text-warm-cream truncate">
+                          {titleText}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 font-label text-[10px] leading-tight">
+                        <span className="text-meadow-green font-semibold">
+                          +{xpAmount} XP
+                        </span>
+                        {item.kind === "quest" &&
+                          item.quest.achievementLabel && (
+                            <span className="text-lavender font-semibold">
+                              ★ {item.quest.achievementLabel}
+                            </span>
+                          )}
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <button
-                  type="button"
-                  onClick={() => startToastExit(item.key)}
-                  aria-label={`Dismiss ${item.quest.title} notification`}
-                  className="inline-flex size-6 shrink-0 items-center justify-center rounded-xs text-on-surface-variant hover:bg-deep-blue hover:text-coral-red font-label text-xs transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
-                >
-                  ×
-                </button>
-              </div>
-            ))}
+                  <button
+                    type="button"
+                    onClick={() => startToastExit(item.key)}
+                    aria-label={`Dismiss ${titleText} notification`}
+                    className="inline-flex size-6 shrink-0 items-center justify-center rounded-xs text-on-surface-variant hover:bg-deep-blue hover:text-coral-red font-label text-xs transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
+                  >
+                    ×
+                  </button>
+                </div>
+              );
+            })}
           </div>,
           document.body,
         )}

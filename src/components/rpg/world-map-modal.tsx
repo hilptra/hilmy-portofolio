@@ -10,7 +10,9 @@ import {
 } from "react";
 import type { SectionId } from "@/data/navigation";
 import {
-  MAX_QUEST_XP,
+  HIDDEN_COLLECTIBLES,
+  MAX_COLLECTIBLE_XP,
+  MAX_TOTAL_XP,
   RPG_QUESTS,
   WORLD_LOCATIONS,
   type WorldLocationIcon,
@@ -18,6 +20,7 @@ import {
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 import { useExplorationState } from "@/lib/rpg/exploration-store";
+import { CollectibleIcon } from "./collectible-icon";
 
 interface WorldMapModalProps {
   open: boolean;
@@ -102,24 +105,43 @@ const WorldMapContent = memo(function WorldMapContent({
 }) {
   const snapshot = useExplorationState();
 
-  const { visitedSet, completedSet, achievementSet, discoveredCount, xpPercent } =
-    useMemo(() => {
-      const visited = new Set(snapshot.visitedSections);
-      const completed = new Set(snapshot.completedQuestIds);
-      const achievements = new Set(snapshot.unlockedAchievements);
-      const count = snapshot.visitedSections.length;
-      const pct =
-        MAX_QUEST_XP > 0
-          ? Math.min(100, Math.round((snapshot.xp / MAX_QUEST_XP) * 100))
-          : 0;
-      return {
-        visitedSet: visited,
-        completedSet: completed,
-        achievementSet: achievements,
-        discoveredCount: count,
-        xpPercent: pct,
-      };
-    }, [snapshot]);
+  const {
+    visitedSet,
+    completedSet,
+    achievementSet,
+    collectedSet,
+    discoveredCount,
+    collectedCount,
+    collectibleXp,
+    xpPercent,
+  } = useMemo(() => {
+    const visited = new Set(snapshot.visitedSections);
+    const completed = new Set(snapshot.completedQuestIds);
+    const achievements = new Set(snapshot.unlockedAchievements);
+    const collected = new Set(snapshot.collectedIds);
+    const count = snapshot.visitedSections.length;
+    const cCount = collected.size;
+    let cXp = 0;
+    for (const item of HIDDEN_COLLECTIBLES) {
+      if (collected.has(item.id)) {
+        cXp += item.xpReward;
+      }
+    }
+    const pct =
+      MAX_TOTAL_XP > 0
+        ? Math.min(100, Math.round((snapshot.xp / MAX_TOTAL_XP) * 100))
+        : 0;
+    return {
+      visitedSet: visited,
+      completedSet: completed,
+      achievementSet: achievements,
+      collectedSet: collected,
+      discoveredCount: count,
+      collectedCount: cCount,
+      collectibleXp: cXp,
+      xpPercent: pct,
+    };
+  }, [snapshot]);
 
   const totalLocations = WORLD_LOCATIONS.length;
 
@@ -161,7 +183,7 @@ const WorldMapContent = memo(function WorldMapContent({
               EXPERIENCE
             </span>
             <span className="px-2 py-0.5 rounded-xs bg-midnight-navy border border-pixel-yellow font-label text-label-sm text-pixel-yellow">
-              {snapshot.xp} / {MAX_QUEST_XP} XP
+              {snapshot.xp} / {MAX_TOTAL_XP} XP
             </span>
           </div>
 
@@ -184,7 +206,7 @@ const WorldMapContent = memo(function WorldMapContent({
           aria-label="Exploration XP progress"
           aria-valuenow={snapshot.xp}
           aria-valuemin={0}
-          aria-valuemax={MAX_QUEST_XP}
+          aria-valuemax={MAX_TOTAL_XP}
         >
           <div
             style={{ width: `${xpPercent}%` }}
@@ -342,6 +364,88 @@ const WorldMapContent = memo(function WorldMapContent({
                     {visitedReqCount}/{quest.requiredSections.length}
                   </span>
                 </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Artifact Collection Inventory */}
+      <section
+        aria-labelledby="world-map-artifacts-heading"
+        className="flex flex-col gap-2"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3
+            id="world-map-artifacts-heading"
+            className="font-label text-label-sm text-turquoise uppercase"
+          >
+            ARTIFACT COLLECTION
+          </h3>
+          <div className="flex flex-wrap items-center gap-2 font-label text-[10px]">
+            <span className="px-2 py-0.5 rounded-xs bg-deep-blue border border-turquoise/50 text-warm-cream">
+              COLLECTED: {collectedCount} / {HIDDEN_COLLECTIBLES.length}
+            </span>
+            <span className="px-2 py-0.5 rounded-xs bg-deep-blue border border-pixel-yellow/50 text-pixel-yellow">
+              COLLECTIBLE XP: {collectibleXp} / {MAX_COLLECTIBLE_XP}
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {HIDDEN_COLLECTIBLES.map((item) => {
+            const isCollected = collectedSet.has(item.id);
+            const locationLabel =
+              WORLD_LOCATIONS.find((loc) => loc.id === item.sectionId)
+                ?.sectionLabel ?? item.sectionId;
+
+            return (
+              <div
+                key={item.id}
+                className={`rounded-sm border p-3 flex items-center justify-between gap-2.5 ${
+                  isCollected
+                    ? "bg-dark-teal/70 border-turquoise"
+                    : "bg-midnight-navy/75 border-outline-variant"
+                }`}
+              >
+                <div className="min-w-0 flex items-center gap-2.5">
+                  <span
+                    className={`flex size-10 shrink-0 items-center justify-center rounded-xs border ${
+                      isCollected
+                        ? "bg-deep-blue border-turquoise"
+                        : "bg-deep-blue/60 border-outline-variant"
+                    }`}
+                  >
+                    <CollectibleIcon
+                      id={item.id}
+                      className={`size-6 ${
+                        isCollected ? "" : "opacity-35 grayscale"
+                      }`}
+                    />
+                  </span>
+                  <div className="min-w-0 flex flex-col gap-0.5">
+                    <span
+                      className={`font-headline text-body-sm font-semibold truncate ${
+                        isCollected ? "text-warm-cream" : "text-on-surface-variant"
+                      }`}
+                    >
+                      {item.name}
+                    </span>
+                    <span className="font-label text-[10px] text-on-surface-variant">
+                      {locationLabel} · +{item.xpReward} XP
+                    </span>
+                  </div>
+                </div>
+
+                <span
+                  className={`shrink-0 px-1.5 py-0.5 rounded-xs font-label text-[10px] font-semibold ${
+                    isCollected
+                      ? "bg-meadow-green text-midnight-navy"
+                      : "bg-deep-blue text-on-surface-variant border border-outline-variant"
+                  }`}
+                >
+                  {isCollected ? "DISCOVERED" : "LOCKED"}
+                </span>
               </div>
             );
           })}
