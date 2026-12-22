@@ -131,17 +131,17 @@ export const selectedWorksContent = {
         "pnpm",
       ],
       objective:
-        "Present Full-Stack Developer work through an experimental editorial layout, a procedural 3D sculpture, and reduced-motion-aware scroll choreography.",
+        "Present Full-Stack Developer work through an interactive Pixel RPG portfolio with voxel archipelago navigation, reduced-motion-aware choreography, and accessible responsive layouts.",
       features: [
-        "Hybrid dark/light editorial design system",
-        "Procedural 3D sculpture with React Three Fiber",
+        "Pixel RPG design system & world exploration HUD",
+        "Interactive Voxel Archipelago & World Map navigation",
         "Scoped GSAP motion architecture & scroll reveals",
         "Accessible navigation & responsive mobile-first layout",
       ],
       contribution:
-        "Ongoing architecture, visual direction, procedural Three.js material/lighting setup, and GSAP motion integration.",
+        "Ongoing architecture, visual direction, interactive 3D/voxel integration, and reduced-motion-aware GSAP motion setup.",
       projectFocus:
-        "Editorial typography, progressive WebGL performance, and clean server/client boundaries.",
+        "Accessible interaction design, progressive rendering performance, and clean server/client boundaries.",
       repositoryUrl: "https://github.com/hilptra/hilmy-portofolio",
     },
   ] satisfies readonly ProjectEntry[],

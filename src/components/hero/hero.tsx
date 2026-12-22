@@ -86,9 +86,9 @@ export function Hero() {
               data-hero-body
               className="font-body text-body-lg font-normal leading-[1.6] text-warm-cream/95 max-w-prose text-pretty"
             >
-              Information Systems student and Full-Stack Developer crafting
-              maintainable web applications, structured architectures, and
-              interactive digital experiences.
+              Building structured, maintainable web applications across
+              frontend interfaces, backend APIs, and relational databases with
+              thoughtful interaction design.
             </p>
 
             <div

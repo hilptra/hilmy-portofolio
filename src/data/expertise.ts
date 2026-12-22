@@ -88,7 +88,7 @@ export const expertiseContent = {
           name: "Tailwind CSS",
           context: "Styling",
           description:
-            "Utility-first CSS framework paired with custom design tokens for consistent spacing, hybrid surfaces, and responsive layouts.",
+            "Utility-first CSS framework paired with custom design tokens for consistent spacing, Pixel RPG surfaces, and responsive layouts.",
           relatedProjects: ["Gamevo Store", "Personal Portfolio"],
         },
         {
@@ -160,7 +160,7 @@ export const expertiseContent = {
           name: "Three.js",
           context: "3D Engine",
           description:
-            "WebGL engine used to build the procedural sculpture geometry, physical material, and studio lighting in the Hero.",
+            "WebGL engine used to render interactive 3D scenes, lighting, and portal visuals with reduced-motion fallbacks.",
           relatedProjects: ["Personal Portfolio"],
         },
         {
@@ -168,7 +168,7 @@ export const expertiseContent = {
           name: "React Three Fiber",
           context: "R3F Renderer",
           description:
-            "Declarative React renderer for Three.js managing the lazy-loaded Canvas, device profiles, and frame loop.",
+            "Declarative React renderer for Three.js managing lazy-loaded Canvas rendering, device capability profiles, and frame loops.",
           relatedProjects: ["Personal Portfolio"],
         },
         {

@@ -52,10 +52,10 @@ export const activityContent = {
       period: "2025",
       category: "Academic Research",
       summary:
-        "Conducted and published research analyzing public sentiment toward IKN development on TikTok using a data analysis approach.",
+        "Conducted a research paper analyzing public sentiment toward IKN development on TikTok using a data analysis approach.",
       details: [
         "Title: Public Sentiment Analysis of the Nusantara Capital City (IKN) Development on TikTok",
-        "Conducted and published research analyzing public sentiment toward IKN development on TikTok using a data analysis approach",
+        "Conducted a research paper analyzing public sentiment toward IKN development on TikTok using a data analysis approach",
       ],
     },
     {
