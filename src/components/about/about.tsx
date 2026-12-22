@@ -2,6 +2,7 @@ import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { aboutContent } from "@/data/about";
 import { AboutCharacterCard } from "./about-character-card";
+import { AboutSpidermanStage } from "./about-spiderman-stage";
 
 const principleBorders = [
   "border-sky-blue",
@@ -84,8 +85,9 @@ export function About() {
           <div className="col-span-12 lg:col-span-8 flex flex-col gap-gutter-lg">
             <article
               data-reveal
-              className="rounded bg-deep-blue border-2 border-sunset-orange rpg-shadow p-6 sm:p-gutter-xl flex flex-col gap-gutter-md"
+              className="relative rounded bg-deep-blue border-2 border-sunset-orange rpg-shadow p-6 sm:p-gutter-xl flex flex-col gap-gutter-md"
             >
+              <AboutSpidermanStage />
               <div className="flex items-center justify-between gap-gutter-sm">
                 <span className="font-label text-label-md text-sunset-orange">
                   ADVENTURER BIOGRAPHY

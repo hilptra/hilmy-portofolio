@@ -16,9 +16,9 @@ export function AboutCharacterCard({
   explorationValue,
 }: AboutCharacterCardProps) {
   const dialogueLines = [
-    `"Focused on ${roleValue} — connecting interfaces, APIs, and relational databases."`,
-    `"Currently studying ${educationValue}."`,
-    `"Actively exploring ${explorationValue} in real-world builds."`,
+    `"${roleValue} — interfaces, APIs, and databases."`,
+    `"${educationValue}."`,
+    `"Exploring ${explorationValue}."`,
   ];
 
   const [dialogueIdx, setDialogueIdx] = useState(0);
@@ -94,14 +94,14 @@ export function AboutCharacterCard({
             Hilmy Putra
           </h3>
           <p className="font-label text-label-md text-sky-blue">
-            Class: {roleValue}
+            Role: {roleValue}
           </p>
         </div>
       </div>
 
       <div className="pt-gutter-sm border-t border-outline-variant flex flex-col gap-gutter-xs">
         <span className="font-label text-label-sm text-sunset-orange">
-          EDUCATION GUILD
+          EDUCATION
         </span>
         <p className="font-body text-body-sm text-warm-cream">
           {educationValue}
