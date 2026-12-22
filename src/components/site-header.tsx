@@ -1,31 +1,175 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRpgExploration } from "@/components/rpg/rpg-exploration-provider";
 import { navItems, type SectionId } from "@/data/navigation";
 import { WORLD_LOCATIONS } from "@/data/rpg-exploration";
+
+const SCROLL_IDLE_RELEASE_MS = 140;
+const SCROLL_LOCK_MAX_MS = 1400;
+const SCROLL_KEYS = new Set([
+  "ArrowDown",
+  "ArrowUp",
+  "PageDown",
+  "PageUp",
+  "Home",
+  "End",
+  " ",
+  "Spacebar",
+]);
 
 function isSectionId(value: string): value is SectionId {
   return navItems.some((item) => item.id === value);
 }
 
+function isReducedMotionActive(): boolean {
+  return (
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    document.documentElement.classList.contains("motion-off")
+  );
+}
+
+function isNearPageBottom(): boolean {
+  return (
+    window.scrollY + window.innerHeight >=
+    document.documentElement.scrollHeight - 24
+  );
+}
+
+function pickMostVisibleSection(visible: Set<SectionId>): SectionId | null {
+  if (visible.size === 0) return null;
+  if (visible.size === 1) {
+    const only = visible.values().next().value;
+    return only ?? null;
+  }
+
+  // Match the IntersectionObserver band (-20% top, -55% bottom) to pick the
+  // section occupying the largest share of the band rather than array order.
+  const bandTop = window.innerHeight * 0.2;
+  const bandBottom = window.innerHeight * 0.45;
+  let bestId: SectionId | null = null;
+  let bestOverlap = -1;
+
+  for (const item of navItems) {
+    if (!visible.has(item.id)) continue;
+    const el = document.getElementById(item.id);
+    if (!el) continue;
+    const rect = el.getBoundingClientRect();
+    const overlap = Math.max(
+      0,
+      Math.min(rect.bottom, bandBottom) - Math.max(rect.top, bandTop),
+    );
+    if (overlap > bestOverlap) {
+      bestOverlap = overlap;
+      bestId = item.id;
+    }
+  }
+
+  return bestId;
+}
+
 /**
  * Tracks the active section via IntersectionObserver + passive bottom-of-page
- * check (for Contact on tall viewports), while updating the 4px HUD scroll bar
- * directly via ref without triggering React re-renders.
+ * check (for Contact on tall viewports), while locking active state during
+ * programmatic smooth scrolling and updating the 4px HUD scroll bar via ref.
  */
-function useWorldHud(progressRef: React.RefObject<HTMLDivElement | null>): SectionId | null {
+function useWorldHud(progressRef: React.RefObject<HTMLDivElement | null>): {
+  active: SectionId | null;
+  lockSection: (id: SectionId) => void;
+} {
   const [active, setActive] = useState<SectionId | null>("home");
+  const lockedTargetRef = useRef<{ id: SectionId } | null>(null);
+  const startLockRef = useRef<(id: SectionId) => void>(() => {});
+
+  const lockSection = useCallback((id: SectionId) => {
+    startLockRef.current(id);
+  }, []);
 
   useEffect(() => {
-    const syncFromHash = () => {
+    const visible = new Set<SectionId>();
+    let idleTimer: number | null = null;
+    let maxTimer: number | null = null;
+
+    const clearLockTimers = () => {
+      if (idleTimer !== null) {
+        window.clearTimeout(idleTimer);
+        idleTimer = null;
+      }
+      if (maxTimer !== null) {
+        window.clearTimeout(maxTimer);
+        maxTimer = null;
+      }
+    };
+
+    const syncActiveFromVisible = () => {
+      if (isNearPageBottom()) {
+        setActive((prev) => (prev === "contact" ? prev : "contact"));
+        return;
+      }
+      const next = pickMostVisibleSection(visible);
+      if (next) {
+        setActive((prev) => (prev === next ? prev : next));
+      }
+    };
+
+    const releaseLock = (shouldSync: boolean) => {
+      if (!lockedTargetRef.current) {
+        clearLockTimers();
+        return;
+      }
+      lockedTargetRef.current = null;
+      clearLockTimers();
+      if (shouldSync) {
+        syncActiveFromVisible();
+      }
+    };
+
+    const scheduleIdleRelease = () => {
+      if (idleTimer !== null) {
+        window.clearTimeout(idleTimer);
+      }
+      idleTimer = window.setTimeout(() => {
+        releaseLock(true);
+      }, SCROLL_IDLE_RELEASE_MS);
+    };
+
+    const startLock = (id: SectionId) => {
+      setActive((prev) => (prev === id ? prev : id));
+
+      if (isReducedMotionActive()) {
+        lockedTargetRef.current = null;
+        clearLockTimers();
+        return;
+      }
+
+      lockedTargetRef.current = { id };
+      clearLockTimers();
+      // Start idle timer immediately so clicking the already-settled target
+      // (where no scroll event fires) releases cleanly.
+      scheduleIdleRelease();
+      maxTimer = window.setTimeout(() => {
+        releaseLock(true);
+      }, SCROLL_LOCK_MAX_MS);
+    };
+
+    startLockRef.current = startLock;
+
+    const syncFromHash = (fromHashChange: boolean) => {
       const hash = window.location.hash.slice(1);
       if (hash === "") {
-        setActive("home");
+        if (fromHashChange) {
+          startLock("home");
+        } else {
+          setActive("home");
+        }
         return;
       }
       if (isSectionId(hash)) {
-        setActive(hash);
+        if (fromHashChange) {
+          startLock(hash);
+        } else {
+          setActive(hash);
+        }
       }
     };
 
@@ -40,11 +184,10 @@ function useWorldHud(progressRef: React.RefObject<HTMLDivElement | null>): Secti
     };
 
     const frame = window.requestAnimationFrame(() => {
-      syncFromHash();
+      syncFromHash(false);
       updateProgress();
     });
 
-    const visible = new Set<SectionId>();
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -57,13 +200,11 @@ function useWorldHud(progressRef: React.RefObject<HTMLDivElement | null>): Secti
           }
         }
 
-        if (visible.size > 0) {
-          const firstVisible = navItems.find((item) => visible.has(item.id));
-          if (firstVisible) {
-            setActive((prev) =>
-              prev === firstVisible.id ? prev : firstVisible.id,
-            );
-          }
+        if (lockedTargetRef.current) return;
+
+        const next = pickMostVisibleSection(visible);
+        if (next) {
+          setActive((prev) => (prev === next ? prev : next));
         }
       },
       {
@@ -79,16 +220,62 @@ function useWorldHud(progressRef: React.RefObject<HTMLDivElement | null>): Secti
 
     const onScroll = () => {
       updateProgress();
-      const nearBottom =
-        window.scrollY + window.innerHeight >=
-        document.documentElement.scrollHeight - 24;
-      if (nearBottom) {
+      if (lockedTargetRef.current) {
+        scheduleIdleRelease();
+        return;
+      }
+      if (isNearPageBottom()) {
         setActive((prev) => (prev === "contact" ? prev : "contact"));
       }
     };
 
-    window.addEventListener("hashchange", syncFromHash);
+    const onScrollEnd = () => {
+      if (lockedTargetRef.current) {
+        releaseLock(true);
+      }
+    };
+
+    const onManualTakeover = () => {
+      if (lockedTargetRef.current) {
+        releaseLock(true);
+      }
+    };
+
+    const onKeyScroll = (event: KeyboardEvent) => {
+      if (!lockedTargetRef.current) return;
+      if (!SCROLL_KEYS.has(event.key)) return;
+      const target = event.target as HTMLElement | null;
+      if (target) {
+        const tag = target.tagName;
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          target.isContentEditable
+        ) {
+          return;
+        }
+        // Pressing Enter/Space on a link or button activates it rather than scrolling.
+        if (
+          (event.key === " " || event.key === "Spacebar") &&
+          (tag === "A" ||
+            tag === "BUTTON" ||
+            target.getAttribute("role") === "button")
+        ) {
+          return;
+        }
+      }
+      releaseLock(true);
+    };
+
+    const onHashChange = () => syncFromHash(true);
+
+    window.addEventListener("hashchange", onHashChange);
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("scrollend", onScrollEnd, { passive: true });
+    window.addEventListener("wheel", onManualTakeover, { passive: true });
+    window.addEventListener("touchstart", onManualTakeover, { passive: true });
+    window.addEventListener("keydown", onKeyScroll);
     window.addEventListener("resize", updateProgress, { passive: true });
 
     let resizeObserver: ResizeObserver | null = null;
@@ -99,15 +286,22 @@ function useWorldHud(progressRef: React.RefObject<HTMLDivElement | null>): Secti
 
     return () => {
       window.cancelAnimationFrame(frame);
+      clearLockTimers();
+      lockedTargetRef.current = null;
+      startLockRef.current = () => {};
       observer.disconnect();
       resizeObserver?.disconnect();
-      window.removeEventListener("hashchange", syncFromHash);
+      window.removeEventListener("hashchange", onHashChange);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scrollend", onScrollEnd);
+      window.removeEventListener("wheel", onManualTakeover);
+      window.removeEventListener("touchstart", onManualTakeover);
+      window.removeEventListener("keydown", onKeyScroll);
       window.removeEventListener("resize", updateProgress);
     };
   }, [progressRef]);
 
-  return active;
+  return { active, lockSection };
 }
 
 export function SiteHeader() {
@@ -115,7 +309,7 @@ export function SiteHeader() {
   const progressRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const active = useWorldHud(progressRef);
+  const { active, lockSection } = useWorldHud(progressRef);
   const { snapshot, openWorldMap } = useRpgExploration();
   const discoveredCount = snapshot.visitedSections.length;
   const totalLocations = WORLD_LOCATIONS.length;
@@ -158,6 +352,7 @@ export function SiteHeader() {
       <div className="container-page flex h-16 items-center justify-between gap-gutter-md">
         <a
           href="#home"
+          onClick={() => lockSection("home")}
           className="group inline-flex items-center gap-gutter-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
         >
           <span
@@ -195,6 +390,7 @@ export function SiteHeader() {
                 key={item.id}
                 href={`#${item.id}`}
                 aria-current={isActive ? "location" : undefined}
+                onClick={() => lockSection(item.id)}
                 className={`rounded-sm px-3 py-1.5 font-label text-label-md font-medium transition-colors duration-120 ${stateClass}`}
               >
                 {item.label}
@@ -292,7 +488,10 @@ export function SiteHeader() {
                 <a
                   href={`#${item.id}`}
                   aria-current={isActive ? "location" : undefined}
-                  onClick={() => setOpen(false)}
+                  onClick={() => {
+                    lockSection(item.id);
+                    setOpen(false);
+                  }}
                   className={`flex min-h-12 items-center justify-between rounded-sm px-4 font-label text-label-md font-medium transition-colors duration-120 ${
                     isActive
                       ? "border border-turquoise bg-dark-teal text-pixel-yellow"
