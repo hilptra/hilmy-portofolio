@@ -174,7 +174,7 @@ export function TechExplorer({
       {/* Header + Category Filter Tabs */}
       <div
         data-reveal
-        className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-xl"
+        className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-lg md:mb-gutter-xl"
       >
         <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-midnight-navy/85 border border-sky-blue/40 rpg-shadow">
           <h2
@@ -188,17 +188,17 @@ export function TechExplorer({
         <div
           role="tablist"
           aria-label="Skill categories"
-          className="inline-flex flex-wrap gap-gutter-xs p-1 rounded bg-dark-teal border-2 border-turquoise/50"
+          className="flex md:inline-flex w-full md:w-auto max-w-full items-center md:flex-wrap gap-1.5 md:gap-gutter-xs overflow-x-auto md:overflow-visible px-1.5 py-1 md:p-1 rounded bg-dark-teal border-2 border-turquoise/50 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeFilter === "all"}
             onClick={() => handleFilterSelect("all")}
-            className={`min-h-11 px-3 py-1.5 rounded-sm font-label text-label-md transition-colors duration-120 cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap min-h-11 px-3 py-1.5 rounded-sm border font-label text-label-md transition-colors duration-120 cursor-pointer ${
               activeFilter === "all"
-                ? "bg-pixel-yellow text-midnight-navy font-semibold"
-                : "bg-transparent text-on-surface-variant hover:text-warm-cream"
+                ? "border-pixel-yellow bg-pixel-yellow text-midnight-navy font-semibold"
+                : "border-outline-variant/40 md:border-transparent bg-midnight-navy/35 md:bg-transparent text-on-surface-variant hover:text-warm-cream"
             }`}
           >
             All Gear ({indexedTechnologies.length})
@@ -214,10 +214,10 @@ export function TechExplorer({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => handleFilterSelect(category.id)}
-                className={`min-h-11 px-3 py-1.5 rounded-sm font-label text-label-md transition-colors duration-120 cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap min-h-11 px-3 py-1.5 rounded-sm border font-label text-label-md transition-colors duration-120 cursor-pointer ${
                   isActive
-                    ? "bg-pixel-yellow text-midnight-navy font-semibold"
-                    : `bg-transparent ${style.tabText} hover:text-warm-cream`
+                    ? "border-pixel-yellow bg-pixel-yellow text-midnight-navy font-semibold"
+                    : `border-outline-variant/40 md:border-transparent bg-midnight-navy/35 md:bg-transparent ${style.tabText} hover:text-warm-cream`
                 }`}
               >
                 {category.label}
