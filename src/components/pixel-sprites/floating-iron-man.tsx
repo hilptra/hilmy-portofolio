@@ -7,7 +7,7 @@ import { gsap } from "@/lib/motion/gsap";
 
 type FlightPhase = "idle" | "launching" | "landing";
 
-const JET_PARTICLE_COLORS = ["#FFF4DC", "#38D9C5", "#74C0FC"] as const;
+const JET_PARTICLE_COLORS = ["#FFF4DC", "#38D9C5", "#74C0FC", "#FFE66D"] as const;
 
 /**
  * Floating Iron Man viewport companion anchored to the right side of the
@@ -24,7 +24,7 @@ export function FloatingIronMan() {
   const tweenRef = useRef<gsap.core.Timeline | null>(null);
   const pollRafRef = useRef<number | null>(null);
   const safetyTimerRef = useRef<number | null>(null);
-  const particleTimersRef = useRef<number[]>([]);
+  const particleTimersRef = useRef<Set<number>>(new Set());
 
   const [phase, setPhase] = useState<FlightPhase>("idle");
   const [hovered, setHovered] = useState(false);
@@ -53,6 +53,7 @@ export function FloatingIronMan() {
     mq.addEventListener("change", onMqChange);
 
     let rafId = 0;
+    let lastSparkTime = 0;
     const tick = (now: number) => {
       if (
         !motionPausedRef.current &&
@@ -65,6 +66,36 @@ export function FloatingIronMan() {
         const tilt = Math.cos(t * 0.95) * 3.5;
 
         flyEl.style.transform = `translate3d(${swayX.toFixed(1)}px, ${hoverY.toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg)`;
+
+        if (!document.hidden && now - lastSparkTime >= 180) {
+          lastSparkTime = now;
+          const legOffsets = [18, 36];
+          for (let i = 0; i < legOffsets.length; i += 1) {
+            const dot = document.createElement("span");
+            dot.className = "npc-particle w-1.5 h-1.5 rounded-xs";
+            dot.style.backgroundColor =
+              JET_PARTICLE_COLORS[
+                Math.floor(Math.random() * JET_PARTICLE_COLORS.length)
+              ];
+            dot.style.left = `${(legOffsets[i] ?? 26) + (Math.random() - 0.5) * 6}px`;
+            dot.style.bottom = "0px";
+            dot.style.setProperty(
+              "--px-dx",
+              `${((Math.random() - 0.5) * 14).toFixed(0)}px`,
+            );
+            dot.style.setProperty(
+              "--px-dy",
+              `${(16 + Math.random() * 14).toFixed(0)}px`,
+            );
+            flyEl.appendChild(dot);
+
+            const tid = window.setTimeout(() => {
+              particleTimersRef.current.delete(tid);
+              dot.remove();
+            }, 520);
+            particleTimersRef.current.add(tid);
+          }
+        }
       }
 
       rafId = window.requestAnimationFrame(tick);
@@ -82,6 +113,7 @@ export function FloatingIronMan() {
         window.clearTimeout(safetyTimerRef.current);
       }
       particleTimers.forEach((tid) => window.clearTimeout(tid));
+      particleTimers.clear();
       mq.removeEventListener("change", onMqChange);
       tweenRef.current?.kill();
     };
@@ -119,9 +151,10 @@ export function FloatingIronMan() {
       btn.appendChild(dot);
 
       const tid = window.setTimeout(() => {
+        particleTimersRef.current.delete(tid);
         dot.remove();
       }, 540);
-      particleTimersRef.current.push(tid);
+      particleTimersRef.current.add(tid);
     }
   }
 
@@ -314,9 +347,7 @@ export function FloatingIronMan() {
         {!motionPaused && (
           <span
             aria-hidden="true"
-            className={`pointer-events-none flex items-start gap-2.5 -mt-0.5 ${
-              isLaunching ? "animate-thruster-flicker" : ""
-            }`}
+            className="pointer-events-none flex items-start gap-2.5 -mt-0.5 animate-thruster-flicker"
           >
             <span className="flex flex-col items-center">
               <span
