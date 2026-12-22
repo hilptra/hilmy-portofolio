@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRpgExploration } from "@/components/rpg/rpg-exploration-provider";
 import { headerNavItems, type PageSectionId } from "@/data/navigation";
 import { WORLD_LOCATIONS } from "@/data/rpg-exploration";
+import { setLocale } from "@/lib/i18n/locale-store";
+import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 
 const SCROLL_IDLE_RELEASE_MS = 140;
@@ -318,6 +320,7 @@ export function SiteHeader() {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const { active, scrolled, lockSection } = useWorldHud(progressRef);
   const motionPaused = useGlobalMotionPaused();
+  const { locale, t } = useTranslations();
   const { snapshot, openWorldMap } = useRpgExploration();
   const discoveredCount = snapshot.visitedSections.length;
   const totalLocations = WORLD_LOCATIONS.length;
@@ -369,7 +372,7 @@ export function SiteHeader() {
         <a
           href="#home"
           onClick={() => lockSection("home")}
-          className="group inline-flex items-center gap-gutter-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
+          className="group inline-flex shrink-0 items-center gap-gutter-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
         >
           <span
             aria-hidden="true"
@@ -387,7 +390,7 @@ export function SiteHeader() {
         </a>
 
         <nav
-          aria-label="Primary world navigation"
+          aria-label={t.header.primaryNavAria}
           className="hidden items-center gap-gutter-xs lg:flex"
         >
           {headerNavItems.map((item) => {
@@ -417,21 +420,62 @@ export function SiteHeader() {
                 onClick={() => lockSection(item.id)}
                 className={`relative rounded-sm px-2.5 xl:px-3 py-1.5 font-label text-label-md font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise after:pointer-events-none after:absolute after:inset-x-2 after:-bottom-px after:h-[2px] after:origin-center ${motionClass} ${stateClass}`}
               >
-                {item.label}
+                {t.header.navLabels[item.id]}
               </a>
             );
           })}
         </nav>
 
         <div className="flex items-center gap-gutter-sm">
+          {/* Desktop Language Switcher: EN | ID */}
+          <div
+            role="group"
+            aria-label={t.header.languageGroupAria}
+            className="hidden lg:inline-flex min-h-11 items-center rounded-sm border border-turquoise/60 bg-midnight-navy p-0.5"
+          >
+            <button
+              type="button"
+              onClick={() => setLocale("en")}
+              aria-pressed={locale === "en"}
+              aria-label={t.header.switchToEnAria}
+              className={`inline-flex min-h-9 items-center justify-center rounded-xs px-2 font-label text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+                motionPaused ? "transition-none" : "transition-colors duration-120"
+              } ${
+                locale === "en"
+                  ? "bg-pixel-yellow text-midnight-navy"
+                  : "text-on-surface-variant hover:text-warm-cream"
+              }`}
+            >
+              EN
+            </button>
+            <span aria-hidden="true" className="text-outline-variant text-[10px] select-none px-0.5">
+              |
+            </span>
+            <button
+              type="button"
+              onClick={() => setLocale("id")}
+              aria-pressed={locale === "id"}
+              aria-label={t.header.switchToIdAria}
+              className={`inline-flex min-h-9 items-center justify-center rounded-xs px-2 font-label text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+                motionPaused ? "transition-none" : "transition-colors duration-120"
+              } ${
+                locale === "id"
+                  ? "bg-pixel-yellow text-midnight-navy"
+                  : "text-on-surface-variant hover:text-warm-cream"
+              }`}
+            >
+              ID
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={() => {
               setOpen(false);
               openWorldMap();
             }}
-            aria-label={`Open World Map (${discoveredCount} of ${totalLocations} realms discovered)`}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-pixel-yellow/75 bg-midnight-navy px-2.5 sm:px-3 font-label text-label-sm font-semibold text-pixel-yellow hover:bg-pixel-yellow hover:text-midnight-navy cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
+            aria-label={t.header.worldMapButtonAria(discoveredCount, totalLocations)}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-pixel-yellow/75 bg-midnight-navy px-2 sm:px-3 font-label text-label-sm font-semibold text-pixel-yellow hover:bg-pixel-yellow hover:text-midnight-navy cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
               motionPaused ? "transition-none" : "transition-colors duration-120"
             }`}
           >
@@ -453,8 +497,8 @@ export function SiteHeader() {
                 strokeWidth="1.5"
               />
             </svg>
-            <span className="hidden sm:inline">WORLD MAP</span>
-            <span className="sm:hidden">MAP</span>
+            <span className="hidden sm:inline">{t.header.worldMapDesktop}</span>
+            <span className="sm:hidden">{t.header.worldMapMobile}</span>
             <span className="rounded-xs bg-dark-teal px-1.5 py-0.5 text-[11px] font-semibold text-turquoise">
               {discoveredCount}/{totalLocations}
             </span>
@@ -463,7 +507,7 @@ export function SiteHeader() {
           <button
             ref={buttonRef}
             type="button"
-            aria-label={open ? "Close navigation menu" : "Open navigation menu"}
+            aria-label={open ? t.header.closeMenuAria : t.header.openMenuAria}
             aria-expanded={open}
             aria-controls="mobile-menu"
             onClick={() => setOpen((value) => !value)}
@@ -516,9 +560,63 @@ export function SiteHeader() {
       >
         <div className="overflow-hidden">
           <nav
-            aria-label="Mobile world navigation"
-            className="border-t-2 border-outline-variant px-page-margin py-gutter-md"
+            aria-label={t.header.mobileNavAria}
+            className="border-t-2 border-outline-variant px-page-margin py-gutter-md flex flex-col gap-gutter-sm"
           >
+            <div className="flex items-center justify-between gap-3 pb-gutter-sm border-b border-outline-variant/60">
+              <span className="font-label text-label-sm text-turquoise uppercase">
+                {t.header.languageGroupAria}
+              </span>
+              <div
+                role="group"
+                aria-label={t.header.languageGroupAria}
+                className="inline-flex min-h-11 items-center rounded-sm border border-turquoise/60 bg-deep-blue p-0.5"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLocale("en");
+                    setOpen(false);
+                  }}
+                  aria-pressed={locale === "en"}
+                  aria-label={t.header.switchToEnAria}
+                  className={`inline-flex min-h-10 min-w-11 items-center justify-center rounded-xs px-2.5 font-label text-label-sm font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+                    motionPaused ? "transition-none" : "transition-colors duration-120"
+                  } ${
+                    locale === "en"
+                      ? "bg-pixel-yellow text-midnight-navy"
+                      : "text-on-surface-variant hover:text-warm-cream"
+                  }`}
+                >
+                  EN
+                </button>
+                <span
+                  aria-hidden="true"
+                  className="text-outline-variant text-[10px] select-none px-0.5"
+                >
+                  |
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLocale("id");
+                    setOpen(false);
+                  }}
+                  aria-pressed={locale === "id"}
+                  aria-label={t.header.switchToIdAria}
+                  className={`inline-flex min-h-10 min-w-11 items-center justify-center rounded-xs px-2.5 font-label text-label-sm font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+                    motionPaused ? "transition-none" : "transition-colors duration-120"
+                  } ${
+                    locale === "id"
+                      ? "bg-pixel-yellow text-midnight-navy"
+                      : "text-on-surface-variant hover:text-warm-cream"
+                  }`}
+                >
+                  ID
+                </button>
+              </div>
+            </div>
+
             <ul className="flex flex-col gap-gutter-xs">
               {headerNavItems.map((item) => {
                 const isActive = active === item.id;
@@ -539,7 +637,7 @@ export function SiteHeader() {
                           : "border-transparent text-on-surface-variant hover:border-outline-variant/80 hover:bg-dark-teal hover:text-warm-cream"
                       }`}
                     >
-                      <span>{item.label}</span>
+                      <span>{t.header.navLabels[item.id]}</span>
                       {isActive && (
                         <span
                           aria-hidden="true"

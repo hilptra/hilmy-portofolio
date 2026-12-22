@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { PixelHeroGuardian } from "@/components/pixel-sprites/pixel-hero-guardian";
 import { CollectiblePickup } from "@/components/rpg/collectible-pickup";
+import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 
@@ -19,10 +20,17 @@ export function AboutCharacterCard({
   roleValue,
   explorationValue,
 }: AboutCharacterCardProps) {
-  const dialogueLines = [
-    `"${roleValue} — interfaces, APIs, and databases."`,
-    `"Exploring ${explorationValue}."`,
-  ];
+  const { locale, t } = useTranslations();
+  const dialogueLines =
+    locale === "id"
+      ? [
+          `"${roleValue} — antarmuka, API, dan basis data."`,
+          `"Mendalami ${explorationValue}."`,
+        ]
+      : [
+          `"${roleValue} — interfaces, APIs, and databases."`,
+          `"Exploring ${explorationValue}."`,
+        ];
 
   const globalPaused = useGlobalMotionPaused();
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -107,12 +115,12 @@ export function AboutCharacterCard({
       <div className="flex flex-col gap-2.5">
         <header className="flex items-center justify-between gap-gutter-sm pb-2 border-b border-outline-variant">
           <span className="font-label text-label-md text-pixel-yellow">
-            PLAYER_01
+            {t.about.playerTag}
           </span>
           <div className="flex items-center gap-gutter-sm">
             <PixelHeroGuardian
               hero="ironman"
-              ariaLabel="Iron Man hovering companion — click to interact"
+              ariaLabel={t.about.ironManAria}
               className="animate-float-slow min-w-10 min-h-10 p-1.5 -m-1.5"
               spriteClassName="w-6 h-6"
             />
@@ -166,7 +174,7 @@ export function AboutCharacterCard({
             />
           </div>
           <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-xs bg-midnight-navy/90 border border-pixel-yellow font-label text-label-sm text-pixel-yellow">
-            Tap to Talk
+            {t.about.tapToTalk}
           </span>
         </button>
 
@@ -198,7 +206,7 @@ export function AboutCharacterCard({
             Hilmy Putra
           </h3>
           <p className="font-label text-label-md text-sky-blue">
-            Role: {roleValue}
+            {t.about.rolePrefix} {roleValue}
           </p>
         </div>
       </div>
@@ -206,7 +214,7 @@ export function AboutCharacterCard({
       <div className="pt-2 border-t border-outline-variant flex items-end justify-between gap-2">
         <div className="flex flex-col gap-0.5">
           <span className="font-label text-label-sm text-sunset-orange">
-            EDUCATION
+            {t.about.educationHeading}
           </span>
           <p className="font-body text-body-sm text-warm-cream">
             Bachelor of Information Systems · Universitas Bina Sarana Informatika (September 2023–Present · GPA 3.68/4.00)

@@ -13,6 +13,7 @@ import {
   HERO_SPRITE_STATES,
   type HeroSpriteState,
 } from "./hero-sprites";
+import { useTranslations } from "@/lib/i18n/use-translations";
 import { PixelSprite } from "./pixel-sprite";
 
 interface SpriteSheetModalProps {
@@ -26,6 +27,7 @@ interface SpriteSheetModalProps {
  * SPECIAL, and REACT states using the shared PixelSprite renderer.
  */
 export function SpriteSheetModal({ open, onClose }: SpriteSheetModalProps) {
+  const { t } = useTranslations();
   const [activeState, setActiveState] = useState<HeroSpriteState>("idle");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -82,20 +84,20 @@ export function SpriteSheetModal({ open, onClose }: SpriteSheetModalProps) {
         <header className="flex items-start justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
           <div>
             <span className="font-label text-label-sm text-pixel-yellow">
-              16-BIT FAN-ART SPRITE SYSTEM
+              {t.hero.spriteModalSubtitle}
             </span>
             <h2
               id="sprite-modal-title"
               className="font-display text-display-md text-warm-cream"
             >
-              Superhero Sprites &amp; Animation States
+              {t.hero.spriteModalTitle}
             </h2>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close sprite sheet"
+            aria-label={t.hero.closeSpriteModalAria}
             className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-sm bg-deep-blue text-warm-cream border-2 border-outline-variant hover:border-pixel-yellow transition-colors duration-120 cursor-pointer"
           >
             ✕
@@ -107,7 +109,7 @@ export function SpriteSheetModal({ open, onClose }: SpriteSheetModalProps) {
             <div
               className="inline-flex flex-wrap gap-gutter-xs"
               role="tablist"
-              aria-label="Sprite animation state"
+              aria-label={t.hero.spriteStateTablistAria}
             >
               {HERO_SPRITE_STATES.map((state, idx) => {
                 const isSelected = activeState === state;

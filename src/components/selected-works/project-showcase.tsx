@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import type { ProjectEntry } from "@/data/projects";
+import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 
 interface ProjectShowcaseProps {
@@ -42,6 +43,8 @@ interface ProjectPreviewPlateProps {
   project: ProjectEntry;
   theme: (typeof cardThemes)[number];
   variant: "card" | "modal";
+  featuredLabel: string;
+  previewAlt: string;
 }
 
 /**
@@ -52,6 +55,8 @@ function ProjectPreviewPlate({
   project,
   theme,
   variant,
+  featuredLabel,
+  previewAlt,
 }: ProjectPreviewPlateProps) {
   const isModal = variant === "modal";
 
@@ -64,7 +69,7 @@ function ProjectPreviewPlate({
       >
         <Image
           src={project.previewImage}
-          alt={`${project.title} web preview`}
+          alt={previewAlt}
           fill
           sizes={
             isModal
@@ -87,7 +92,7 @@ function ProjectPreviewPlate({
           </span>
           {project.featured && (
             <span className="rounded-xs bg-pixel-yellow px-1.5 py-0.5 font-label text-[11px] font-semibold leading-none text-midnight-navy">
-              FEATURED
+              {featuredLabel}
             </span>
           )}
         </div>
@@ -117,7 +122,7 @@ function ProjectPreviewPlate({
 
         {project.featured ? (
           <span className="px-1.5 py-0.5 rounded-xs bg-pixel-yellow text-midnight-navy font-label text-[11px] font-semibold leading-none">
-            FEATURED
+            {featuredLabel}
           </span>
         ) : (
           <span className="font-label text-[11px] text-turquoise truncate max-w-[55%] text-right">
@@ -164,6 +169,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const motionPaused = useGlobalMotionPaused();
+  const { t } = useTranslations();
 
   const totalPages = Math.max(1, Math.ceil(projects.length / PROJECTS_PER_PAGE));
   const currentPage = Math.min(page, totalPages);
@@ -254,13 +260,18 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                 <button
                   type="button"
                   onClick={(event) => openProject(project.slug, event)}
-                  aria-label={`Inspect ${project.title} (${project.category})`}
+                  aria-label={t.projects.inspectCardAria(
+                    project.title,
+                    project.category,
+                  )}
                   className="w-full flex-1 flex flex-col justify-start text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pixel-yellow"
                 >
                   <ProjectPreviewPlate
                     project={project}
                     theme={theme}
                     variant="card"
+                    featuredLabel={t.projects.featuredBadge}
+                    previewAlt={t.projects.previewAlt(project.title)}
                   />
 
                   <div className="p-4 flex flex-col gap-2">
@@ -301,7 +312,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                       project.liveUrl ? "" : "w-full justify-between"
                     } ${transitionClass}`}
                   >
-                    <span>Inspect Details</span>
+                    <span>{t.common.inspectDetails}</span>
                     <span
                       aria-hidden="true"
                       className={`font-label text-label-md ${theme.accentText}`}
@@ -315,10 +326,10 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                       href={project.liveUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={`Visit ${project.title} website (opens in a new tab)`}
+                      aria-label={t.projects.visitWebsiteAria(project.title)}
                       className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xs border border-turquoise/75 bg-deep-blue px-2.5 py-1 font-label text-[11px] font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
                     >
-                      <span>Visit Website</span>
+                      <span>{t.common.visitWebsite}</span>
                       <span aria-hidden="true">↗</span>
                     </a>
                   )}
@@ -332,7 +343,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
       {/* Catalog Pagination */}
       {totalPages > 1 && (
         <nav
-          aria-label="Project catalog pagination"
+          aria-label={t.projects.paginationAria}
           className="mt-gutter-lg flex items-center justify-between gap-3 rounded bg-midnight-navy/85 border-2 border-outline-variant px-3 py-2 rpg-shadow"
         >
           <button
@@ -342,14 +353,14 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-turquoise/70 bg-dark-teal px-3.5 py-1.5 font-label text-label-md text-warm-cream hover:bg-turquoise hover:text-midnight-navy disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-dark-teal disabled:hover:text-warm-cream cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
           >
             <span aria-hidden="true">←</span>
-            <span>Previous</span>
+            <span>{t.common.previous}</span>
           </button>
 
           <p
             aria-live="polite"
             className="font-label text-label-md text-pixel-yellow"
           >
-            Page {currentPage} / {totalPages}
+            {t.projects.pageStatus(currentPage, totalPages)}
           </p>
 
           <button
@@ -358,7 +369,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-turquoise/70 bg-dark-teal px-3.5 py-1.5 font-label text-label-md text-warm-cream hover:bg-turquoise hover:text-midnight-navy disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-dark-teal disabled:hover:text-warm-cream cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
           >
-            <span>Next</span>
+            <span>{t.common.next}</span>
             <span aria-hidden="true">→</span>
           </button>
         </nav>
@@ -393,7 +404,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
               <button
                 type="button"
                 onClick={closeProject}
-                aria-label="Close project details"
+                aria-label={t.projects.closeModalAria}
                 className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-sm border-2 border-outline-variant bg-midnight-navy font-label text-label-md text-warm-cream hover:border-coral-red hover:text-coral-red cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
               >
                 ✕
@@ -404,12 +415,14 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
               project={activeProject}
               theme={activeTheme}
               variant="modal"
+              featuredLabel={t.projects.featuredBadge}
+              previewAlt={t.projects.previewAlt(activeProject.title)}
             />
 
             <dl className="grid grid-cols-1 gap-4 border-b border-outline-variant pb-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1">
                 <dt className="font-label text-label-sm uppercase text-turquoise">
-                  Role
+                  {t.projects.roleLabel}
                 </dt>
                 <dd className="font-body text-body-sm text-warm-cream">
                   {activeProject.role}
@@ -417,7 +430,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
               </div>
               <div className="flex flex-col gap-1">
                 <dt className="font-label text-label-sm uppercase text-turquoise">
-                  Status
+                  {t.projects.statusLabel}
                 </dt>
                 <dd className="font-body text-body-sm text-warm-cream">
                   {activeProject.status}
@@ -427,7 +440,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
 
             <div className="flex flex-col gap-2">
               <h4 className="font-label text-label-sm uppercase text-sunset-orange">
-                Objective
+                {t.projects.objectiveLabel}
               </h4>
               <p className="font-body text-body-md text-on-surface-variant">
                 {activeProject.objective}
@@ -436,7 +449,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
 
             <div className="flex flex-col gap-3">
               <h4 className="font-label text-label-sm uppercase text-sunset-orange">
-                Verified Scope &amp; Features
+                {t.projects.featuresLabel}
               </h4>
               <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {activeProject.features.map((item, idx) => (
@@ -455,7 +468,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
 
             <div className="flex flex-col gap-2">
               <h4 className="font-label text-label-sm uppercase text-sunset-orange">
-                Contribution
+                {t.projects.contributionLabel}
               </h4>
               <p className="font-body text-body-md text-on-surface-variant">
                 {activeProject.contribution}
@@ -464,7 +477,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
 
             <div className="flex flex-col gap-3">
               <h4 className="font-label text-label-sm uppercase text-sunset-orange">
-                Technologies
+                {t.projects.technologiesLabel}
               </h4>
               <ul className="flex flex-wrap gap-2">
                 {activeProject.technologies.map((tech) => (
@@ -488,7 +501,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                       rel="noopener noreferrer"
                       className={`inline-flex min-h-11 items-center gap-2 rounded-sm bg-pixel-yellow px-4 py-2 font-label text-label-md font-semibold text-midnight-navy border-2 border-warm-cream rpg-shadow rpg-btn-press hover:bg-sunset-orange ${transitionClass}`}
                     >
-                      Visit Live Site
+                      {t.projects.visitLiveSite}
                       <span aria-hidden="true">↗</span>
                     </a>
                   )}
@@ -499,7 +512,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                       rel="noopener noreferrer"
                       className={`inline-flex min-h-11 items-center gap-2 rounded-sm border-2 border-turquoise bg-dark-teal px-4 py-2 font-label text-label-md text-warm-cream hover:bg-turquoise hover:text-midnight-navy ${transitionClass}`}
                     >
-                      View Repository
+                      {t.projects.viewRepository}
                       <span aria-hidden="true">↗</span>
                     </a>
                   )}
@@ -510,7 +523,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                   onClick={closeProject}
                   className={`inline-flex min-h-11 items-center rounded-sm border-2 border-outline-variant bg-midnight-navy px-4 py-2 font-label text-label-md text-warm-cream hover:border-pixel-yellow cursor-pointer ${transitionClass}`}
                 >
-                  Close
+                  {t.common.close}
                 </button>
               </div>
             </div>

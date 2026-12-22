@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "@/lib/i18n/use-translations";
 
 type CopyState = "idle" | "copied" | "error";
 
@@ -9,6 +10,7 @@ interface CopyEmailButtonProps {
 }
 
 export function CopyEmailButton({ email }: CopyEmailButtonProps) {
+  const { t } = useTranslations();
   const [status, setStatus] = useState<CopyState>("idle");
   const timerRef = useRef<number | null>(null);
 
@@ -52,21 +54,17 @@ export function CopyEmailButton({ email }: CopyEmailButtonProps) {
 
   const label =
     status === "copied"
-      ? "Copied"
+      ? t.contact.copied
       : status === "error"
-        ? "Copy Failed"
-        : "Copy Email";
+        ? t.contact.copyFailed
+        : t.contact.copyEmail;
 
   return (
     <div className="flex flex-wrap items-center gap-3">
       <button
         type="button"
         onClick={handleCopy}
-        aria-label={
-          status === "copied"
-            ? `${email} copied to clipboard`
-            : `Copy email address ${email}`
-        }
+        aria-label={t.contact.copyEmailAria(email, status === "copied")}
         className="inline-flex min-h-12 items-center justify-center gap-2 rounded-sm bg-deep-blue border-2 border-pixel-yellow px-5 font-label text-label-md text-warm-cream rpg-shadow rpg-btn-press transition-colors duration-120 hover:bg-pixel-yellow hover:text-midnight-navy cursor-pointer"
       >
         <span>{label}</span>
@@ -78,9 +76,9 @@ export function CopyEmailButton({ email }: CopyEmailButtonProps) {
         className="font-label text-label-sm text-on-surface-variant"
       >
         {status === "copied"
-          ? "Email copied to clipboard."
+          ? t.contact.copiedStatus
           : status === "error"
-            ? "Clipboard unavailable — use the email link."
+            ? t.contact.copyFailedStatus
             : ""}
       </span>
     </div>

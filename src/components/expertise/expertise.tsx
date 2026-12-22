@@ -1,9 +1,15 @@
+"use client";
+
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
-import { expertiseContent } from "@/data/expertise";
+import { getExpertiseContent } from "@/data/i18n/content";
+import { useTranslations } from "@/lib/i18n/use-translations";
 import { TechExplorer } from "./tech-explorer";
 
 export function Expertise() {
+  const { locale } = useTranslations();
+  const expertise = getExpertiseContent(locale);
+
   return (
     <section
       id="expertise"
@@ -43,8 +49,8 @@ export function Expertise() {
 
       <ScrollReveal className="relative z-10 container-page section-space">
         <TechExplorer
-          categories={expertiseContent.categories}
-          allDescription={expertiseContent.allCategoryDescription}
+          categories={expertise.categories}
+          allDescription={expertise.allCategoryDescription}
         />
       </ScrollReveal>
 

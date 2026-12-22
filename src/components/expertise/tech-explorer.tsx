@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { LivingNpc } from "@/components/pixel-sprites/living-npc";
+import { useTranslations } from "@/lib/i18n/use-translations";
 import { isGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/motion/gsap";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
@@ -10,13 +11,6 @@ import type {
   TechCategoryId,
   TechnologyEntry,
 } from "@/data/expertise";
-
-const DEADPOOL_QUIPS = [
-  '"Nice stack! Needs more tacos though."',
-  '"Zero runtime surprises? I respect that."',
-  '"4th wall check: you\'re doing great!"',
-  '"Ooh, shiny developer inventory!"',
-] as const;
 
 type FilterId = "all" | TechCategoryId;
 
@@ -76,6 +70,7 @@ export function TechExplorer({
   categories,
   allDescription,
 }: TechExplorerProps) {
+  const { t } = useTranslations();
   const indexedTechnologies: readonly (TechnologyEntry & {
     categoryId: TechCategoryId;
     categoryLabel: string;
@@ -91,10 +86,8 @@ export function TechExplorer({
   const [selectedTechId, setSelectedTechId] = useState<string>(
     indexedTechnologies[0]?.id ?? "",
   );
-  const [deadpoolQuip, setDeadpoolQuip] = useState<string>(
-    '"Oh, TypeScript? Love the strict types!"',
-  );
-  const [quipIndex, setQuipIndex] = useState(0);
+  const [deadpoolQuip, setDeadpoolQuip] = useState<string | null>(null);
+  const [quipIndex, setQuipIndex] = useState<number | null>(null);
   const [deadpoolBubble, setDeadpoolBubble] = useState<{
     text: string;
     key: number;
@@ -112,7 +105,7 @@ export function TechExplorer({
           onEnter: () => {
             if (isGlobalMotionPaused()) return;
             setDeadpoolBubble((prev) => ({
-              text: "CHECK THIS STACK!",
+              text: t.expertise.deadpoolScrollBubble,
               key: (prev?.key ?? 0) + 1,
             }));
           },
@@ -156,7 +149,8 @@ export function TechExplorer({
 
   function handleSkillSelect(tech: TechnologyEntry) {
     setSelectedTechId(tech.id);
-    setDeadpoolQuip(`"Inspecting ${tech.name}? Solid choice!"`);
+    setQuipIndex(null);
+    setDeadpoolQuip(t.expertise.deadpoolInspectQuip(tech.name));
     setDeadpoolBubble((prev) => ({
       text: `${tech.name.toUpperCase()}!`,
       key: (prev?.key ?? 0) + 1,
@@ -164,10 +158,16 @@ export function TechExplorer({
   }
 
   function handleDeadpoolClick() {
-    const nextIdx = (quipIndex + 1) % DEADPOOL_QUIPS.length;
+    const nextIdx =
+      quipIndex === null ? 0 : (quipIndex + 1) % t.expertise.deadpoolQuips.length;
     setQuipIndex(nextIdx);
-    setDeadpoolQuip(DEADPOOL_QUIPS[nextIdx]);
+    setDeadpoolQuip(t.expertise.deadpoolQuips[nextIdx]);
   }
+
+  const displayedQuip =
+    quipIndex !== null
+      ? (t.expertise.deadpoolQuips[quipIndex] ?? t.expertise.deadpoolDefaultQuip)
+      : (deadpoolQuip ?? t.expertise.deadpoolDefaultQuip);
 
   return (
     <div ref={containerRef} className="flex flex-col">
@@ -177,32 +177,32 @@ export function TechExplorer({
         className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-lg md:mb-gutter-xl"
       >
         <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-midnight-navy/85 border border-sky-blue/40 rpg-shadow">
-          <h2
-            id="expertise-title"
-            className="font-display text-display-lg text-warm-cream"
-          >
-            Developer Inventory
-          </h2>
-        </div>
+            <h2
+              id="expertise-title"
+              className="font-display text-display-lg text-warm-cream"
+            >
+              {t.expertise.sectionTitle}
+            </h2>
+          </div>
 
-        <div
-          role="tablist"
-          aria-label="Skill categories"
-          className="flex md:inline-flex w-full md:w-auto max-w-full items-center md:flex-wrap gap-1.5 md:gap-gutter-xs overflow-x-auto md:overflow-visible px-1.5 py-1 md:p-1 rounded bg-dark-teal border-2 border-turquoise/50 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeFilter === "all"}
-            onClick={() => handleFilterSelect("all")}
-            className={`shrink-0 whitespace-nowrap min-h-11 px-3 py-1.5 rounded-sm border font-label text-label-md transition-colors duration-120 cursor-pointer ${
-              activeFilter === "all"
-                ? "border-pixel-yellow bg-pixel-yellow text-midnight-navy font-semibold"
-                : "border-outline-variant/40 md:border-transparent bg-midnight-navy/35 md:bg-transparent text-on-surface-variant hover:text-warm-cream"
-            }`}
+          <div
+            role="tablist"
+            aria-label={t.expertise.categoryTablistAria}
+            className="flex md:inline-flex w-full md:w-auto max-w-full items-center md:flex-wrap gap-1.5 md:gap-gutter-xs overflow-x-auto md:overflow-visible px-1.5 py-1 md:p-1 rounded bg-dark-teal border-2 border-turquoise/50 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            All Gear ({indexedTechnologies.length})
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeFilter === "all"}
+              onClick={() => handleFilterSelect("all")}
+              className={`shrink-0 whitespace-nowrap min-h-11 px-3 py-1.5 rounded-sm border font-label text-label-md transition-colors duration-120 cursor-pointer ${
+                activeFilter === "all"
+                  ? "border-pixel-yellow bg-pixel-yellow text-midnight-navy font-semibold"
+                  : "border-outline-variant/40 md:border-transparent bg-midnight-navy/35 md:bg-transparent text-on-surface-variant hover:text-warm-cream"
+              }`}
+            >
+              {t.expertise.allGear(indexedTechnologies.length)}
+            </button>
 
           {categories.map((category) => {
             const isActive = activeFilter === category.id;
@@ -275,7 +275,7 @@ export function TechExplorer({
         {selectedTech && (
           <aside
             aria-live="polite"
-            aria-label="Selected technology details"
+            aria-label={t.expertise.selectedDetailsAria}
             className="relative col-span-12 lg:col-span-4 lg:sticky lg:top-[max(9.5rem,calc(50vh-10.5rem))] mt-16 sm:mt-20 lg:mt-0 rounded bg-warm-cream text-midnight-navy border-2 border-sunset-orange rpg-shadow-lg p-gutter-lg flex flex-col gap-gutter-md"
           >
             {/* Living NPC Ledge: Deadpool roaming along the top of the inspector */}
@@ -293,15 +293,15 @@ export function TechExplorer({
                 frameMs={260}
                 actionDelay={3500}
                 specialDuration={1100}
-                hoverText="HEY YOU!"
-                specialText="KATANA TIME!"
+                hoverText={t.expertise.deadpoolHover}
+                specialText={t.expertise.deadpoolSpecial}
                 particleColors={["#E53E3E", "#FFF4DC", "#CBD5E0"]}
                 particleCount={6}
                 particleSpreadY={-20}
                 cursorContainerRef={containerRef}
                 externalBubble={deadpoolBubble}
                 onSpecialClick={handleDeadpoolClick}
-                ariaLabel="Deadpool lounging on the Item Inspector — click for a katana dance and quip"
+                ariaLabel={t.expertise.deadpoolAria}
                 bubbleClassName="border-coral-red text-warm-cream"
                 spriteClassName="w-14 h-14"
                 className="bottom-0 left-4 flex items-end"
@@ -315,7 +315,7 @@ export function TechExplorer({
                   aria-hidden="true"
                 />
                 <span className="font-label text-label-sm text-deep-blue">
-                  ITEM INSPECTOR
+                  {t.expertise.itemInspectorLabel}
                 </span>
               </div>
               <span className="px-2 py-0.5 rounded-xs bg-deep-blue font-label text-label-sm text-pixel-yellow">
@@ -328,7 +328,7 @@ export function TechExplorer({
                 {selectedTech.name}
               </h3>
               <span className="font-label text-label-md text-dark-teal">
-                Role: {selectedTech.context}
+                {t.expertise.rolePrefix} {selectedTech.context}
               </span>
             </div>
 
@@ -341,10 +341,10 @@ export function TechExplorer({
                 id="deadpool-quip"
                 className="font-label text-label-sm text-deep-blue"
               >
-                {deadpoolQuip}
+                {displayedQuip}
               </span>
               <span className="font-label text-label-sm text-deep-blue">
-                USED IN VERIFIED PROJECTS
+                {t.expertise.usedInProjects}
               </span>
               <ul className="flex flex-wrap gap-1.5">
                 {selectedTech.relatedProjects.map((projectName) => (

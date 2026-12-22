@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import type { MilestoneEntry } from "@/data/activity";
+import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 
 interface MilestoneCatalogProps {
@@ -42,6 +43,7 @@ export function MilestoneCatalog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const motionPaused = useGlobalMotionPaused();
+  const { t } = useTranslations();
 
   const activeIndex = entries.findIndex((entry) => entry.id === activeId);
   const activeEntry = activeIndex >= 0 ? entries[activeIndex] : null;
@@ -161,7 +163,10 @@ export function MilestoneCatalog({
                   <button
                     type="button"
                     onClick={(event) => openEntry(entry.id, event)}
-                    aria-label={`Inspect ${entry.title} (${entry.organization})`}
+                    aria-label={t.milestones.inspectCardAria(
+                      entry.title,
+                      entry.organization,
+                    )}
                     className="w-full flex-1 flex flex-col justify-start text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pixel-yellow"
                   >
                     {cardContent}
@@ -180,7 +185,7 @@ export function MilestoneCatalog({
                           entry.linkUrl ? "" : "w-full justify-between"
                         } ${transitionClass}`}
                       >
-                        <span>Inspect Details</span>
+                        <span>{t.common.inspectDetails}</span>
                         <span
                           aria-hidden="true"
                           className={`font-label text-label-md ${theme.accentText}`}
@@ -195,7 +200,10 @@ export function MilestoneCatalog({
                         href={entry.linkUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        aria-label={`${entry.linkLabel ?? "Open link"} for ${entry.title} (opens in a new tab)`}
+                        aria-label={t.milestones.openLinkAria(
+                          entry.linkLabel ?? t.common.inspectDetails,
+                          entry.title,
+                        )}
                         className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xs border border-turquoise/75 bg-midnight-navy px-2.5 py-1 font-label text-[11px] font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
                       >
                         <span>{entry.linkLabel ?? "View Link"}</span>
@@ -241,7 +249,7 @@ export function MilestoneCatalog({
               <button
                 type="button"
                 onClick={closeEntry}
-                aria-label="Close details"
+                aria-label={t.milestones.closeModalAria}
                 className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-sm border-2 border-outline-variant bg-midnight-navy font-label text-label-md text-warm-cream hover:border-coral-red hover:text-coral-red cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
               >
                 ✕
@@ -252,7 +260,7 @@ export function MilestoneCatalog({
               <dl className="grid grid-cols-1 gap-3 border-b border-outline-variant pb-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-0.5">
                   <dt className="font-label text-label-sm uppercase text-turquoise">
-                    Issuer
+                    {t.milestones.issuerLabel}
                   </dt>
                   <dd className="font-body text-body-sm text-warm-cream">
                     {activeEntry.organization}
@@ -260,19 +268,19 @@ export function MilestoneCatalog({
                 </div>
                 <div className="flex flex-col gap-0.5">
                   <dt className="font-label text-label-sm uppercase text-turquoise">
-                    Issued
+                    {t.milestones.issuedLabel}
                   </dt>
                   <dd className="font-body text-body-sm text-warm-cream">
                     {activeEntry.period}
                     {activeEntry.expiresAt
-                      ? ` · Expires ${activeEntry.expiresAt}`
+                      ? ` · ${t.milestones.expiresPrefix} ${activeEntry.expiresAt}`
                       : ""}
                   </dd>
                 </div>
                 {activeEntry.credentialId && (
                   <div className="flex flex-col gap-0.5 sm:col-span-2">
                     <dt className="font-label text-label-sm uppercase text-turquoise">
-                      Credential ID
+                      {t.milestones.credentialIdLabel}
                     </dt>
                     <dd className="font-label text-label-sm text-pixel-yellow break-all">
                       {activeEntry.credentialId}
@@ -284,7 +292,7 @@ export function MilestoneCatalog({
 
             <div className="flex flex-col gap-2">
               <h4 className="font-label text-label-sm uppercase text-sunset-orange">
-                Summary
+                {t.milestones.summaryLabel}
               </h4>
               <p className="font-body text-body-md text-on-surface-variant">
                 {activeEntry.summary}
@@ -294,7 +302,7 @@ export function MilestoneCatalog({
             {activeEntry.skills && activeEntry.skills.length > 0 && (
               <div className="flex flex-col gap-2">
                 <h4 className="font-label text-label-sm uppercase text-sunset-orange">
-                  Skills
+                  {t.milestones.skillsLabel}
                 </h4>
                 <ul className="flex flex-wrap gap-2">
                   {activeEntry.skills.map((skill) => (
@@ -312,7 +320,7 @@ export function MilestoneCatalog({
             {activeEntry.details && activeEntry.details.length > 0 && (
               <div className="flex flex-col gap-3">
                 <h4 className="font-label text-label-sm uppercase text-sunset-orange">
-                  Verified Details
+                  {t.milestones.verifiedDetailsLabel}
                 </h4>
                 <ul className="flex flex-col gap-2">
                   {activeEntry.details.map((detail) => (
@@ -356,7 +364,7 @@ export function MilestoneCatalog({
                 onClick={closeEntry}
                 className={`inline-flex min-h-11 items-center rounded-sm border-2 border-outline-variant bg-midnight-navy px-4 py-2 font-label text-label-md text-warm-cream hover:border-pixel-yellow cursor-pointer ${transitionClass}`}
               >
-                Close
+                {t.common.close}
               </button>
             </div>
           </div>

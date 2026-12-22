@@ -1,10 +1,16 @@
+"use client";
+
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
-import { journeyContent } from "@/data/journey";
+import { getJourneyEntries } from "@/data/i18n/content";
+import { useTranslations } from "@/lib/i18n/use-translations";
 import { JourneyGuardiansStage } from "./journey-guardians-stage";
 import { JourneyTimeline } from "./journey-timeline";
 
 export function Journey() {
+  const { locale, t } = useTranslations();
+  const entries = getJourneyEntries(locale);
+
   return (
     <section
       id="journey"
@@ -49,18 +55,18 @@ export function Journey() {
               id="journey-title"
               className="font-display text-display-lg text-warm-cream"
             >
-              Quest History
+              {t.journey.sectionTitle}
             </h2>
           </div>
 
           <span className="px-2.5 py-1 rounded-xs bg-deep-blue border border-meadow-green/60 font-label text-label-sm text-meadow-green">
-            TRAIL MILESTONES
+            {t.journey.trailBadge}
           </span>
         </div>
 
         <JourneyGuardiansStage />
 
-        <JourneyTimeline entries={journeyContent.entries} />
+        <JourneyTimeline entries={entries} />
       </ScrollReveal>
 
       {/* Seamless Terrain Transition: Cliffside Overlook & Sky-Bridge Pier */}

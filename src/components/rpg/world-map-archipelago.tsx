@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { memo, useEffect, useRef, type MouseEvent } from "react";
 import type { SectionId } from "@/data/navigation";
+import { useTranslations } from "@/lib/i18n/use-translations";
 import {
   ARCHIPELAGO_CLOUDS,
   ARCHIPELAGO_PARTICLES,
@@ -156,6 +157,7 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
   variant = "modal",
   onSelect,
 }: WorldMapArchipelagoProps) {
+  const { t } = useTranslations();
   const isHero = variant === "hero";
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -437,9 +439,7 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
               onMouseMove={handleIslandMouseMove}
               onMouseLeave={handleIslandMouseLeave}
               aria-pressed={isSelected}
-              aria-label={`Zone ${node.code}: ${node.title} — ${
-                isDiscovered ? "Discovered" : "Undiscovered"
-              }`}
+              aria-label={t.rpg.zoneAria(node.code, node.title, isDiscovered)}
               style={{ left: `${node.x}%`, top: `${node.y}%` }}
               className={`group pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 flex min-h-11 min-w-11 flex-col items-center justify-center rounded-sm p-1 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
                 isSelected ? "z-30" : "z-20"

@@ -1,9 +1,15 @@
+"use client";
+
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { MilestoneCatalog } from "@/components/milestones/milestone-catalog";
-import { certificationContent } from "@/data/certification";
+import { getCertificationContent } from "@/data/i18n/content";
+import { useTranslations } from "@/lib/i18n/use-translations";
 
 export function Certification() {
+  const { locale, t } = useTranslations();
+  const certification = getCertificationContent(locale);
+
   return (
     <section
       id="certification"
@@ -36,18 +42,18 @@ export function Certification() {
               id="certification-title"
               className="font-display text-display-lg text-warm-cream"
             >
-              {certificationContent.title}
+              {certification.title}
             </h2>
           </div>
 
           <span className="px-2.5 py-1 rounded-xs bg-deep-blue border border-lavender/60 font-label text-label-sm text-lavender">
-            {certificationContent.eyebrow.toUpperCase()}
+            {certification.eyebrow.toUpperCase()}
           </span>
         </div>
 
         <MilestoneCatalog
-          entries={certificationContent.entries}
-          dialogTitlePrefix="RECORD"
+          entries={certification.entries}
+          dialogTitlePrefix={t.milestones.certificationPrefix}
           accentTone="lavender"
         />
       </ScrollReveal>

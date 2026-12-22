@@ -1,9 +1,15 @@
+"use client";
+
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { MilestoneCatalog } from "@/components/milestones/milestone-catalog";
-import { activityContent } from "@/data/activity";
+import { getActivityContent } from "@/data/i18n/content";
+import { useTranslations } from "@/lib/i18n/use-translations";
 
 export function Activity() {
+  const { locale, t } = useTranslations();
+  const activity = getActivityContent(locale);
+
   return (
     <section
       id="activity"
@@ -36,18 +42,18 @@ export function Activity() {
               id="activity-title"
               className="font-display text-display-lg text-warm-cream"
             >
-              {activityContent.title}
+              {activity.title}
             </h2>
           </div>
 
           <span className="px-2.5 py-1 rounded-xs bg-deep-blue border border-turquoise/60 font-label text-label-sm text-turquoise">
-            {activityContent.eyebrow.toUpperCase()}
+            {activity.eyebrow.toUpperCase()}
           </span>
         </div>
 
         <MilestoneCatalog
-          entries={activityContent.entries}
-          dialogTitlePrefix="ACTIVITY"
+          entries={activity.entries}
+          dialogTitlePrefix={t.milestones.activityPrefix}
           accentTone="turquoise"
         />
       </ScrollReveal>

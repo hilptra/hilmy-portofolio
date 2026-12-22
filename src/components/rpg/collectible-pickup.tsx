@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  HIDDEN_COLLECTIBLES,
-  type CollectibleId,
-} from "@/data/rpg-exploration";
+import { getHiddenCollectibles } from "@/data/i18n/content";
+import type { CollectibleId } from "@/data/rpg-exploration";
+import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 import {
@@ -41,11 +40,12 @@ export function CollectiblePickup({
 }: CollectiblePickupProps) {
   const snapshot = useExplorationState();
   const globalMotionPaused = useGlobalMotionPaused();
+  const { locale, t } = useTranslations();
   const [reducedMotion, setReducedMotion] = useState(false);
   const [bursting, setBursting] = useState(false);
   const burstTimerRef = useRef<number | null>(null);
 
-  const item = HIDDEN_COLLECTIBLES.find((entry) => entry.id === id);
+  const item = getHiddenCollectibles(locale).find((entry) => entry.id === id);
   const isCollected = snapshot.collectedIds.includes(id);
   const motionDisabled = globalMotionPaused || reducedMotion;
 
@@ -88,8 +88,8 @@ export function CollectiblePickup({
     <button
       type="button"
       onClick={handleCollect}
-      title={`${item.name} (+${item.xpReward} XP)`}
-      aria-label={`Collect hidden artifact: ${item.name} (+${item.xpReward} XP)`}
+      title={t.rpg.collectArtifactTitle(item.name, item.xpReward)}
+      aria-label={t.rpg.collectArtifactAria(item.name, item.xpReward)}
       className={`group relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border bg-midnight-navy/80 p-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
         motionDisabled
           ? "transition-none"

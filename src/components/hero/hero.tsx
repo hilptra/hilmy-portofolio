@@ -1,5 +1,8 @@
+"use client";
+
 import Image from "next/image";
 import { contactContent } from "@/data/contact";
+import { useTranslations } from "@/lib/i18n/use-translations";
 import { HeroEntrance } from "./hero-entrance";
 import { HeroControls, HeroIslandStage } from "./hero-island-stage";
 import {
@@ -13,6 +16,8 @@ const linkColors: Record<string, string> = {
 };
 
 export function Hero() {
+  const { t } = useTranslations();
+
   const quickLinks = [
     ...contactContent.channels.filter(
       (channel) => channel.label === "GitHub" || channel.label === "LinkedIn",
@@ -71,14 +76,14 @@ export function Hero() {
                 className="font-headline text-display-xl font-extrabold leading-[1.08] tracking-[-0.025em] text-warm-cream text-balance"
               >
                 <span data-hero-line className="block">
-                  Hi, I&apos;m Hilmy Putra
+                  {t.hero.eyebrowGreeting}
                 </span>
               </h1>
               <p
                 data-hero-line
                 className="font-headline text-headline-lg font-bold leading-snug text-pixel-yellow text-pretty"
               >
-                Information Systems Student &amp; Full-Stack Developer
+                {t.hero.subtitle}
               </p>
             </div>
 
@@ -86,9 +91,7 @@ export function Hero() {
               data-hero-body
               className="font-body text-body-lg font-normal leading-[1.6] text-warm-cream/95 max-w-prose text-pretty"
             >
-              Building structured, maintainable web applications across
-              frontend interfaces, backend APIs, and relational databases with
-              thoughtful interaction design.
+              {t.hero.description}
             </p>
 
             <div
@@ -120,7 +123,7 @@ export function Hero() {
                   <rect x="12.5" y="9" width="1.5" height="1.5" fill="currentColor" />
                 </svg>
                 <span className="font-label text-label-lg font-semibold">
-                  Explore Projects
+                  {t.hero.exploreProjects}
                 </span>
               </a>
 
@@ -147,14 +150,14 @@ export function Hero() {
                   />
                 </svg>
                 <span className="font-label text-label-lg font-semibold">
-                  Get in Touch
+                  {t.hero.getInTouch}
                 </span>
               </a>
             </div>
 
             <div className="flex flex-wrap items-center gap-gutter-md px-3 py-2 rounded-sm bg-deep-blue border-2 border-outline-variant rpg-shadow w-full">
               <span className="font-label text-label-sm text-on-surface-variant">
-                LINKS:
+                {t.hero.linksLabel}
               </span>
               {quickLinks.map((link) => (
                 <a

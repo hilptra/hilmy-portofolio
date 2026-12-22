@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { SpriteSheetModal } from "@/components/pixel-sprites/sprite-sheet-modal";
 import { WorldMapArchipelago } from "@/components/rpg/world-map-archipelago";
 import type { SectionId } from "@/data/navigation";
+import { useTranslations } from "@/lib/i18n/use-translations";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 import { useExplorationState } from "@/lib/rpg/exploration-store";
 import { useHeroMotion } from "./hero-npcs";
@@ -14,6 +15,7 @@ import { useHeroMotion } from "./hero-npcs";
  */
 export function HeroControls() {
   const { motionPaused, toggleMotion } = useHeroMotion();
+  const { t } = useTranslations();
   const [spritesOpen, setSpritesOpen] = useState(false);
 
   return (
@@ -44,7 +46,7 @@ export function HeroControls() {
           <rect x="9" y="6.5" width="1.5" height="1.5" fill="currentColor" />
           <path d="M8 2V4" stroke="currentColor" strokeWidth="1.5" />
         </svg>
-        <span>Hero Sprites</span>
+        <span>{t.hero.heroSpritesBtn}</span>
       </button>
 
       <button
@@ -69,30 +71,8 @@ export function HeroControls() {
             />
           )}
         </svg>
-        <span>{motionPaused ? "Motion: Off" : "Motion: On"}</span>
+        <span>{motionPaused ? t.hero.motionOff : t.hero.motionOn}</span>
       </button>
-
-      <span className="inline-flex min-h-10 items-center gap-1.5 px-2.5 py-1 rounded-xs bg-deep-blue/85 border border-lavender font-label text-label-sm text-lavender">
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 16 16"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M8 1.5L13.5 4.7V11.3L8 14.5L2.5 11.3V4.7L8 1.5Z"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          />
-          <path
-            d="M8 8V14.5M8 8L13.5 4.7M8 8L2.5 4.7"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          />
-        </svg>
-        <span>R3F READY</span>
-      </span>
 
       <SpriteSheetModal
         open={spritesOpen}

@@ -12,8 +12,11 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { getHiddenCollectibles, getRpgQuests } from "@/data/i18n/content";
 import { navItems, type SectionId } from "@/data/navigation";
 import type { HiddenCollectible, RpgQuest } from "@/data/rpg-exploration";
+import { hydrateLocaleStore } from "@/lib/i18n/locale-store";
+import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 import {
@@ -74,6 +77,7 @@ const VALID_SECTION_SET = new Set<string>(navItems.map((item) => item.id));
 export function RpgExplorationProvider({ children }: { children: ReactNode }) {
   const snapshot = useExplorationState();
   const globalMotionPaused = useGlobalMotionPaused();
+  const { locale, t } = useTranslations();
 
   const [mapOpen, setMapOpen] = useState(false);
   const [toasts, setToasts] = useState<ExplorationToastItem[]>([]);
@@ -198,8 +202,9 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
     }
   }, [toasts, motionReduced, clearToastTimers, startToastExit]);
 
-  // Hydrate store, subscribe to newly unlocked quests & artifacts, and observe all 6 sections
+  // Hydrate stores, subscribe to newly unlocked quests & artifacts, and observe all 8 sections
   useEffect(() => {
+    const cleanupLocale = hydrateLocaleStore();
     const cleanupStorage = hydrateExplorationStore();
     const unsubscribeQuests = subscribeQuestUnlocks((newlyCompleted) => {
       enqueueToasts(
@@ -249,6 +254,7 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
       unsubscribeQuests();
       unsubscribeArtifacts();
       cleanupStorage();
+      cleanupLocale();
       timersMap.forEach((entry) => {
         if (entry.stay !== undefined) window.clearTimeout(entry.stay);
         if (entry.exit !== undefined) window.clearTimeout(entry.exit);
@@ -281,6 +287,12 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
     [snapshot, mapOpen, openWorldMap, closeWorldMap, handleResetProgress],
   );
 
+  const localizedQuests = useMemo(() => getRpgQuests(locale), [locale]);
+  const localizedCollectibles = useMemo(
+    () => getHiddenCollectibles(locale),
+    [locale],
+  );
+
   // Render viewport-fixed compact toast stack via Portal so section scroll never affects position
   const visibleToasts = toasts.slice(-MAX_VISIBLE_TOASTS);
 
@@ -297,8 +309,22 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
             className="pointer-events-none fixed left-3 bottom-3 sm:left-5 sm:bottom-5 z-40 flex w-56 sm:w-64 max-w-[calc(100vw-6.5rem)] flex-col gap-1.5"
           >
             {visibleToasts.map((item) => {
+              const localizedQuest =
+                item.kind === "quest"
+                  ? (localizedQuests.find((q) => q.id === item.quest.id) ??
+                    item.quest)
+                  : null;
+              const localizedArtifact =
+                item.kind === "artifact"
+                  ? (localizedCollectibles.find(
+                      (c) => c.id === item.artifact.id,
+                    ) ?? item.artifact)
+                  : null;
+
               const titleText =
-                item.kind === "quest" ? item.quest.title : item.artifact.name;
+                localizedQuest !== null
+                  ? localizedQuest.title
+                  : (localizedArtifact?.name ?? "");
               const xpAmount =
                 item.kind === "quest"
                   ? item.quest.xpReward
@@ -315,10 +341,10 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
 
               const categoryLabel =
                 item.kind === "artifact"
-                  ? "ARTIFACT DISCOVERED!"
+                  ? t.rpg.toastArtifactTitle
                   : isAchievement
-                    ? "ACHIEVEMENT UNLOCKED!"
-                    : "QUEST COMPLETE!";
+                    ? t.rpg.toastAchievementTitle
+                    : t.rpg.toastQuestTitle;
 
               const categoryColorClass =
                 item.kind === "artifact"
@@ -394,12 +420,11 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
                         <span className="text-meadow-green font-bold">
                           +{xpAmount} XP
                         </span>
-                        {item.kind === "quest" &&
-                          item.quest.achievementLabel && (
-                            <span className="text-lavender font-semibold">
-                              ★ {item.quest.achievementLabel}
-                            </span>
-                          )}
+                        {localizedQuest?.achievementLabel && (
+                          <span className="text-lavender font-semibold">
+                            ★ {localizedQuest.achievementLabel}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -407,7 +432,7 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
                   <button
                     type="button"
                     onClick={() => startToastExit(item.key)}
-                    aria-label={`Dismiss ${titleText} notification`}
+                    aria-label={t.rpg.dismissToastAria(titleText)}
                     className={`relative inline-flex size-6 shrink-0 items-center justify-center rounded-xs text-on-surface-variant hover:bg-deep-blue hover:text-coral-red font-label text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow after:content-[''] after:absolute after:-inset-2.5 ${
                       motionReduced ? "transition-none" : "transition-colors duration-120"
                     }`}

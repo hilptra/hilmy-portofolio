@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 import type { JourneyEntry, JourneyType } from "@/data/journey";
@@ -54,6 +55,7 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
   const lineRef = useRef<HTMLDivElement>(null);
   const nodeRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const motionPaused = useGlobalMotionPaused();
+  const { t } = useTranslations();
 
   useEffect(() => {
     const timeline = timelineRef.current;
@@ -229,7 +231,7 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
                   </span>
                   <span
                     className={`px-2 py-0.5 rounded-xs font-label text-[11px] font-semibold ${
-                      entry.status === "ACTIVE QUEST"
+                      entry.featured
                         ? theme.badgeBg
                         : "bg-deep-blue border border-turquoise/70 text-turquoise"
                     }`}
@@ -275,7 +277,7 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
                   }
                   className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1 rounded-sm bg-midnight-navy text-warm-cream border border-outline-variant hover:border-pixel-yellow font-label text-label-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
                 >
-                  <span>{isExpanded ? "Hide Log" : "Inspect Log"}</span>
+                  <span>{isExpanded ? t.journey.hideLog : t.journey.inspectLog}</span>
                   <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>
                 </button>
               </div>

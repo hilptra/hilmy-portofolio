@@ -10,12 +10,15 @@ import {
 } from "react";
 import type { SectionId } from "@/data/navigation";
 import {
-  HIDDEN_COLLECTIBLES,
+  getHiddenCollectibles,
+  getRpgQuests,
+  getWorldLocations,
+} from "@/data/i18n/content";
+import {
   MAX_COLLECTIBLE_XP,
   MAX_TOTAL_XP,
-  RPG_QUESTS,
-  WORLD_LOCATIONS,
 } from "@/data/rpg-exploration";
+import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 import { useExplorationState } from "@/lib/rpg/exploration-store";
@@ -40,6 +43,14 @@ const WorldMapContent = memo(function WorldMapContent({
   reducedMotion: boolean;
 }) {
   const snapshot = useExplorationState();
+  const { locale, t } = useTranslations();
+  const [confirmReset, setConfirmReset] = useState(false);
+  const worldLocations = useMemo(() => getWorldLocations(locale), [locale]);
+  const rpgQuests = useMemo(() => getRpgQuests(locale), [locale]);
+  const hiddenCollectibles = useMemo(
+    () => getHiddenCollectibles(locale),
+    [locale],
+  );
   const [selectedId, setSelectedId] = useState<SectionId>("home");
   const [osReducedMotion, setOsReducedMotion] = useState(false);
 
@@ -70,7 +81,7 @@ const WorldMapContent = memo(function WorldMapContent({
     const count = snapshot.visitedSections.length;
     const cCount = collected.size;
     let cXp = 0;
-    for (const item of HIDDEN_COLLECTIBLES) {
+    for (const item of hiddenCollectibles) {
       if (collected.has(item.id)) {
         cXp += item.xpReward;
       }
@@ -89,9 +100,9 @@ const WorldMapContent = memo(function WorldMapContent({
       collectibleXp: cXp,
       xpPercent: pct,
     };
-  }, [snapshot]);
+  }, [snapshot, hiddenCollectibles]);
 
-  const totalLocations = WORLD_LOCATIONS.length;
+  const totalLocations = worldLocations.length;
 
   return (
     <div
@@ -103,23 +114,23 @@ const WorldMapContent = memo(function WorldMapContent({
       <header className="flex flex-wrap items-start justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
         <div className="flex flex-col gap-1">
           <span className="font-label text-label-sm text-pixel-yellow">
-            EXPLORATION ATLAS // {discoveredCount}/{totalLocations} REALMS
+            {t.rpg.atlasLabel(discoveredCount, totalLocations)}
           </span>
           <h2
             id="world-map-title"
             className="font-display text-display-md text-warm-cream"
           >
-            World Map &amp; Quest Log
+            {t.rpg.worldMapTitle}
           </h2>
         </div>
 
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close World Map modal"
+          aria-label={t.rpg.closeWorldMapAria}
           className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border-2 border-coral-red bg-deep-blue px-3 font-label text-label-sm text-warm-cream hover:bg-coral-red hover:text-midnight-navy transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
         >
-          CLOSE ×
+          {t.rpg.closeWorldMap}
         </button>
       </header>
 
@@ -128,7 +139,7 @@ const WorldMapContent = memo(function WorldMapContent({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="font-label text-label-sm text-turquoise">
-              EXPERIENCE
+              {t.rpg.experienceLabel}
             </span>
             <span className="px-2 py-0.5 rounded-xs bg-midnight-navy border border-pixel-yellow font-label text-label-sm text-pixel-yellow">
               {snapshot.xp} / {MAX_TOTAL_XP} XP
@@ -138,11 +149,11 @@ const WorldMapContent = memo(function WorldMapContent({
           <div className="flex flex-wrap items-center gap-2">
             {achievementSet.has("realm-explorer") ? (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-xs bg-meadow-green text-midnight-navy font-label text-label-sm font-semibold">
-                ★ REALM EXPLORER UNLOCKED
+                {t.rpg.realmExplorerUnlocked}
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-xs bg-midnight-navy border border-outline-variant font-label text-label-sm text-on-surface-variant">
-                BADGE: REALM EXPLORER (LOCKED)
+                {t.rpg.realmExplorerLocked}
               </span>
             )}
           </div>
@@ -151,7 +162,7 @@ const WorldMapContent = memo(function WorldMapContent({
         <div
           className="h-2.5 w-full overflow-hidden rounded-xs bg-midnight-navy border border-outline-variant"
           role="progressbar"
-          aria-label="Exploration XP progress"
+          aria-label={t.rpg.xpProgressAria}
           aria-valuenow={snapshot.xp}
           aria-valuemin={0}
           aria-valuemax={MAX_TOTAL_XP}
@@ -172,10 +183,10 @@ const WorldMapContent = memo(function WorldMapContent({
             id="world-map-nodes-heading"
             className="font-label text-label-sm text-sky-blue uppercase"
           >
-            Voxel Archipelago
+            {t.rpg.voxelArchipelagoHeading}
           </h3>
           <span className="font-label text-[11px] text-on-surface-variant">
-            Select an island (01–0{WORLD_LOCATIONS.length})
+            {t.rpg.selectIslandPrompt(totalLocations)}
           </span>
         </div>
 
@@ -195,11 +206,14 @@ const WorldMapContent = memo(function WorldMapContent({
           id="world-map-quests-heading"
           className="font-label text-label-sm text-sunset-orange uppercase"
         >
-          Active Quests ({snapshot.completedQuestIds.length}/{RPG_QUESTS.length})
+          {t.rpg.activeQuestsHeading(
+            snapshot.completedQuestIds.length,
+            rpgQuests.length,
+          )}
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {RPG_QUESTS.map((quest) => {
+          {rpgQuests.map((quest) => {
             const isDone = completedSet.has(quest.id);
             const visitedReqCount = quest.requiredSections.filter((id) =>
               visitedSet.has(id),
@@ -231,7 +245,7 @@ const WorldMapContent = memo(function WorldMapContent({
                   </p>
                   {quest.achievementLabel && (
                     <span className="font-label text-[11px] text-lavender">
-                      Reward Badge: {quest.achievementLabel}
+                      {t.rpg.rewardBadgePrefix} {quest.achievementLabel}
                     </span>
                   )}
                 </div>
@@ -245,7 +259,7 @@ const WorldMapContent = memo(function WorldMapContent({
                     }`}
                   >
                     {isDone
-                      ? `DONE +${quest.xpReward} XP`
+                      ? `${t.rpg.donePrefix} +${quest.xpReward} XP`
                       : `+${quest.xpReward} XP`}
                   </span>
                   <span className="font-label text-[11px] text-on-surface-variant">
@@ -268,23 +282,23 @@ const WorldMapContent = memo(function WorldMapContent({
             id="world-map-artifacts-heading"
             className="font-label text-label-sm text-turquoise uppercase"
           >
-            ARTIFACT COLLECTION
+            {t.rpg.artifactCollectionHeading}
           </h3>
           <div className="flex flex-wrap items-center gap-2 font-label text-[11px]">
             <span className="px-2 py-0.5 rounded-xs bg-deep-blue border border-turquoise/50 text-warm-cream">
-              COLLECTED: {collectedCount} / {HIDDEN_COLLECTIBLES.length}
+              {t.rpg.collectedCount(collectedCount, hiddenCollectibles.length)}
             </span>
             <span className="px-2 py-0.5 rounded-xs bg-deep-blue border border-pixel-yellow/50 text-pixel-yellow">
-              COLLECTIBLE XP: {collectibleXp} / {MAX_COLLECTIBLE_XP}
+              {t.rpg.collectibleXp(collectibleXp, MAX_COLLECTIBLE_XP)}
             </span>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {HIDDEN_COLLECTIBLES.map((item) => {
+          {hiddenCollectibles.map((item) => {
             const isCollected = collectedSet.has(item.id);
             const locationLabel =
-              WORLD_LOCATIONS.find((loc) => loc.id === item.sectionId)
+              worldLocations.find((loc) => loc.id === item.sectionId)
                 ?.sectionLabel ?? item.sectionId;
 
             return (
@@ -332,7 +346,7 @@ const WorldMapContent = memo(function WorldMapContent({
                       : "bg-deep-blue text-warm-cream/90 border border-outline"
                   }`}
                 >
-                  {isCollected ? "DISCOVERED" : "LOCKED"}
+                  {isCollected ? t.rpg.discoveredStatus : t.rpg.lockedStatus}
                 </span>
               </div>
             );
@@ -343,15 +357,40 @@ const WorldMapContent = memo(function WorldMapContent({
       {/* Modal Footer */}
       <footer className="flex flex-wrap items-center justify-between gap-2 pt-gutter-sm border-t border-outline-variant">
         <span className="font-label text-label-sm text-on-surface-variant">
-          Progress saved locally in browser
+          {t.rpg.savedLocally}
         </span>
-        <button
-          type="button"
-          onClick={onResetProgress}
-          className="inline-flex min-h-11 items-center px-3 py-1.5 rounded-sm border border-outline-variant bg-deep-blue hover:border-coral-red hover:text-coral-red font-label text-label-sm text-on-surface-variant transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
-        >
-          Reset Progress
-        </button>
+        {confirmReset ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-label text-label-sm text-coral-red">
+              {t.rpg.resetConfirmPrompt}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmReset(false);
+                onResetProgress();
+              }}
+              className="inline-flex min-h-11 items-center px-3 py-1.5 rounded-sm border border-coral-red bg-coral-red text-midnight-navy font-label text-label-sm font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
+            >
+              {t.rpg.resetConfirmYes}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmReset(false)}
+              className="inline-flex min-h-11 items-center px-3 py-1.5 rounded-sm border border-outline-variant bg-deep-blue text-warm-cream font-label text-label-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
+            >
+              {t.rpg.resetConfirmCancel}
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirmReset(true)}
+            className="inline-flex min-h-11 items-center px-3 py-1.5 rounded-sm border border-outline-variant bg-deep-blue hover:border-coral-red hover:text-coral-red font-label text-label-sm text-on-surface-variant transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
+          >
+            {t.rpg.resetProgress}
+          </button>
+        )}
       </footer>
     </div>
   );

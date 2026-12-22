@@ -1,7 +1,10 @@
+"use client";
+
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { CollectiblePickup } from "@/components/rpg/collectible-pickup";
-import { aboutContent } from "@/data/about";
+import { getAboutContent } from "@/data/i18n/content";
+import { useTranslations } from "@/lib/i18n/use-translations";
 import { AboutCharacterCard } from "./about-character-card";
 import { AboutSpidermanStage } from "./about-spiderman-stage";
 
@@ -18,6 +21,9 @@ const principleBadges = [
 ] as const;
 
 export function About() {
+  const { locale, t } = useTranslations();
+  const aboutContent = getAboutContent(locale);
+
   return (
     <section
       id="about"
@@ -71,7 +77,7 @@ export function About() {
               id="about-title"
               className="font-display text-display-lg text-warm-cream"
             >
-              Player Status &amp; Lore
+              {t.about.sectionTitle}
             </h2>
           </div>
 
@@ -95,7 +101,7 @@ export function About() {
               <AboutSpidermanStage />
               <div className="flex items-center justify-between gap-gutter-sm">
                 <span className="font-label text-label-md text-sunset-orange">
-                  ADVENTURER BIOGRAPHY
+                  {t.about.biographyLabel}
                 </span>
                 <svg
                   width="18"
@@ -136,7 +142,7 @@ export function About() {
                 </span>
                 <div className="flex flex-col gap-0.5">
                   <span className="font-label text-label-sm text-deep-blue">
-                    ENGINEERING FOCUS
+                    {t.about.engineeringFocusLabel}
                   </span>
                   <p className="font-body text-body-md text-midnight-navy">
                     {aboutContent.headlineLines.join(" ")}

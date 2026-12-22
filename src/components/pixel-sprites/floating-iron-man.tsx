@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
+import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
 
@@ -16,6 +17,7 @@ const JET_PARTICLE_COLORS = ["#FFF4DC", "#38D9C5", "#74C0FC", "#FFE66D"] as cons
  */
 export function FloatingIronMan() {
   const motionPaused = useGlobalMotionPaused();
+  const { t } = useTranslations();
   const btnRef = useRef<HTMLButtonElement>(null);
   const flyRef = useRef<HTMLSpanElement>(null);
   const phaseRef = useRef<FlightPhase>("idle");
@@ -314,7 +316,7 @@ export function FloatingIronMan() {
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setHovered(true)}
       onBlur={() => setHovered(false)}
-      aria-label="Back to top"
+      aria-label={t.common.backToTop}
       className="fixed right-4 bottom-5 sm:right-6 sm:bottom-7 z-50 inline-flex min-w-14 min-h-14 touch-manipulation flex-col items-center justify-center rounded-sm p-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
     >
       <span
@@ -325,7 +327,7 @@ export function FloatingIronMan() {
             : "opacity-0 translate-y-1"
         }`}
       >
-        BACK TO TOP ↑
+        {t.common.backToTopBadge}
       </span>
 
       <span

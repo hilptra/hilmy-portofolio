@@ -1,6 +1,9 @@
+"use client";
+
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
-import { contactContent } from "@/data/contact";
+import { getContactContent } from "@/data/i18n/content";
+import { useTranslations } from "@/lib/i18n/use-translations";
 import { CopyEmailButton } from "./copy-email-button";
 import { PortalCta } from "./portal-cta";
 import { PortalGuardians } from "./portal-guardians";
@@ -22,6 +25,8 @@ const channelThemes: Record<string, { border: string; iconColor: string }> = {
 };
 
 export function Contact() {
+  const { locale, t } = useTranslations();
+  const contactContent = getContactContent(locale);
   const mainChannels = contactContent.channels.filter(
     (channel) => channel.label === "LinkedIn" || channel.label === "GitHub",
   );
@@ -74,7 +79,7 @@ export function Contact() {
                   id="contact-title"
                   className="font-display text-display-lg text-warm-cream"
                 >
-                  Have a project in mind?
+                  {t.contact.sectionTitle}
                 </h2>
                 <p className="font-body text-body-lg text-on-surface-variant">
                   {contactContent.supportingCopy}
@@ -84,11 +89,13 @@ export function Contact() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
                 <a
                   href={contactContent.primaryEmail.href}
-                  aria-label={`Send email to ${contactContent.primaryEmail.value}`}
+                  aria-label={t.contact.sendEmailAria(
+                    contactContent.primaryEmail.value,
+                  )}
                   className="sm:col-span-2 lg:col-span-1 rounded-sm bg-deep-blue border-2 border-pixel-yellow hover:bg-surface-container-high p-gutter-md flex flex-col gap-1 transition-colors duration-120"
                 >
                   <span className="font-label text-label-sm text-pixel-yellow">
-                    EMAIL
+                    {t.contact.emailLabel}
                   </span>
                   <span className="font-body text-body-sm text-warm-cream break-words">
                     {contactContent.primaryEmail.value}
@@ -106,9 +113,11 @@ export function Contact() {
                       href={channel.href}
                       target={channel.external ? "_blank" : undefined}
                       rel={channel.external ? "noopener noreferrer" : undefined}
-                      aria-label={`${channel.label}: ${channel.value}${
-                        channel.external ? " (opens in a new tab)" : ""
-                      }`}
+                      aria-label={t.contact.channelAria(
+                        channel.label,
+                        channel.value,
+                        channel.external,
+                      )}
                       className={`rounded-sm bg-deep-blue border-2 ${theme.border} hover:bg-surface-container-high p-gutter-md flex flex-col gap-1 transition-colors duration-120`}
                     >
                       <span
@@ -135,7 +144,11 @@ export function Contact() {
                     href={channel.href}
                     target={channel.external ? "_blank" : undefined}
                     rel={channel.external ? "noopener noreferrer" : undefined}
-                    aria-label={`${channel.label}: ${channel.value} (opens in a new tab)`}
+                    aria-label={t.contact.channelAria(
+                      channel.label,
+                      channel.value,
+                      channel.external,
+                    )}
                     className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-sm bg-deep-blue border border-candy-pink/70 hover:border-candy-pink font-label text-label-sm text-candy-pink transition-colors duration-120"
                   >
                     <span>

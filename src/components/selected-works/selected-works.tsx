@@ -1,11 +1,17 @@
+"use client";
+
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { CollectiblePickup } from "@/components/rpg/collectible-pickup";
-import { selectedWorksContent } from "@/data/projects";
+import { getProjects } from "@/data/i18n/content";
+import { useTranslations } from "@/lib/i18n/use-translations";
 import { ProjectShowcase } from "./project-showcase";
 import { ProjectsPatrolStage } from "./projects-patrol-stage";
 
 export function SelectedWorks() {
+  const { locale, t } = useTranslations();
+  const projects = getProjects(locale);
+
   return (
     <section
       id="work"
@@ -47,7 +53,7 @@ export function SelectedWorks() {
               id="work-title"
               className="font-display text-display-lg text-warm-cream"
             >
-              Selected Project Regions
+              {t.projects.sectionTitle}
             </h2>
           </div>
 
@@ -56,7 +62,7 @@ export function SelectedWorks() {
 
         <ProjectsPatrolStage />
 
-        <ProjectShowcase projects={selectedWorksContent.projects} />
+        <ProjectShowcase projects={projects} />
       </ScrollReveal>
 
       {/* Seamless Terrain Transition: Floating Stone-Rune Steps into Adventure Path */}
