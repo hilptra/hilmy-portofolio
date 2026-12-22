@@ -248,13 +248,15 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
 
           return (
             <div key={project.slug} className="island-base-sm flex flex-col">
-              <button
-                type="button"
-                onClick={(event) => openProject(project.slug, event)}
-                aria-label={`Inspect ${project.title} (${project.category})`}
-                className={`group flex-1 w-full text-left rounded bg-dark-teal border-2 ${theme.border} rpg-shadow flex flex-col justify-between overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
+              <article
+                className={`group flex-1 w-full rounded bg-dark-teal border-2 ${theme.border} rpg-shadow flex flex-col justify-between overflow-hidden ${transitionClass}`}
               >
-                <div className="w-full">
+                <button
+                  type="button"
+                  onClick={(event) => openProject(project.slug, event)}
+                  aria-label={`Inspect ${project.title} (${project.category})`}
+                  className="w-full flex-1 flex flex-col justify-start text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pixel-yellow"
+                >
                   <ProjectPreviewPlate
                     project={project}
                     theme={theme}
@@ -289,20 +291,39 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                       )}
                     </div>
                   </div>
-                </div>
+                </button>
 
-                <div className="w-full px-4 py-2.5 border-t border-outline-variant flex items-center justify-between gap-2 bg-midnight-navy/35">
-                  <span className="font-label text-label-sm text-on-surface-variant group-hover:text-warm-cream">
-                    Inspect Details
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className={`font-label text-label-md ${theme.accentText}`}
+                <div className="w-full px-4 py-2 border-t border-outline-variant flex items-center justify-between gap-2 bg-midnight-navy/35">
+                  <button
+                    type="button"
+                    onClick={(event) => openProject(project.slug, event)}
+                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-xs font-label text-label-sm text-on-surface-variant hover:text-warm-cream cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+                      project.liveUrl ? "" : "w-full justify-between"
+                    } ${transitionClass}`}
                   >
-                    →
-                  </span>
+                    <span>Inspect Details</span>
+                    <span
+                      aria-hidden="true"
+                      className={`font-label text-label-md ${theme.accentText}`}
+                    >
+                      →
+                    </span>
+                  </button>
+
+                  {project.liveUrl && (
+                    <a
+                      href={project.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Visit ${project.title} website (opens in a new tab)`}
+                      className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xs border border-turquoise/75 bg-deep-blue px-2.5 py-1 font-label text-[11px] font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
+                    >
+                      <span>Visit Website</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  )}
                 </div>
-              </button>
+              </article>
             </div>
           );
         })}
