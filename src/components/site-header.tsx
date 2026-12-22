@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRpgExploration } from "@/components/rpg/rpg-exploration-provider";
-import { navItems, type SectionId } from "@/data/navigation";
+import { headerNavItems, type PageSectionId } from "@/data/navigation";
 import { WORLD_LOCATIONS } from "@/data/rpg-exploration";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 
@@ -19,8 +19,8 @@ const SCROLL_KEYS = new Set([
   "Spacebar",
 ]);
 
-function isSectionId(value: string): value is SectionId {
-  return navItems.some((item) => item.id === value);
+function isSectionId(value: string): value is PageSectionId {
+  return headerNavItems.some((item) => item.id === value);
 }
 
 function isReducedMotionActive(): boolean {
@@ -34,7 +34,9 @@ function isNearPageBottom(): boolean {
   );
 }
 
-function pickMostVisibleSection(visible: Set<SectionId>): SectionId | null {
+function pickMostVisibleSection(
+  visible: Set<PageSectionId>,
+): PageSectionId | null {
   if (visible.size === 0) return null;
   if (visible.size === 1) {
     const only = visible.values().next().value;
@@ -45,10 +47,10 @@ function pickMostVisibleSection(visible: Set<SectionId>): SectionId | null {
   // section occupying the largest share of the band rather than array order.
   const bandTop = window.innerHeight * 0.2;
   const bandBottom = window.innerHeight * 0.45;
-  let bestId: SectionId | null = null;
+  let bestId: PageSectionId | null = null;
   let bestOverlap = -1;
 
-  for (const item of navItems) {
+  for (const item of headerNavItems) {
     if (!visible.has(item.id)) continue;
     const el = document.getElementById(item.id);
     if (!el) continue;
@@ -72,21 +74,21 @@ function pickMostVisibleSection(visible: Set<SectionId>): SectionId | null {
  * programmatic smooth scrolling and updating the 4px HUD scroll bar via ref.
  */
 function useWorldHud(progressRef: React.RefObject<HTMLDivElement | null>): {
-  active: SectionId | null;
+  active: PageSectionId | null;
   scrolled: boolean;
-  lockSection: (id: SectionId) => void;
+  lockSection: (id: PageSectionId) => void;
 } {
-  const [active, setActive] = useState<SectionId | null>("home");
+  const [active, setActive] = useState<PageSectionId | null>("home");
   const [scrolled, setScrolled] = useState(false);
-  const lockedTargetRef = useRef<{ id: SectionId } | null>(null);
-  const startLockRef = useRef<(id: SectionId) => void>(() => {});
+  const lockedTargetRef = useRef<{ id: PageSectionId } | null>(null);
+  const startLockRef = useRef<(id: PageSectionId) => void>(() => {});
 
-  const lockSection = useCallback((id: SectionId) => {
+  const lockSection = useCallback((id: PageSectionId) => {
     startLockRef.current(id);
   }, []);
 
   useEffect(() => {
-    const visible = new Set<SectionId>();
+    const visible = new Set<PageSectionId>();
     let idleTimer: number | null = null;
     let maxTimer: number | null = null;
 
@@ -133,7 +135,7 @@ function useWorldHud(progressRef: React.RefObject<HTMLDivElement | null>): {
       }, SCROLL_IDLE_RELEASE_MS);
     };
 
-    const startLock = (id: SectionId) => {
+    const startLock = (id: PageSectionId) => {
       setActive((prev) => (prev === id ? prev : id));
 
       if (isReducedMotionActive()) {
@@ -218,7 +220,7 @@ function useWorldHud(progressRef: React.RefObject<HTMLDivElement | null>): {
       },
     );
 
-    for (const item of navItems) {
+    for (const item of headerNavItems) {
       const section = document.getElementById(item.id);
       if (section) observer.observe(section);
     }
@@ -342,7 +344,7 @@ export function SiteHeader() {
   }, [open]);
 
   useEffect(() => {
-    const query = window.matchMedia("(min-width: 768px)");
+    const query = window.matchMedia("(min-width: 1024px)");
     const onChange = (event: MediaQueryListEvent) => {
       if (event.matches) setOpen(false);
     };
@@ -386,9 +388,9 @@ export function SiteHeader() {
 
         <nav
           aria-label="Primary world navigation"
-          className="hidden items-center gap-gutter-xs md:flex"
+          className="hidden items-center gap-gutter-xs lg:flex"
         >
-          {navItems.map((item) => {
+          {headerNavItems.map((item) => {
             const isActive = active === item.id;
             const isContactCta = item.id === "contact";
 
@@ -413,7 +415,7 @@ export function SiteHeader() {
                 href={`#${item.id}`}
                 aria-current={isActive ? "location" : undefined}
                 onClick={() => lockSection(item.id)}
-                className={`relative rounded-sm px-3 py-1.5 font-label text-label-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise after:pointer-events-none after:absolute after:inset-x-2 after:-bottom-px after:h-[2px] after:origin-center ${motionClass} ${stateClass}`}
+                className={`relative rounded-sm px-2.5 xl:px-3 py-1.5 font-label text-label-md font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise after:pointer-events-none after:absolute after:inset-x-2 after:-bottom-px after:h-[2px] after:origin-center ${motionClass} ${stateClass}`}
               >
                 {item.label}
               </a>
@@ -465,7 +467,7 @@ export function SiteHeader() {
             aria-expanded={open}
             aria-controls="mobile-menu"
             onClick={() => setOpen((value) => !value)}
-            className="flex size-11 cursor-pointer items-center justify-center rounded-sm border-2 border-turquoise bg-dark-teal text-warm-cream rpg-shadow rpg-btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise md:hidden"
+            className="flex size-11 cursor-pointer items-center justify-center rounded-sm border-2 border-turquoise bg-dark-teal text-warm-cream rpg-shadow rpg-btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise lg:hidden"
           >
             <svg
               aria-hidden="true"
@@ -502,7 +504,7 @@ export function SiteHeader() {
       <div
         id="mobile-menu"
         aria-hidden={!open}
-        className={`absolute inset-x-0 top-full z-40 grid border-b-2 bg-midnight-navy/98 backdrop-blur-md shadow-[0_8px_24px_rgba(13,16,36,0.55)] md:hidden ${
+        className={`absolute inset-x-0 top-full z-40 grid border-b-2 bg-midnight-navy/98 backdrop-blur-md shadow-[0_8px_24px_rgba(13,16,36,0.55)] lg:hidden ${
           motionPaused
             ? "transition-none"
             : "transition-[grid-template-rows,opacity,visibility] duration-150 ease-out"
@@ -518,7 +520,7 @@ export function SiteHeader() {
             className="border-t-2 border-outline-variant px-page-margin py-gutter-md"
           >
             <ul className="flex flex-col gap-gutter-xs">
-              {navItems.map((item) => {
+              {headerNavItems.map((item) => {
                 const isActive = active === item.id;
                 return (
                   <li key={item.id}>

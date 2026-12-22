@@ -54,7 +54,7 @@ export function Footer() {
             <a
               href={contactContent.primaryEmail.href}
               aria-label={`Email ${contactContent.primaryEmail.value}`}
-              className="inline-flex min-h-10 items-center font-label text-label-sm text-pixel-yellow hover:text-warm-cream transition-colors duration-120"
+              className="inline-flex min-h-11 items-center font-label text-label-sm text-pixel-yellow hover:text-warm-cream transition-colors duration-120"
             >
               Email
             </a>
@@ -65,7 +65,7 @@ export function Footer() {
                 target={channel.external ? "_blank" : undefined}
                 rel={channel.external ? "noopener noreferrer" : undefined}
                 aria-label={`${channel.label} (opens in a new tab)`}
-                className="inline-flex min-h-10 items-center font-label text-label-sm text-on-surface-variant hover:text-turquoise transition-colors duration-120"
+                className="inline-flex min-h-11 items-center font-label text-label-sm text-on-surface-variant hover:text-turquoise transition-colors duration-120"
               >
                 {channel.label}
               </a>

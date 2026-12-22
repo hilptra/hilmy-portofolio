@@ -1,4 +1,6 @@
 import { About } from "@/components/about/about";
+import { Activity } from "@/components/activity/activity";
+import { Certification } from "@/components/certification/certification";
 import { Contact } from "@/components/contact/contact";
 import { Expertise } from "@/components/expertise/expertise";
 import { Hero } from "@/components/hero/hero";
@@ -13,6 +15,8 @@ export default function Home() {
       <Expertise />
       <SelectedWorks />
       <Journey />
+      <Activity />
+      <Certification />
       <Contact />
     </>
   );

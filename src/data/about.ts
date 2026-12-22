@@ -19,7 +19,8 @@ export const aboutContent = {
     roleLabel: "Role",
     roleValue: "Full-Stack Developer",
     educationLabel: "Education",
-    educationValue: "Information Systems · UBSI (2023–Present)",
+    educationValue:
+      "Bachelor of Information Systems · Universitas Bina Sarana Informatika (September 2023–Present · GPA 3.68/4.00)",
     explorationLabel: "Exploration",
     explorationValue: "Web & Mobile App Development",
   },

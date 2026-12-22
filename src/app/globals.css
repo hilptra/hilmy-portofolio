@@ -782,6 +782,26 @@
   );
 }
 
+.env-scrim-activity {
+  background: linear-gradient(
+    180deg,
+    rgba(23, 27, 53, 0.94) 0%,
+    rgba(23, 27, 53, 0.42) 22%,
+    rgba(23, 27, 53, 0.48) 78%,
+    rgba(23, 27, 53, 0.94) 100%
+  );
+}
+
+.env-scrim-certification {
+  background: linear-gradient(
+    180deg,
+    rgba(23, 27, 53, 0.94) 0%,
+    rgba(23, 27, 53, 0.38) 22%,
+    rgba(23, 27, 53, 0.5) 76%,
+    rgba(23, 27, 53, 0.94) 100%
+  );
+}
+
 .env-scrim-contact {
   background: linear-gradient(
     180deg,

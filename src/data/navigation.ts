@@ -1,6 +1,6 @@
 export type SurfaceTone = "dark" | "light";
 
-// `surface` drives the hybrid dark/light rhythm of the page.
+// `navItems` defines the 6 core RPG World Map realms (preserved for exploration store compatibility).
 export const navItems = [
   { id: "home", label: "Home", surface: "dark" },
   { id: "about", label: "About", surface: "light" },
@@ -11,3 +11,16 @@ export const navItems = [
 ] as const;
 
 export type SectionId = (typeof navItems)[number]["id"];
+
+export const headerNavItems = [
+  { id: "home", label: "Home" },
+  { id: "about", label: "About" },
+  { id: "expertise", label: "Stack" },
+  { id: "work", label: "Projects" },
+  { id: "journey", label: "Journey" },
+  { id: "activity", label: "Activity" },
+  { id: "certification", label: "Certification" },
+  { id: "contact", label: "Contact" },
+] as const;
+
+export type PageSectionId = (typeof headerNavItems)[number]["id"];
