@@ -8,6 +8,8 @@ export interface MilestoneEntry {
   summary: string;
   details?: readonly string[];
   note?: string;
+  linkUrl?: string;
+  linkLabel?: string;
 }
 
 export const activityContent = {
@@ -57,6 +59,8 @@ export const activityContent = {
         "Title: Public Sentiment Analysis of the Nusantara Capital City (IKN) Development on TikTok",
         "Conducted a research paper analyzing public sentiment toward IKN development on TikTok using a data analysis approach",
       ],
+      linkUrl: "https://ejurnal.provisi.ac.id/index.php/JUISI/article/view/1424",
+      linkLabel: "Read Paper",
     },
     {
       id: "panti-asuhan-pyi",

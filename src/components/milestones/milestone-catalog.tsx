@@ -115,77 +115,96 @@ export function MilestoneCatalog({
             Boolean(entry.details && entry.details.length > 0) ||
             Boolean(entry.note);
 
-          const cardBody = (
-            <>
-              <div className="p-4 flex flex-col gap-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span
-                    className={`px-2 py-0.5 rounded-xs border font-label text-[11px] uppercase ${theme.badgeBg}`}
-                  >
-                    {entry.category}
-                  </span>
-                  <span className="font-label text-label-sm text-on-surface-variant tabular-nums">
-                    {entry.period}
-                  </span>
-                </div>
-
-                <h3
-                  className={`font-headline text-headline-lg font-semibold text-warm-cream ${
-                    hasDetails ? "group-hover:text-pixel-yellow" : ""
-                  } ${transitionClass}`}
+          const cardContent = (
+            <div className="p-4 flex flex-col gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span
+                  className={`px-2 py-0.5 rounded-xs border font-label text-[11px] uppercase ${theme.badgeBg}`}
                 >
-                  {entry.title}
-                </h3>
-
-                <p className={`font-label text-label-sm ${theme.accentText}`}>
-                  {entry.organization}
-                </p>
-
-                <p className="font-body text-body-sm text-on-surface-variant line-clamp-3">
-                  {entry.summary}
-                </p>
-
-                {entry.note && (
-                  <p className="font-label text-[11px] text-sunset-orange">
-                    {entry.note}
-                  </p>
-                )}
+                  {entry.category}
+                </span>
+                <span className="font-label text-label-sm text-on-surface-variant tabular-nums">
+                  {entry.period}
+                </span>
               </div>
 
-              {hasDetails && (
-                <div className="w-full px-4 py-2.5 border-t border-outline-variant flex items-center justify-between gap-2 bg-midnight-navy/35">
-                  <span className="font-label text-label-sm text-on-surface-variant group-hover:text-warm-cream">
-                    Inspect Details
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className={`font-label text-label-md ${theme.accentText}`}
-                  >
-                    →
-                  </span>
-                </div>
+              <h3
+                className={`font-headline text-headline-lg font-semibold text-warm-cream ${
+                  hasDetails ? "group-hover:text-pixel-yellow" : ""
+                } ${transitionClass}`}
+              >
+                {entry.title}
+              </h3>
+
+              <p className={`font-label text-label-sm ${theme.accentText}`}>
+                {entry.organization}
+              </p>
+
+              <p className="font-body text-body-sm text-on-surface-variant line-clamp-3">
+                {entry.summary}
+              </p>
+
+              {entry.note && (
+                <p className="font-label text-[11px] text-sunset-orange">
+                  {entry.note}
+                </p>
               )}
-            </>
+            </div>
           );
 
           return (
             <div key={entry.id} className="flex flex-col">
-              {hasDetails ? (
-                <button
-                  type="button"
-                  onClick={(event) => openEntry(entry.id, event)}
-                  aria-label={`Inspect ${entry.title} (${entry.organization})`}
-                  className={`group flex-1 w-full text-left rounded bg-deep-blue border-2 ${theme.border} rpg-shadow flex flex-col justify-between overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
-                >
-                  {cardBody}
-                </button>
-              ) : (
-                <article
-                  className={`flex-1 w-full rounded bg-deep-blue border-2 ${theme.border} rpg-shadow flex flex-col justify-between overflow-hidden`}
-                >
-                  {cardBody}
-                </article>
-              )}
+              <article
+                className={`group flex-1 w-full rounded bg-deep-blue border-2 ${theme.border} rpg-shadow flex flex-col justify-between overflow-hidden ${transitionClass}`}
+              >
+                {hasDetails ? (
+                  <button
+                    type="button"
+                    onClick={(event) => openEntry(entry.id, event)}
+                    aria-label={`Inspect ${entry.title} (${entry.organization})`}
+                    className="w-full flex-1 flex flex-col justify-start text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pixel-yellow"
+                  >
+                    {cardContent}
+                  </button>
+                ) : (
+                  cardContent
+                )}
+
+                {(hasDetails || entry.linkUrl) && (
+                  <div className="w-full px-4 py-2 border-t border-outline-variant flex items-center justify-between gap-2 bg-midnight-navy/35">
+                    {hasDetails && (
+                      <button
+                        type="button"
+                        onClick={(event) => openEntry(entry.id, event)}
+                        className={`inline-flex min-h-11 items-center gap-1.5 rounded-xs font-label text-label-sm text-on-surface-variant hover:text-warm-cream cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+                          entry.linkUrl ? "" : "w-full justify-between"
+                        } ${transitionClass}`}
+                      >
+                        <span>Inspect Details</span>
+                        <span
+                          aria-hidden="true"
+                          className={`font-label text-label-md ${theme.accentText}`}
+                        >
+                          →
+                        </span>
+                      </button>
+                    )}
+
+                    {entry.linkUrl && (
+                      <a
+                        href={entry.linkUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`${entry.linkLabel ?? "Open link"} for ${entry.title} (opens in a new tab)`}
+                        className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xs border border-turquoise/75 bg-midnight-navy px-2.5 py-1 font-label text-[11px] font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
+                      >
+                        <span>{entry.linkLabel ?? "View Link"}</span>
+                        <span aria-hidden="true">↗</span>
+                      </a>
+                    )}
+                  </div>
+                )}
+              </article>
             </div>
           );
         })}
@@ -266,7 +285,20 @@ export function MilestoneCatalog({
               </p>
             )}
 
-            <div className="flex justify-end border-t border-outline-variant pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant pt-4">
+              {activeEntry.linkUrl ? (
+                <a
+                  href={activeEntry.linkUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex min-h-11 items-center gap-2 rounded-sm bg-pixel-yellow px-4 py-2 font-label text-label-md font-semibold text-midnight-navy border-2 border-warm-cream rpg-shadow rpg-btn-press hover:bg-sunset-orange ${transitionClass}`}
+                >
+                  <span>{activeEntry.linkLabel ?? "View Link"}</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              ) : (
+                <span />
+              )}
               <button
                 type="button"
                 onClick={closeEntry}
