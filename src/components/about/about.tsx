@@ -60,10 +60,10 @@ export function About() {
         </div>
       </div>
 
-      <ScrollReveal className="relative z-10 container-page section-space">
+      <ScrollReveal className="relative z-10 container-page py-10 sm:py-12 lg:py-11">
         <div
           data-reveal
-          className="inline-flex flex-col gap-gutter-xs mb-gutter-xl px-gutter-md py-gutter-sm rounded bg-midnight-navy/85 border border-turquoise/40 rpg-shadow"
+          className="inline-flex flex-col gap-gutter-xs mb-5 lg:mb-6 px-gutter-md py-1.5 rounded bg-midnight-navy/85 border border-turquoise/40 rpg-shadow"
         >
           <h2
             id="about-title"
@@ -73,7 +73,7 @@ export function About() {
           </h2>
         </div>
 
-        <div className="grid grid-cols-12 gap-gutter-lg items-stretch">
+        <div className="grid grid-cols-12 gap-4 lg:gap-5 items-stretch">
           {/* Character Avatar Card (4 cols) */}
           <AboutCharacterCard
             roleValue={aboutContent.sidebar.roleValue}
@@ -82,10 +82,10 @@ export function About() {
           />
 
           {/* Biography & Philosophy Dialogue Panel (8 cols) */}
-          <div className="col-span-12 lg:col-span-8 flex flex-col gap-gutter-lg">
+          <div className="col-span-12 lg:col-span-8 flex flex-col gap-3.5 lg:gap-4">
             <article
               data-reveal
-              className="relative rounded bg-deep-blue border-2 border-sunset-orange rpg-shadow p-6 sm:p-gutter-xl flex flex-col gap-gutter-md"
+              className="relative rounded bg-deep-blue border-2 border-sunset-orange rpg-shadow p-4 sm:p-5 flex flex-col gap-3"
             >
               <AboutSpidermanStage />
               <div className="flex items-center justify-between gap-gutter-sm">
@@ -93,8 +93,8 @@ export function About() {
                   ADVENTURER BIOGRAPHY
                 </span>
                 <svg
-                  width="20"
-                  height="20"
+                  width="18"
+                  height="18"
                   viewBox="0 0 20 20"
                   fill="none"
                   aria-hidden="true"
@@ -122,14 +122,14 @@ export function About() {
               ))}
 
               {/* Philosophy Box (Warm Cream Highlight Panel) */}
-              <div className="mt-gutter-xs p-gutter-md rounded-sm bg-warm-cream text-midnight-navy border-2 border-coral-red flex items-start gap-gutter-md">
+              <div className="mt-0.5 p-3 rounded-sm bg-warm-cream text-midnight-navy border-2 border-coral-red flex items-start gap-3">
                 <span
                   aria-hidden="true"
-                  className="w-8 h-8 rounded-xs bg-coral-red text-warm-cream flex items-center justify-center shrink-0 mt-0.5 font-display text-lg"
+                  className="w-7 h-7 rounded-xs bg-coral-red text-warm-cream flex items-center justify-center shrink-0 mt-0.5 font-display text-base"
                 >
                   &ldquo;
                 </span>
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-0.5">
                   <span className="font-label text-label-sm text-deep-blue">
                     ENGINEERING FOCUS
                   </span>
@@ -143,19 +143,19 @@ export function About() {
             {/* Core Principles & Exploration (2x2 Grid) */}
             <div
               data-reveal-group
-              className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md flex-1"
+              className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1"
             >
               {aboutContent.principles.map((principle, idx) => (
                 <div
                   key={principle.index}
                   className={`rounded bg-deep-blue border-2 ${
                     principleBorders[idx] ?? "border-sky-blue"
-                  } p-gutter-md flex items-start gap-gutter-md`}
+                  } p-3 sm:p-3.5 flex items-start gap-3`}
                 >
                   <span
-                    className={`w-10 h-10 rounded-sm ${
+                    className={`w-8 h-8 rounded-sm ${
                       principleBadges[idx] ?? "bg-sky-blue text-midnight-navy"
-                    } flex items-center justify-center shrink-0 font-label text-label-md font-semibold`}
+                    } flex items-center justify-center shrink-0 font-label text-label-sm font-semibold`}
                   >
                     {principle.index}
                   </span>
@@ -170,8 +170,8 @@ export function About() {
                 </div>
               ))}
 
-              <div className="rounded bg-deep-blue border-2 border-lavender p-gutter-md flex items-start gap-gutter-md">
-                <span className="w-10 h-10 rounded-sm bg-lavender text-midnight-navy flex items-center justify-center shrink-0 font-label text-label-md font-semibold">
+              <div className="rounded bg-deep-blue border-2 border-lavender p-3 sm:p-3.5 flex items-start gap-3">
+                <span className="w-8 h-8 rounded-sm bg-lavender text-midnight-navy flex items-center justify-center shrink-0 font-label text-label-sm font-semibold">
                   04
                 </span>
                 <div>

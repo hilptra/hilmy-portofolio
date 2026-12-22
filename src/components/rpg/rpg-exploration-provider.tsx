@@ -1,0 +1,344 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
+import { navItems, type SectionId } from "@/data/navigation";
+import { type RpgQuest } from "@/data/rpg-exploration";
+import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
+import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+import {
+  discoverSection,
+  hydrateExplorationStore,
+  resetExplorationProgress,
+  subscribeQuestUnlocks,
+  useExplorationState,
+  type ExplorationState,
+} from "@/lib/rpg/exploration-store";
+import { WorldMapModal } from "./world-map-modal";
+
+interface RpgExplorationContextValue {
+  snapshot: ExplorationState;
+  mapOpen: boolean;
+  openWorldMap: () => void;
+  closeWorldMap: () => void;
+  resetProgress: () => void;
+}
+
+interface QuestToastItem {
+  key: number;
+  quest: RpgQuest;
+  exiting: boolean;
+}
+
+const MAX_VISIBLE_TOASTS = 2;
+const TOAST_STAY_MS = 3100;
+const TOAST_EXIT_MS = 180;
+
+const RpgExplorationContext = createContext<RpgExplorationContextValue | null>(
+  null,
+);
+
+export function useRpgExploration(): RpgExplorationContextValue {
+  const ctx = useContext(RpgExplorationContext);
+  if (!ctx) {
+    throw new Error(
+      "useRpgExploration must be used inside RpgExplorationProvider",
+    );
+  }
+  return ctx;
+}
+
+const VALID_SECTION_SET = new Set<string>(navItems.map((item) => item.id));
+
+export function RpgExplorationProvider({ children }: { children: ReactNode }) {
+  const snapshot = useExplorationState();
+  const globalMotionPaused = useGlobalMotionPaused();
+
+  const [mapOpen, setMapOpen] = useState(false);
+  const [toasts, setToasts] = useState<QuestToastItem[]>([]);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const isClient = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+
+  const motionReducedRef = useRef(false);
+  const nextKeyRef = useRef(1);
+  const timersMapRef = useRef<
+    Map<number, { stay?: number; exit?: number }>
+  >(new Map());
+
+  const motionReduced = globalMotionPaused || reducedMotion;
+
+  useEffect(() => {
+    motionReducedRef.current = motionReduced;
+  }, [motionReduced]);
+
+  useEffect(() => {
+    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
+    const sync = () => setReducedMotion(!mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  const clearToastTimers = useCallback((key: number) => {
+    const timers = timersMapRef.current.get(key);
+    if (!timers) return;
+    if (timers.stay !== undefined) window.clearTimeout(timers.stay);
+    if (timers.exit !== undefined) window.clearTimeout(timers.exit);
+    timersMapRef.current.delete(key);
+  }, []);
+
+  const startToastExit = useCallback(
+    (key: number) => {
+      const existing = timersMapRef.current.get(key);
+      if (existing?.stay !== undefined) {
+        window.clearTimeout(existing.stay);
+        existing.stay = undefined;
+      }
+      if (existing?.exit !== undefined) return;
+
+      if (motionReducedRef.current) {
+        clearToastTimers(key);
+        setToasts((prev) => prev.filter((item) => item.key !== key));
+        return;
+      }
+
+      setToasts((prev) =>
+        prev.map((item) =>
+          item.key === key ? { ...item, exiting: true } : item,
+        ),
+      );
+
+      const exitTimer = window.setTimeout(() => {
+        clearToastTimers(key);
+        setToasts((prev) => prev.filter((item) => item.key !== key));
+      }, TOAST_EXIT_MS);
+
+      timersMapRef.current.set(key, { exit: exitTimer });
+    },
+    [clearToastTimers],
+  );
+
+  const enqueueToasts = useCallback(
+    (quests: readonly RpgQuest[]) => {
+      if (quests.length === 0) return;
+
+      const addedItems: QuestToastItem[] = quests.map((quest) => ({
+        key: nextKeyRef.current++,
+        quest,
+        exiting: false,
+      }));
+
+      for (const item of addedItems) {
+        const stayTimer = window.setTimeout(() => {
+          startToastExit(item.key);
+        }, TOAST_STAY_MS);
+        timersMapRef.current.set(item.key, { stay: stayTimer });
+      }
+
+      setToasts((prev) => {
+        const combined = [...prev, ...addedItems];
+        const activeItems = combined.filter((item) => !item.exiting);
+        if (activeItems.length <= MAX_VISIBLE_TOASTS) {
+          return combined;
+        }
+
+        // Fade out oldest active toasts so at most 2 remain active/visible
+        const overflowCount = activeItems.length - MAX_VISIBLE_TOASTS;
+        const keysToExit = activeItems
+          .slice(0, overflowCount)
+          .map((item) => item.key);
+
+        for (const oldKey of keysToExit) {
+          const entry = timersMapRef.current.get(oldKey);
+          if (entry?.stay !== undefined) {
+            window.clearTimeout(entry.stay);
+            entry.stay = undefined;
+          }
+          if (motionReducedRef.current) {
+            clearToastTimers(oldKey);
+          } else if (entry?.exit === undefined) {
+            const exitTimer = window.setTimeout(() => {
+              clearToastTimers(oldKey);
+              setToasts((curr) => curr.filter((t) => t.key !== oldKey));
+            }, TOAST_EXIT_MS);
+            timersMapRef.current.set(oldKey, { exit: exitTimer });
+          }
+        }
+
+        if (motionReducedRef.current) {
+          const exitSet = new Set(keysToExit);
+          return combined.filter((item) => !exitSet.has(item.key));
+        }
+
+        const exitSet = new Set(keysToExit);
+        return combined.map((item) =>
+          exitSet.has(item.key) ? { ...item, exiting: true } : item,
+        );
+      });
+    },
+    [clearToastTimers, startToastExit],
+  );
+
+  // Hydrate store, subscribe to newly unlocked quests, and observe all 6 sections
+  useEffect(() => {
+    const cleanupStorage = hydrateExplorationStore();
+    const unsubscribeQuests = subscribeQuestUnlocks((newlyCompleted) => {
+      enqueueToasts(newlyCompleted);
+    });
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const id = entry.target.id;
+          if (VALID_SECTION_SET.has(id)) {
+            discoverSection(id as SectionId);
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0, rootMargin: "-45% 0px -45% 0px" },
+    );
+
+    for (const item of navItems) {
+      const sectionEl = document.getElementById(item.id);
+      if (sectionEl) {
+        observer.observe(sectionEl);
+      }
+    }
+
+    const timersMap = timersMapRef.current;
+    return () => {
+      observer.disconnect();
+      unsubscribeQuests();
+      cleanupStorage();
+      timersMap.forEach((entry) => {
+        if (entry.stay !== undefined) window.clearTimeout(entry.stay);
+        if (entry.exit !== undefined) window.clearTimeout(entry.exit);
+      });
+      timersMap.clear();
+    };
+  }, [enqueueToasts]);
+
+  const openWorldMap = useCallback(() => setMapOpen(true), []);
+  const closeWorldMap = useCallback(() => setMapOpen(false), []);
+
+  const handleResetProgress = useCallback(() => {
+    timersMapRef.current.forEach((entry) => {
+      if (entry.stay !== undefined) window.clearTimeout(entry.stay);
+      if (entry.exit !== undefined) window.clearTimeout(entry.exit);
+    });
+    timersMapRef.current.clear();
+    setToasts([]);
+    resetExplorationProgress();
+  }, []);
+
+  const contextValue = useMemo(
+    () => ({
+      snapshot,
+      mapOpen,
+      openWorldMap,
+      closeWorldMap,
+      resetProgress: handleResetProgress,
+    }),
+    [snapshot, mapOpen, openWorldMap, closeWorldMap, handleResetProgress],
+  );
+
+  // Render viewport-fixed compact toast stack via Portal so section scroll never affects position
+  const visibleToasts = toasts.slice(-MAX_VISIBLE_TOASTS);
+
+  return (
+    <RpgExplorationContext.Provider value={contextValue}>
+      {children}
+
+      {/* Compact Quest & Achievement Toast Stack (max 2 visible, lower-left) */}
+      {isClient &&
+        visibleToasts.length > 0 &&
+        createPortal(
+          <div
+            aria-live="polite"
+            className="pointer-events-none fixed left-3 bottom-3 sm:left-5 sm:bottom-5 z-40 flex w-56 sm:w-64 max-w-[calc(100vw-6.5rem)] flex-col gap-1.5"
+          >
+            {visibleToasts.map((item) => (
+              <div
+                key={item.key}
+                role="status"
+                className={`pointer-events-auto rounded-xs bg-midnight-navy/95 border border-pixel-yellow/80 rpg-shadow px-2.5 py-2 flex items-center justify-between gap-2 ${
+                  motionReduced
+                    ? item.exiting
+                      ? "opacity-0"
+                      : "opacity-100"
+                    : item.exiting
+                      ? "opacity-0 -translate-y-1.5 transition-[opacity,transform] duration-[180ms] ease-in"
+                      : "animate-quest-toast-in transition-transform duration-[180ms] ease-out"
+                }`}
+              >
+                <div className="min-w-0 flex items-start gap-2">
+                  {/* Compact Pixel Trophy / Quest Icon */}
+                  <svg
+                    viewBox="0 0 12 12"
+                    shapeRendering="crispEdges"
+                    aria-hidden="true"
+                    className="mt-0.5 size-3.5 shrink-0"
+                  >
+                    <rect x="2" y="1" width="8" height="2" fill="#FFE66D" />
+                    <rect x="3" y="3" width="6" height="3" fill="#FFB84D" />
+                    <rect x="5" y="6" width="2" height="2" fill="#FFE66D" />
+                    <rect x="3" y="8" width="6" height="2" fill="#38D9C5" />
+                  </svg>
+
+                  <div className="min-w-0 flex flex-col gap-0.5">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-headline text-xs font-semibold text-warm-cream truncate">
+                        {item.quest.title}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 font-label text-[10px] leading-tight">
+                      <span className="text-meadow-green font-semibold">
+                        +{item.quest.xpReward} XP
+                      </span>
+                      {item.quest.achievementLabel && (
+                        <span className="text-lavender font-semibold">
+                          ★ {item.quest.achievementLabel}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => startToastExit(item.key)}
+                  aria-label={`Dismiss ${item.quest.title} notification`}
+                  className="inline-flex size-6 shrink-0 items-center justify-center rounded-xs text-on-surface-variant hover:bg-deep-blue hover:text-coral-red font-label text-xs transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>,
+          document.body,
+        )}
+
+      <WorldMapModal
+        open={mapOpen}
+        onClose={closeWorldMap}
+        onResetProgress={handleResetProgress}
+      />
+    </RpgExplorationContext.Provider>
+  );
+}

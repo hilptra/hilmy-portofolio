@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRpgExploration } from "@/components/rpg/rpg-exploration-provider";
 import { navItems, type SectionId } from "@/data/navigation";
+import { WORLD_LOCATIONS } from "@/data/rpg-exploration";
 
 function isSectionId(value: string): value is SectionId {
   return navItems.some((item) => item.id === value);
@@ -114,6 +116,9 @@ export function SiteHeader() {
   const headerRef = useRef<HTMLElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const active = useWorldHud(progressRef);
+  const { snapshot, openWorldMap } = useRpgExploration();
+  const discoveredCount = snapshot.visitedSections.length;
+  const totalLocations = WORLD_LOCATIONS.length;
 
   useEffect(() => {
     if (!open) return;
@@ -199,6 +204,40 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-gutter-sm">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              openWorldMap();
+            }}
+            aria-label={`Open World Map (${discoveredCount} of ${totalLocations} realms discovered)`}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-pixel-yellow/75 bg-midnight-navy px-2.5 sm:px-3 font-label text-label-sm font-semibold text-pixel-yellow hover:bg-pixel-yellow hover:text-midnight-navy transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              shapeRendering="crispEdges"
+              className="size-4 shrink-0"
+              fill="none"
+            >
+              <path
+                d="M2 3.5L6 2L10 3.5L14 2V12.5L10 14L6 12.5L2 14V3.5Z"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+              <path
+                d="M6 2V12.5M10 3.5V14"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+            </svg>
+            <span className="hidden sm:inline">WORLD MAP</span>
+            <span className="sm:hidden">MAP</span>
+            <span className="rounded-xs bg-dark-teal px-1 py-0.5 text-[10px] text-turquoise">
+              {discoveredCount}/{totalLocations}
+            </span>
+          </button>
+
           <button
             ref={buttonRef}
             type="button"

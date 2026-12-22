@@ -6,6 +6,7 @@ import {
 } from "next/font/google";
 import { Footer } from "@/components/footer/footer";
 import { FloatingIronMan } from "@/components/pixel-sprites/floating-iron-man";
+import { RpgExplorationProvider } from "@/components/rpg/rpg-exploration-provider";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
@@ -69,12 +70,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <div className="flex min-h-full flex-1 flex-col pixel-grid-bg">
-          <SiteHeader />
-          <main id="main" className="flex flex-1 flex-col">
-            {children}
-          </main>
-          <Footer />
-          <FloatingIronMan />
+          <RpgExplorationProvider>
+            <SiteHeader />
+            <main id="main" className="flex flex-1 flex-col">
+              {children}
+            </main>
+            <Footer />
+            <FloatingIronMan />
+          </RpgExplorationProvider>
         </div>
       </body>
     </html>

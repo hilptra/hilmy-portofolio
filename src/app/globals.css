@@ -227,7 +227,42 @@
     border-radius: 2px;
   }
 
-  @media (prefers-reduced-motion: reduce) {
+  @keyframes questToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-quest-toast-in {
+  animation: questToastIn 160ms ease-out forwards;
+}
+
+@keyframes modalPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-modal-in {
+  animation: modalPanelIn 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.motion-paused .animate-quest-toast-in,
+.motion-paused .animate-modal-in {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
     }
@@ -646,6 +681,41 @@
   );
 }
 
+@keyframes questToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-quest-toast-in {
+  animation: questToastIn 160ms ease-out forwards;
+}
+
+@keyframes modalPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-modal-in {
+  animation: modalPanelIn 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.motion-paused .animate-quest-toast-in,
+.motion-paused .animate-modal-in {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-float-slow,
   .animate-drift-cloud,
@@ -665,7 +735,9 @@
   }
 
   .npc-particle,
-  .animate-thruster-flicker {
+  .animate-thruster-flicker,
+  .animate-quest-toast-in,
+  .animate-modal-in {
     animation: none;
   }
 }
