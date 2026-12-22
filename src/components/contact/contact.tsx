@@ -81,16 +81,16 @@ export function Contact() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
                 <a
                   href={contactContent.primaryEmail.href}
                   aria-label={`Send email to ${contactContent.primaryEmail.value}`}
-                  className="rounded-sm bg-deep-blue border-2 border-pixel-yellow hover:bg-surface-container-high p-gutter-md flex flex-col gap-1 transition-colors duration-120"
+                  className="sm:col-span-2 lg:col-span-1 rounded-sm bg-deep-blue border-2 border-pixel-yellow hover:bg-surface-container-high p-gutter-md flex flex-col gap-1 transition-colors duration-120"
                 >
                   <span className="font-label text-label-sm text-pixel-yellow">
                     EMAIL
                   </span>
-                  <span className="font-body text-body-sm text-warm-cream break-all">
+                  <span className="font-body text-body-sm text-warm-cream break-words">
                     {contactContent.primaryEmail.value}
                   </span>
                 </a>

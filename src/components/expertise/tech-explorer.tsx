@@ -54,7 +54,7 @@ const categoryStyle: Record<
     border: "border-coral-red/60 hover:border-coral-red",
     badgeBg: "bg-coral-red",
     badgeText: "text-midnight-navy",
-    tabText: "text-coral-red",
+    tabText: "text-[#FF9E9E]",
   },
   database: {
     code: "DB",
@@ -253,8 +253,8 @@ export function TechExplorer({
                     : style.border
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-label text-label-sm text-on-surface-variant truncate">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="font-label text-label-sm leading-snug text-on-surface-variant">
                     {tech.context}
                   </span>
                   <span
@@ -276,7 +276,7 @@ export function TechExplorer({
           <aside
             aria-live="polite"
             aria-label="Selected technology details"
-            className="relative col-span-12 lg:col-span-4 mt-12 lg:mt-0 rounded bg-warm-cream text-midnight-navy border-2 border-sunset-orange rpg-shadow-lg p-gutter-lg flex flex-col gap-gutter-md"
+            className="relative col-span-12 lg:col-span-4 mt-16 sm:mt-20 lg:mt-0 rounded bg-warm-cream text-midnight-navy border-2 border-sunset-orange rpg-shadow-lg p-gutter-lg flex flex-col gap-gutter-md"
           >
             {/* Living NPC Ledge: Deadpool roaming along the top of the inspector */}
             <div

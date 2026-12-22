@@ -42,42 +42,13 @@ export function Hero() {
         />
         <div className="absolute inset-0 env-scrim-hero" />
 
-        {/* Distant Starry Sky & Pixel Crescent Moon */}
+        {/* Distant Starry Sky */}
         <div className="absolute inset-0">
           <span className="absolute top-10 left-[8%] w-1.5 h-1.5 bg-warm-cream/80 animate-star-twinkle" />
           <span className="absolute top-20 left-[22%] w-2 h-2 bg-sky-blue/80 animate-star-twinkle" />
           <span className="absolute top-14 right-[18%] w-1.5 h-1.5 bg-pixel-yellow/90 animate-star-twinkle" />
           <span className="absolute top-32 right-[8%] w-2 h-2 bg-lavender/80 animate-star-twinkle" />
           <span className="absolute bottom-36 left-[12%] w-1.5 h-1.5 bg-turquoise/75 animate-star-twinkle" />
-
-          {/* Distant Miniature Floating Island (Left) */}
-          <div className="hidden lg:block absolute bottom-28 left-6 opacity-75">
-            <div className="w-24 h-3 bg-meadow-green border-t-2 border-warm-cream/40" />
-            <div className="w-20 h-4 mx-2 bg-dark-teal border-x-2 border-b-2 border-midnight-navy" />
-            <div className="w-10 h-3 mx-7 bg-dark-indigo" />
-          </div>
-
-          {/* Distant Miniature Floating Island (Right) */}
-          <div className="hidden lg:block absolute bottom-44 right-6 opacity-70">
-            <div className="w-20 h-3 bg-turquoise border-t-2 border-warm-cream/40" />
-            <div className="w-16 h-4 mx-2 bg-deep-blue border-x-2 border-b-2 border-midnight-navy" />
-            <div className="w-2 h-14 mx-9 bg-sky-blue/45" />
-          </div>
-        </div>
-
-        {/* Mid-layer Drifting Pixel Clouds & Crystals */}
-        <div className="absolute inset-0">
-          <div className="absolute top-16 left-[14%] flex items-end animate-drift-cloud">
-            <span className="w-10 h-4 bg-deep-blue/90 border-t-2 border-sky-blue/40" />
-            <span className="w-14 h-6 bg-deep-blue/90 border-t-2 border-warm-cream/35 -ml-2" />
-            <span className="w-8 h-4 bg-deep-blue/90 border-t-2 border-sky-blue/40 -ml-2" />
-          </div>
-          <div className="absolute top-28 right-[28%] flex items-end animate-drift-cloud">
-            <span className="w-8 h-3 bg-dark-indigo/90 border-t-2 border-lavender/40" />
-            <span className="w-12 h-5 bg-dark-indigo/90 border-t-2 border-warm-cream/30 -ml-1" />
-          </div>
-          <div className="hidden md:block absolute bottom-28 left-[54%] w-3 h-4 bg-turquoise/80 border border-warm-cream/60 animate-particle-bob" />
-          <div className="hidden md:block absolute top-40 left-[56%] w-2.5 h-3 bg-pixel-yellow/80 border border-warm-cream/60 animate-particle-bob" />
         </div>
       </div>
 

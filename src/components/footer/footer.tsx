@@ -23,7 +23,7 @@ export function Footer() {
               Hilmy Putra
             </span>
             <p className="font-body text-body-sm text-on-surface-variant">
-              Full-Stack Developer · Built with Next.js, Three.js &amp; GSAP · ©{" "}
+              Full-Stack Developer · Built with Next.js, TypeScript &amp; GSAP · ©{" "}
               <CopyrightYear /> Hilmy Putra
             </p>
           </div>
