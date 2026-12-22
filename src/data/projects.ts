@@ -12,6 +12,7 @@ export interface ProjectEntry {
   features: readonly string[];
   contribution: string;
   projectFocus: string;
+  previewImage?: string;
   liveUrl?: string;
   repositoryUrl?: string;
 }
@@ -52,6 +53,7 @@ export const selectedWorksContent = {
         "Designed and implemented both the Next.js/TypeScript frontend and the Laravel/PostgreSQL backend, including Midtrans Snap Sandbox integration and transaction reconciliation.",
       projectFocus:
         "Transactional workflow reliability, webhook status reconciliation, and Sandbox-only payment testing.",
+      previewImage: "/images/web-preview/gamevo.png",
       liveUrl: "https://gamevo-store.vercel.app/",
     },
     {
@@ -75,6 +77,7 @@ export const selectedWorksContent = {
         "Built the full-stack Laravel application with MySQL persistence, server-rendered Blade templates, and lightweight Alpine.js interactions.",
       projectFocus:
         "Organized catalog discovery and server-rendered web clarity.",
+      previewImage: "/images/web-preview/city-library.png",
       liveUrl: "https://hilmy.alwaysdata.net/?source=hilmy-portfolio",
     },
     {
@@ -105,6 +108,7 @@ export const selectedWorksContent = {
         "Developed the Next.js storefront and Laravel/MySQL backend, integrating Cloudinary media handling and verifying API endpoints with Postman.",
       projectFocus:
         "Visual product presentation and decoupled frontend-backend delivery.",
+      previewImage: "/images/web-preview/pakelagi.png",
       liveUrl: "https://pakelagi.vercel.app/",
     },
     {

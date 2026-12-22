@@ -1,47 +1,184 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import type { ProjectEntry } from "@/data/projects";
+import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 
 interface ProjectShowcaseProps {
   projects: readonly ProjectEntry[];
 }
 
-const secondaryCardThemes = [
+const PROJECTS_PER_PAGE = 3;
+
+const cardThemes = [
   {
-    border: "border-sunset-orange",
-    plateBorder: "border-sunset-orange/60",
-    labelText: "text-sunset-orange",
-    btnHover:
-      "border-sunset-orange hover:bg-sunset-orange hover:text-midnight-navy",
+    border: "border-pixel-yellow/80 hover:border-pixel-yellow",
+    plateBorder: "border-pixel-yellow/50",
+    accentText: "text-pixel-yellow",
+    dotBg: "bg-pixel-yellow",
   },
   {
-    border: "border-candy-pink",
-    plateBorder: "border-candy-pink/60",
-    labelText: "text-candy-pink",
-    btnHover:
-      "border-candy-pink hover:bg-candy-pink hover:text-midnight-navy",
+    border: "border-sunset-orange/80 hover:border-sunset-orange",
+    plateBorder: "border-sunset-orange/50",
+    accentText: "text-sunset-orange",
+    dotBg: "bg-sunset-orange",
   },
   {
-    border: "border-meadow-green",
-    plateBorder: "border-meadow-green/60",
-    labelText: "text-meadow-green",
-    btnHover:
-      "border-meadow-green hover:bg-meadow-green hover:text-midnight-navy",
+    border: "border-candy-pink/80 hover:border-candy-pink",
+    plateBorder: "border-candy-pink/50",
+    accentText: "text-candy-pink",
+    dotBg: "bg-candy-pink",
+  },
+  {
+    border: "border-meadow-green/80 hover:border-meadow-green",
+    plateBorder: "border-meadow-green/50",
+    accentText: "text-meadow-green",
+    dotBg: "bg-meadow-green",
   },
 ] as const;
 
+interface ProjectPreviewPlateProps {
+  project: ProjectEntry;
+  theme: (typeof cardThemes)[number];
+  variant: "card" | "modal";
+}
+
+/**
+ * Pixel RPG specification plate used as the visual preview surface when no
+ * raster screenshot asset is available for a project.
+ */
+function ProjectPreviewPlate({
+  project,
+  theme,
+  variant,
+}: ProjectPreviewPlateProps) {
+  const isModal = variant === "modal";
+
+  if (project.previewImage) {
+    return (
+      <div
+        className={`relative w-full bg-midnight-navy border-b-2 ${theme.plateBorder} overflow-hidden aspect-[2/1] ${
+          isModal ? "rounded-sm border-2 max-h-[340px]" : ""
+        }`}
+      >
+        <Image
+          src={project.previewImage}
+          alt={`${project.title} web preview`}
+          fill
+          sizes={
+            isModal
+              ? "(max-width: 768px) 95vw, 640px"
+              : "(max-width: 767px) 95vw, (max-width: 1023px) 46vw, 30vw"
+          }
+          className="object-contain object-center"
+        />
+
+        {/* Subtle RPG region badge overlay */}
+        <div className="pointer-events-none absolute inset-x-2.5 top-2.5 flex items-center justify-between gap-2">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-xs border border-outline-variant bg-midnight-navy/90 px-2 py-0.5 font-label text-[11px] ${theme.accentText}`}
+          >
+            <span
+              aria-hidden="true"
+              className={`size-1.5 rounded-xs ${theme.dotBg}`}
+            />
+            REGION {project.index}
+          </span>
+          {project.featured && (
+            <span className="rounded-xs bg-pixel-yellow px-1.5 py-0.5 font-label text-[11px] font-semibold leading-none text-midnight-navy">
+              FEATURED
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`relative w-full bg-midnight-navy pixel-grid-bg border-b-2 ${theme.plateBorder} flex flex-col justify-between overflow-hidden ${
+        isModal
+          ? "rounded-sm border-2 p-4 sm:p-5 min-h-[150px] sm:min-h-[180px]"
+          : "aspect-[16/10] p-3.5"
+      }`}
+    >
+      {/* Retro cartridge / window top bar */}
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-outline-variant/70">
+        <div className="flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className={`size-2 rounded-xs ${theme.dotBg}`}
+          />
+          <span className={`font-label text-label-sm ${theme.accentText}`}>
+            REGION {project.index}
+          </span>
+        </div>
+
+        {project.featured ? (
+          <span className="px-1.5 py-0.5 rounded-xs bg-pixel-yellow text-midnight-navy font-label text-[11px] font-semibold leading-none">
+            FEATURED
+          </span>
+        ) : (
+          <span className="font-label text-[11px] text-turquoise truncate max-w-[55%] text-right">
+            {project.status}
+          </span>
+        )}
+      </div>
+
+      {/* Center visual title / focus */}
+      <div className="my-auto py-2 flex flex-col gap-1">
+        <p
+          className={`font-display text-warm-cream ${
+            isModal ? "text-headline-lg sm:text-display-md" : "text-headline-md"
+          } line-clamp-2`}
+        >
+          {project.subtitle}
+        </p>
+        {isModal && (
+          <p className="font-body text-body-sm text-on-surface-variant">
+            {project.projectFocus}
+          </p>
+        )}
+      </div>
+
+      {/* Bottom pixel scanline bar */}
+      <div
+        aria-hidden="true"
+        className="flex items-center justify-between gap-2 pt-1.5 border-t border-outline-variant/50"
+      >
+        <span className="font-label text-[11px] text-on-surface-variant/85 truncate">
+          {project.technologies.slice(0, 2).join(" · ")}
+        </span>
+        <span className={`font-label text-[11px] ${theme.accentText}`}>
+          {project.liveUrl ? "LIVE" : "REPO"}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const motionPaused = useGlobalMotionPaused();
 
-  const featured = projects.find((project) => project.featured) ?? projects[0];
-  const secondaryProjects = projects.filter(
-    (project) => project.slug !== featured?.slug,
+  const totalPages = Math.max(1, Math.ceil(projects.length / PROJECTS_PER_PAGE));
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * PROJECTS_PER_PAGE;
+  const visibleProjects = projects.slice(
+    startIndex,
+    startIndex + PROJECTS_PER_PAGE,
   );
-  const activeProject =
-    projects.find((project) => project.slug === activeSlug) ?? null;
+
+  const activeIndex = projects.findIndex(
+    (project) => project.slug === activeSlug,
+  );
+  const activeProject = activeIndex >= 0 ? projects[activeIndex] : null;
+  const activeTheme =
+    cardThemes[(activeIndex >= 0 ? activeIndex : 0) % cardThemes.length];
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -72,10 +209,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
     };
   }, [activeSlug]);
 
-  function openProject(
-    slug: string,
-    event: MouseEvent<HTMLButtonElement>,
-  ) {
+  function openProject(slug: string, event: MouseEvent<HTMLButtonElement>) {
     triggerRef.current = event.currentTarget;
     setActiveSlug(slug);
   }
@@ -95,187 +229,119 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
     }
   }
 
+  const transitionClass = motionPaused
+    ? "transition-none"
+    : "transition-colors duration-120";
+
   return (
     <>
-      {/* Featured Region: Lead 12-col Floating Citadel Island */}
-      {featured && (
-        <div data-reveal className="island-base mb-gutter-xl">
-          <article className="group rounded bg-dark-teal border-2 border-pixel-yellow rpg-shadow-lg overflow-hidden grid grid-cols-12 items-stretch">
-            {/* Specification Plate (replaces unverified external AIDA raster URL) */}
-            <div className="relative col-span-12 lg:col-span-7 bg-midnight-navy pixel-grid-bg border-b-2 lg:border-b-0 lg:border-r-2 border-pixel-yellow/60 p-6 sm:p-gutter-xl flex flex-col justify-between gap-gutter-md min-h-[260px]">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-gutter-sm border-b border-outline-variant">
-                <span className="font-label text-label-sm text-pixel-yellow">
-                  REGION {featured.index} {"//"} {featured.category.toUpperCase()}
-                </span>
-                <span className="font-label text-label-sm text-turquoise">
-                  {featured.status}
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-gutter-sm">
-                <p className="font-headline text-headline-lg font-semibold text-warm-cream">
-                  {featured.subtitle}
-                </p>
-                <p className="font-body text-body-md text-on-surface-variant">
-                  {featured.projectFocus}
-                </p>
-              </div>
-
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-gutter-sm border-t border-outline-variant">
-                {featured.features.slice(0, 4).map((item, idx) => (
-                  <li
-                    key={item}
-                    className="flex items-start gap-2 font-body text-body-sm text-on-surface-variant"
-                  >
-                    <span className="font-label text-label-sm text-pixel-yellow shrink-0">
-                      {String(idx + 1).padStart(2, "0")}
-                    </span>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="col-span-12 lg:col-span-5 p-6 sm:p-gutter-xl flex flex-col justify-between gap-gutter-md">
-              <div className="flex flex-col gap-gutter-md">
-                <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-                  <span className="px-2.5 py-0.5 rounded-xs bg-pixel-yellow text-midnight-navy font-label text-label-sm">
-                    FEATURED REGION
-                  </span>
-                  <span className="font-label text-label-sm text-turquoise">
-                    {featured.role}
-                  </span>
-                </div>
-
-                <h3 className="font-display text-display-md text-warm-cream">
-                  {featured.title}
-                </h3>
-
-                <p className="font-body text-body-md text-on-surface-variant text-pretty">
-                  {featured.objective}
-                </p>
-
-                <div className="flex flex-wrap gap-gutter-sm">
-                  {featured.technologies.slice(0, 4).map((tech) => (
-                    <span
-                      key={tech}
-                      className="px-2.5 py-1 rounded-xs bg-deep-blue border border-sky-blue/60 font-label text-label-sm text-sky-blue"
-                    >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <footer className="pt-gutter-md border-t border-outline-variant flex flex-wrap items-center gap-gutter-sm">
-                <button
-                  type="button"
-                  onClick={(event) => openProject(featured.slug, event)}
-                  className="inline-flex min-h-11 items-center gap-gutter-xs px-gutter-md py-2.5 rounded-sm bg-pixel-yellow text-midnight-navy border-2 border-warm-cream rpg-shadow rpg-btn-press hover:bg-sunset-orange transition-colors duration-120 cursor-pointer"
-                >
-                  <span className="font-label text-label-md font-semibold">
-                    Inspect Region
-                  </span>
-                </button>
-                {featured.liveUrl && (
-                  <a
-                    href={featured.liveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-sm bg-deep-blue text-turquoise border border-turquoise hover:bg-turquoise hover:text-midnight-navy font-label text-label-md transition-colors duration-120"
-                  >
-                    Live Site
-                    <span aria-hidden="true">↗</span>
-                  </a>
-                )}
-              </footer>
-            </div>
-          </article>
-        </div>
-      )}
-
-      {/* Secondary Regions (3-Column Floating Islands Grid) */}
+      {/* Compact E-Commerce-Style Project Catalog Grid (1 col mobile, 2 col tablet, max 3 col desktop) */}
       <div
         data-reveal-group
-        className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch"
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md lg:gap-gutter-lg items-stretch"
       >
-        {secondaryProjects.map((project, idx) => {
-          const theme = secondaryCardThemes[idx % secondaryCardThemes.length];
+        {visibleProjects.map((project, idx) => {
+          const globalIndex = startIndex + idx;
+          const theme = cardThemes[globalIndex % cardThemes.length];
+          const primaryTechs = project.technologies.slice(0, 3);
+          const extraCount = project.technologies.length - primaryTechs.length;
+
           return (
             <div key={project.slug} className="island-base-sm flex flex-col">
-              <article
-                className={`group flex-1 rounded bg-dark-teal border-2 ${theme.border} rpg-shadow flex flex-col justify-between overflow-hidden transition-colors duration-120`}
+              <button
+                type="button"
+                onClick={(event) => openProject(project.slug, event)}
+                aria-label={`Inspect ${project.title} (${project.category})`}
+                className={`group flex-1 w-full text-left rounded bg-dark-teal border-2 ${theme.border} rpg-shadow flex flex-col justify-between overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
               >
-                <div>
-                  <div
-                    className={`bg-midnight-navy pixel-grid-bg border-b-2 ${theme.plateBorder} p-gutter-md flex flex-col justify-between gap-2 min-h-[120px]`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`font-label text-label-sm ${theme.labelText}`}
-                      >
-                        REGION {project.index}
-                      </span>
-                      <span className="font-label text-label-sm text-on-surface-variant">
-                        {project.status}
-                      </span>
-                    </div>
-                    <p className="font-body text-body-sm text-warm-cream">
-                      {project.subtitle}
-                    </p>
-                  </div>
+                <div className="w-full">
+                  <ProjectPreviewPlate
+                    project={project}
+                    theme={theme}
+                    variant="card"
+                  />
 
-                  <div className="p-gutter-lg flex flex-col gap-gutter-sm">
+                  <div className="p-4 flex flex-col gap-2">
                     <span
-                      className={`font-label text-label-sm ${theme.labelText}`}
+                      className={`font-label text-label-sm uppercase ${theme.accentText}`}
                     >
-                      {project.category.toUpperCase()}
+                      {project.category}
                     </span>
-                    <h3 className="font-headline text-headline-lg font-semibold text-warm-cream">
+                    <h3
+                      className={`font-headline text-headline-lg font-semibold text-warm-cream group-hover:text-pixel-yellow ${transitionClass}`}
+                    >
                       {project.title}
                     </h3>
-                    <p className="font-body text-body-md text-on-surface-variant">
-                      {project.objective}
-                    </p>
+
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {primaryTechs.map((tech) => (
+                        <span
+                          key={tech}
+                          className="px-2 py-0.5 rounded-xs bg-deep-blue border border-sky-blue/50 font-label text-[11px] text-sky-blue"
+                        >
+                          {tech}
+                        </span>
+                      ))}
+                      {extraCount > 0 && (
+                        <span className="px-2 py-0.5 rounded-xs bg-midnight-navy/70 border border-outline-variant font-label text-[11px] text-on-surface-variant">
+                          +{extraCount}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                <footer className="px-gutter-lg pb-gutter-lg pt-gutter-sm border-t border-outline-variant flex flex-wrap items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={(event) => openProject(project.slug, event)}
-                    className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-sm bg-deep-blue text-warm-cream border ${theme.btnHover} font-label text-label-md transition-colors duration-120 cursor-pointer`}
+                <div className="w-full px-4 py-2.5 border-t border-outline-variant flex items-center justify-between gap-2 bg-midnight-navy/35">
+                  <span className="font-label text-label-sm text-on-surface-variant group-hover:text-warm-cream">
+                    Inspect Details
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={`font-label text-label-md ${theme.accentText}`}
                   >
-                    Inspect Region
-                  </button>
-
-                  {project.liveUrl ? (
-                    <a
-                      href={project.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center gap-1 font-label text-label-sm text-on-surface-variant hover:text-pixel-yellow transition-colors duration-120"
-                    >
-                      Live Site
-                      <span aria-hidden="true">↗</span>
-                    </a>
-                  ) : project.repositoryUrl ? (
-                    <a
-                      href={project.repositoryUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center gap-1 font-label text-label-sm text-on-surface-variant hover:text-pixel-yellow transition-colors duration-120"
-                    >
-                      Source
-                      <span aria-hidden="true">↗</span>
-                    </a>
-                  ) : null}
-                </footer>
-              </article>
+                    →
+                  </span>
+                </div>
+              </button>
             </div>
           );
         })}
       </div>
+
+      {/* Catalog Pagination */}
+      {totalPages > 1 && (
+        <nav
+          aria-label="Project catalog pagination"
+          className="mt-gutter-lg flex items-center justify-between gap-3 rounded bg-midnight-navy/85 border-2 border-outline-variant px-3 py-2 rpg-shadow"
+        >
+          <button
+            type="button"
+            disabled={currentPage <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-turquoise/70 bg-dark-teal px-3.5 py-1.5 font-label text-label-md text-warm-cream hover:bg-turquoise hover:text-midnight-navy disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-dark-teal disabled:hover:text-warm-cream cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
+          >
+            <span aria-hidden="true">←</span>
+            <span>Previous</span>
+          </button>
+
+          <p
+            aria-live="polite"
+            className="font-label text-label-md text-pixel-yellow"
+          >
+            Page {currentPage} / {totalPages}
+          </p>
+
+          <button
+            type="button"
+            disabled={currentPage >= totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-turquoise/70 bg-dark-teal px-3.5 py-1.5 font-label text-label-md text-warm-cream hover:bg-turquoise hover:text-midnight-navy disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-dark-teal disabled:hover:text-warm-cream cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
+          >
+            <span>Next</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </nav>
+      )}
 
       {/* Case Study Inspection Dialog */}
       <dialog
@@ -283,12 +349,12 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
         onClose={handleDialogClose}
         onClick={handleBackdropClick}
         aria-labelledby="project-dialog-title"
-        className="m-auto w-[calc(100%-2rem)] max-w-2xl rounded bg-deep-blue border-2 border-pixel-yellow text-warm-cream rpg-shadow-lg p-0 backdrop:bg-midnight-navy/80"
+        className="m-auto w-[calc(100%-1.5rem)] max-w-2xl rounded bg-deep-blue border-2 border-pixel-yellow text-warm-cream rpg-shadow-lg p-0 backdrop:bg-midnight-navy/80"
       >
         {activeProject && (
-          <div className="flex max-h-[85dvh] flex-col gap-6 overflow-y-auto p-6 sm:p-8">
-            <div className="flex items-start justify-between gap-4 border-b border-outline-variant pb-5">
-              <div className="flex flex-col gap-1.5">
+          <div className="flex max-h-[85dvh] flex-col gap-5 overflow-y-auto p-5 sm:p-7">
+            <div className="flex items-start justify-between gap-4 border-b border-outline-variant pb-4">
+              <div className="flex flex-col gap-1">
                 <p className="font-label text-label-sm uppercase text-pixel-yellow">
                   REGION {activeProject.index} {"//"} {activeProject.category}
                 </p>
@@ -307,13 +373,19 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                 type="button"
                 onClick={closeProject}
                 aria-label="Close project details"
-                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-sm border-2 border-outline-variant bg-midnight-navy font-label text-label-md text-warm-cream hover:border-coral-red hover:text-coral-red transition-colors duration-120 cursor-pointer"
+                className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-sm border-2 border-outline-variant bg-midnight-navy font-label text-label-md text-warm-cream hover:border-coral-red hover:text-coral-red cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
               >
                 ✕
               </button>
             </div>
 
-            <dl className="grid grid-cols-1 gap-4 border-b border-outline-variant pb-5 sm:grid-cols-2">
+            <ProjectPreviewPlate
+              project={activeProject}
+              theme={activeTheme}
+              variant="modal"
+            />
+
+            <dl className="grid grid-cols-1 gap-4 border-b border-outline-variant pb-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1">
                 <dt className="font-label text-label-sm uppercase text-turquoise">
                   Role
@@ -385,19 +457,15 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
               </ul>
             </div>
 
-            <div className="flex flex-col gap-2 border-t border-outline-variant pt-5">
-              <p className="font-label text-label-sm text-on-surface-variant">
-                Focus: {activeProject.projectFocus}
-              </p>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <div className="flex flex-col gap-2 border-t border-outline-variant pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3">
                   {activeProject.liveUrl && (
                     <a
                       href={activeProject.liveUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-pixel-yellow px-4 py-2 font-label text-label-md font-semibold text-midnight-navy border-2 border-warm-cream rpg-shadow rpg-btn-press hover:bg-sunset-orange transition-colors duration-120"
+                      className={`inline-flex min-h-11 items-center gap-2 rounded-sm bg-pixel-yellow px-4 py-2 font-label text-label-md font-semibold text-midnight-navy border-2 border-warm-cream rpg-shadow rpg-btn-press hover:bg-sunset-orange ${transitionClass}`}
                     >
                       Visit Live Site
                       <span aria-hidden="true">↗</span>
@@ -408,7 +476,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                       href={activeProject.repositoryUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center gap-2 rounded-sm border-2 border-turquoise bg-dark-teal px-4 py-2 font-label text-label-md text-warm-cream hover:bg-turquoise hover:text-midnight-navy transition-colors duration-120"
+                      className={`inline-flex min-h-11 items-center gap-2 rounded-sm border-2 border-turquoise bg-dark-teal px-4 py-2 font-label text-label-md text-warm-cream hover:bg-turquoise hover:text-midnight-navy ${transitionClass}`}
                     >
                       View Repository
                       <span aria-hidden="true">↗</span>
@@ -419,7 +487,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                 <button
                   type="button"
                   onClick={closeProject}
-                  className="inline-flex min-h-11 items-center rounded-sm border-2 border-outline-variant bg-midnight-navy px-4 py-2 font-label text-label-md text-warm-cream hover:border-pixel-yellow transition-colors duration-120 cursor-pointer"
+                  className={`inline-flex min-h-11 items-center rounded-sm border-2 border-outline-variant bg-midnight-navy px-4 py-2 font-label text-label-md text-warm-cream hover:border-pixel-yellow cursor-pointer ${transitionClass}`}
                 >
                   Close
                 </button>
