@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRpgExploration } from "@/components/rpg/rpg-exploration-provider";
 import { navItems, type SectionId } from "@/data/navigation";
 import { WORLD_LOCATIONS } from "@/data/rpg-exploration";
+import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 
 const SCROLL_IDLE_RELEASE_MS = 140;
 const SCROLL_LOCK_MAX_MS = 1400;
@@ -75,9 +76,11 @@ function pickMostVisibleSection(visible: Set<SectionId>): SectionId | null {
  */
 function useWorldHud(progressRef: React.RefObject<HTMLDivElement | null>): {
   active: SectionId | null;
+  scrolled: boolean;
   lockSection: (id: SectionId) => void;
 } {
   const [active, setActive] = useState<SectionId | null>("home");
+  const [scrolled, setScrolled] = useState(false);
   const lockedTargetRef = useRef<{ id: SectionId } | null>(null);
   const startLockRef = useRef<(id: SectionId) => void>(() => {});
 
@@ -173,19 +176,24 @@ function useWorldHud(progressRef: React.RefObject<HTMLDivElement | null>): {
       }
     };
 
-    const updateProgress = () => {
+    const updateScrollUi = () => {
       const bar = progressRef.current;
-      if (!bar) return;
-      const scrollable =
-        document.documentElement.scrollHeight - window.innerHeight;
-      const ratio =
-        scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
-      bar.style.transform = `scaleX(${ratio})`;
+      if (bar) {
+        const scrollable =
+          document.documentElement.scrollHeight - window.innerHeight;
+        const ratio =
+          scrollable > 0
+            ? Math.min(1, Math.max(0, window.scrollY / scrollable))
+            : 0;
+        bar.style.transform = `scaleX(${ratio})`;
+      }
+      const nextScrolled = window.scrollY > 16;
+      setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
     };
 
     const frame = window.requestAnimationFrame(() => {
       syncFromHash(false);
-      updateProgress();
+      updateScrollUi();
     });
 
     const observer = new IntersectionObserver(
@@ -219,7 +227,7 @@ function useWorldHud(progressRef: React.RefObject<HTMLDivElement | null>): {
     }
 
     const onScroll = () => {
-      updateProgress();
+      updateScrollUi();
       if (lockedTargetRef.current) {
         scheduleIdleRelease();
         return;
@@ -276,11 +284,11 @@ function useWorldHud(progressRef: React.RefObject<HTMLDivElement | null>): {
     window.addEventListener("wheel", onManualTakeover, { passive: true });
     window.addEventListener("touchstart", onManualTakeover, { passive: true });
     window.addEventListener("keydown", onKeyScroll);
-    window.addEventListener("resize", updateProgress, { passive: true });
+    window.addEventListener("resize", updateScrollUi, { passive: true });
 
     let resizeObserver: ResizeObserver | null = null;
     if ("ResizeObserver" in window) {
-      resizeObserver = new ResizeObserver(updateProgress);
+      resizeObserver = new ResizeObserver(updateScrollUi);
       resizeObserver.observe(document.documentElement);
     }
 
@@ -297,11 +305,11 @@ function useWorldHud(progressRef: React.RefObject<HTMLDivElement | null>): {
       window.removeEventListener("wheel", onManualTakeover);
       window.removeEventListener("touchstart", onManualTakeover);
       window.removeEventListener("keydown", onKeyScroll);
-      window.removeEventListener("resize", updateProgress);
+      window.removeEventListener("resize", updateScrollUi);
     };
   }, [progressRef]);
 
-  return { active, lockSection };
+  return { active, scrolled, lockSection };
 }
 
 export function SiteHeader() {
@@ -309,7 +317,8 @@ export function SiteHeader() {
   const progressRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const { active, lockSection } = useWorldHud(progressRef);
+  const { active, scrolled, lockSection } = useWorldHud(progressRef);
+  const motionPaused = useGlobalMotionPaused();
   const { snapshot, openWorldMap } = useRpgExploration();
   const discoveredCount = snapshot.visitedSections.length;
   const totalLocations = WORLD_LOCATIONS.length;
@@ -347,7 +356,15 @@ export function SiteHeader() {
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-40 border-b-2 border-turquoise/50 bg-deep-blue"
+      className={`sticky top-0 z-40 border-b-2 ${
+        motionPaused
+          ? "transition-none"
+          : "transition-[background-color,border-color,box-shadow] duration-200"
+      } ${
+        scrolled
+          ? "border-turquoise/60 bg-deep-blue/95 backdrop-blur-md shadow-[0_4px_16px_rgba(13,16,36,0.45)]"
+          : "border-turquoise/35 bg-midnight-navy/75 backdrop-blur-sm"
+      }`}
     >
       <div className="container-page flex h-16 items-center justify-between gap-gutter-md">
         <a
@@ -361,7 +378,11 @@ export function SiteHeader() {
           >
             H
           </span>
-          <span className="font-display text-headline-md font-semibold text-warm-cream transition-colors duration-120 group-hover:text-pixel-yellow">
+          <span
+            className={`font-display text-headline-md font-semibold text-warm-cream group-hover:text-pixel-yellow ${
+              motionPaused ? "transition-none" : "transition-colors duration-120"
+            }`}
+          >
             HILMY.DEV
           </span>
         </a>
@@ -375,15 +396,19 @@ export function SiteHeader() {
             const isContactCta = item.id === "contact";
 
             let stateClass =
-              "text-on-surface-variant hover:bg-dark-teal hover:text-warm-cream";
+              "border border-transparent text-on-surface-variant hover:border-outline-variant/80 hover:bg-dark-teal/80 hover:text-warm-cream after:bg-turquoise/80 after:opacity-0 after:scale-x-75 hover:after:opacity-100 hover:after:scale-x-100";
             if (isContactCta) {
               stateClass = isActive
-                ? "border border-warm-cream bg-pixel-yellow text-midnight-navy"
-                : "border border-warm-cream bg-turquoise text-midnight-navy hover:bg-pixel-yellow";
+                ? "border border-warm-cream bg-pixel-yellow text-midnight-navy shadow-[2px_2px_0_0_var(--rpg-shadow-color)] after:bg-midnight-navy after:opacity-100 after:scale-x-100"
+                : "border border-warm-cream bg-turquoise text-midnight-navy hover:bg-pixel-yellow after:bg-midnight-navy after:opacity-0 hover:after:opacity-100 after:scale-x-75 hover:after:scale-x-100";
             } else if (isActive) {
               stateClass =
-                "border border-turquoise bg-dark-teal text-pixel-yellow";
+                "border border-turquoise/85 bg-dark-teal/95 text-pixel-yellow after:bg-pixel-yellow after:opacity-100 after:scale-x-100";
             }
+
+            const motionClass = motionPaused
+              ? "transition-none after:transition-none"
+              : "transition-[color,background-color,border-color,box-shadow] duration-150 after:transition-[opacity,transform] after:duration-150";
 
             return (
               <a
@@ -391,7 +416,7 @@ export function SiteHeader() {
                 href={`#${item.id}`}
                 aria-current={isActive ? "location" : undefined}
                 onClick={() => lockSection(item.id)}
-                className={`rounded-sm px-3 py-1.5 font-label text-label-md font-medium transition-colors duration-120 ${stateClass}`}
+                className={`relative rounded-sm px-3 py-1.5 font-label text-label-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise after:pointer-events-none after:absolute after:inset-x-2 after:-bottom-px after:h-[2px] after:origin-center ${motionClass} ${stateClass}`}
               >
                 {item.label}
               </a>
@@ -492,10 +517,12 @@ export function SiteHeader() {
                     lockSection(item.id);
                     setOpen(false);
                   }}
-                  className={`flex min-h-12 items-center justify-between rounded-sm px-4 font-label text-label-md font-medium transition-colors duration-120 ${
+                  className={`flex min-h-12 items-center justify-between rounded-sm border px-4 font-label text-label-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
+                    motionPaused ? "transition-none" : "transition-colors duration-120"
+                  } ${
                     isActive
-                      ? "border border-turquoise bg-dark-teal text-pixel-yellow"
-                      : "text-on-surface-variant hover:bg-dark-teal hover:text-warm-cream"
+                      ? "border-turquoise bg-dark-teal text-pixel-yellow"
+                      : "border-transparent text-on-surface-variant hover:border-outline-variant/80 hover:bg-dark-teal hover:text-warm-cream"
                   }`}
                 >
                   <span>{item.label}</span>
