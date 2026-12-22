@@ -282,7 +282,7 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
     <RpgExplorationContext.Provider value={contextValue}>
       {children}
 
-      {/* Compact Quest & Achievement Toast Stack (max 2 visible, lower-left) */}
+      {/* Compact Quest & Artifact Toast Stack (max 2 visible, lower-left) */}
       {isClient &&
         visibleToasts.length > 0 &&
         createPortal(
