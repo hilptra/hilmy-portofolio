@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { journeyContent } from "@/data/journey";
+import { JourneyGuardiansStage } from "./journey-guardians-stage";
 import { JourneyTimeline } from "./journey-timeline";
 
 export function Journey() {
@@ -44,9 +45,6 @@ export function Journey() {
           className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-xl"
         >
           <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-midnight-navy/85 border border-sunset-orange/40 rpg-shadow">
-            <span className="font-label text-label-md text-sunset-orange">
-              {"// ADVENTURE PATH"}
-            </span>
             <h2
               id="journey-title"
               className="font-display text-display-lg text-warm-cream"
@@ -59,6 +57,8 @@ export function Journey() {
             TRAIL MILESTONES
           </span>
         </div>
+
+        <JourneyGuardiansStage />
 
         <JourneyTimeline entries={journeyContent.entries} />
       </ScrollReveal>
