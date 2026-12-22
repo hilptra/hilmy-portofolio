@@ -31,6 +31,7 @@ export function AboutSpidermanStage() {
   const swingTlRef = useRef<gsap.core.Timeline | null>(null);
   const bubbleTimerRef = useRef<number | null>(null);
 
+  const poseTimerRef = useRef<number | null>(null);
   const patrolRef = useRef({
     initialized: false,
     x: 24,
@@ -128,7 +129,13 @@ export function AboutSpidermanStage() {
 
   // Reset swing if motion becomes disabled
   useEffect(() => {
-    if (!motionDisabled) return;
+    if (!motionDisabled) {
+      if (poseTimerRef.current !== null) {
+        window.clearTimeout(poseTimerRef.current);
+        poseTimerRef.current = null;
+      }
+      return;
+    }
     swingTlRef.current?.kill();
     swingTlRef.current = null;
     busyRef.current = false;
@@ -147,6 +154,9 @@ export function AboutSpidermanStage() {
       swingTlRef.current?.kill();
       if (bubbleTimerRef.current !== null) {
         window.clearTimeout(bubbleTimerRef.current);
+      }
+      if (poseTimerRef.current !== null) {
+        window.clearTimeout(poseTimerRef.current);
       }
     };
   }, []);
@@ -260,7 +270,11 @@ export function AboutSpidermanStage() {
 
     if (motionDisabled) {
       setPose({ state: "special", frame: 0 });
-      window.setTimeout(() => {
+      if (poseTimerRef.current !== null) {
+        window.clearTimeout(poseTimerRef.current);
+      }
+      poseTimerRef.current = window.setTimeout(() => {
+        poseTimerRef.current = null;
         setPose({ state: "idle", frame: 0 });
       }, 1000);
       return;

@@ -224,6 +224,9 @@ export function PortalGuardians() {
   const witchTlRef = useRef<gsap.core.Timeline | null>(null);
   const strangeBubbleTimerRef = useRef<number | null>(null);
   const witchBubbleTimerRef = useRef<number | null>(null);
+  const strangeCastTimerRef = useRef<number | null>(null);
+  const witchCastTimerRef = useRef<number | null>(null);
+  const contactCastTimerRef = useRef<number | null>(null);
 
   const patrolRef = useRef({
     initialized: false,
@@ -294,7 +297,21 @@ export function PortalGuardians() {
   }, [inView, motionDisabled]);
 
   useEffect(() => {
-    if (!motionDisabled) return;
+    if (!motionDisabled) {
+      if (strangeCastTimerRef.current !== null) {
+        window.clearTimeout(strangeCastTimerRef.current);
+        strangeCastTimerRef.current = null;
+      }
+      if (witchCastTimerRef.current !== null) {
+        window.clearTimeout(witchCastTimerRef.current);
+        witchCastTimerRef.current = null;
+      }
+      if (contactCastTimerRef.current !== null) {
+        window.clearTimeout(contactCastTimerRef.current);
+        contactCastTimerRef.current = null;
+      }
+      return;
+    }
 
     strangeTlRef.current?.kill();
     strangeTlRef.current = null;
@@ -339,6 +356,15 @@ export function PortalGuardians() {
       }
       if (witchBubbleTimerRef.current !== null) {
         window.clearTimeout(witchBubbleTimerRef.current);
+      }
+      if (strangeCastTimerRef.current !== null) {
+        window.clearTimeout(strangeCastTimerRef.current);
+      }
+      if (witchCastTimerRef.current !== null) {
+        window.clearTimeout(witchCastTimerRef.current);
+      }
+      if (contactCastTimerRef.current !== null) {
+        window.clearTimeout(contactCastTimerRef.current);
       }
     };
   }, []);
@@ -547,7 +573,13 @@ export function PortalGuardians() {
 
     if (motionDisabled) {
       setStrangeCast(true);
-      window.setTimeout(() => setStrangeCast(false), 1000);
+      if (strangeCastTimerRef.current !== null) {
+        window.clearTimeout(strangeCastTimerRef.current);
+      }
+      strangeCastTimerRef.current = window.setTimeout(() => {
+        strangeCastTimerRef.current = null;
+        setStrangeCast(false);
+      }, 1000);
       return;
     }
 
@@ -635,7 +667,13 @@ export function PortalGuardians() {
 
     if (motionDisabled) {
       setWitchCast(true);
-      window.setTimeout(() => setWitchCast(false), 1000);
+      if (witchCastTimerRef.current !== null) {
+        window.clearTimeout(witchCastTimerRef.current);
+      }
+      witchCastTimerRef.current = window.setTimeout(() => {
+        witchCastTimerRef.current = null;
+        setWitchCast(false);
+      }, 1000);
       return;
     }
 
@@ -809,7 +847,11 @@ export function PortalGuardians() {
       } else {
         setStrangeCast(true);
         setWitchCast(true);
-        window.setTimeout(() => {
+        if (contactCastTimerRef.current !== null) {
+          window.clearTimeout(contactCastTimerRef.current);
+        }
+        contactCastTimerRef.current = window.setTimeout(() => {
+          contactCastTimerRef.current = null;
           setStrangeCast(false);
           setWitchCast(false);
         }, 900);

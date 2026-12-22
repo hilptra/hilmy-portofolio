@@ -43,6 +43,8 @@ export function JourneyGuardiansStage() {
   const pantherTlRef = useRef<gsap.core.Timeline | null>(null);
   const capBubbleTimerRef = useRef<number | null>(null);
   const pantherBubbleTimerRef = useRef<number | null>(null);
+  const capPoseTimerRef = useRef<number | null>(null);
+  const pantherPoseTimerRef = useRef<number | null>(null);
 
   const patrolRef = useRef({
     initialized: false,
@@ -113,7 +115,17 @@ export function JourneyGuardiansStage() {
   }, [inView, motionDisabled]);
 
   useEffect(() => {
-    if (!motionDisabled) return;
+    if (!motionDisabled) {
+      if (capPoseTimerRef.current !== null) {
+        window.clearTimeout(capPoseTimerRef.current);
+        capPoseTimerRef.current = null;
+      }
+      if (pantherPoseTimerRef.current !== null) {
+        window.clearTimeout(pantherPoseTimerRef.current);
+        pantherPoseTimerRef.current = null;
+      }
+      return;
+    }
 
     capTlRef.current?.kill();
     capTlRef.current = null;
@@ -147,6 +159,12 @@ export function JourneyGuardiansStage() {
       }
       if (pantherBubbleTimerRef.current !== null) {
         window.clearTimeout(pantherBubbleTimerRef.current);
+      }
+      if (capPoseTimerRef.current !== null) {
+        window.clearTimeout(capPoseTimerRef.current);
+      }
+      if (pantherPoseTimerRef.current !== null) {
+        window.clearTimeout(pantherPoseTimerRef.current);
       }
     };
   }, []);
@@ -364,7 +382,11 @@ export function JourneyGuardiansStage() {
 
     if (motionDisabled) {
       setCapPose({ state: "special", frame: 0 });
-      window.setTimeout(() => {
+      if (capPoseTimerRef.current !== null) {
+        window.clearTimeout(capPoseTimerRef.current);
+      }
+      capPoseTimerRef.current = window.setTimeout(() => {
+        capPoseTimerRef.current = null;
         setCapPose({ state: "idle", frame: 0 });
       }, 900);
       return;
@@ -434,7 +456,11 @@ export function JourneyGuardiansStage() {
 
     if (motionDisabled) {
       setPantherPose({ state: "special", frame: 0 });
-      window.setTimeout(() => {
+      if (pantherPoseTimerRef.current !== null) {
+        window.clearTimeout(pantherPoseTimerRef.current);
+      }
+      pantherPoseTimerRef.current = window.setTimeout(() => {
+        pantherPoseTimerRef.current = null;
         setPantherPose({ state: "idle", frame: 0 });
       }, 900);
       return;
@@ -449,8 +475,18 @@ export function JourneyGuardiansStage() {
     pantherBusyRef.current = true;
     pantherTlRef.current?.kill();
 
+    const stageW = stageRef.current?.clientWidth || 340;
+    const spriteW = pantherBtn.offsetWidth || 56;
+    const capMax = Math.max(6 + 28, Math.floor(stageW * 0.44) - spriteW);
+    const pantherMax = Math.max(capMax + 24, stageW - spriteW - 6);
+    const pantherMin = Math.max(capMax + 14, Math.floor(stageW * 0.56));
     const dir = patrolRef.current.pantherDir;
-    const dashDist = dir * 24;
+    const currentX = patrolRef.current.pantherX;
+    const clampedTargetX = Math.max(
+      pantherMin,
+      Math.min(pantherMax, currentX + dir * 24),
+    );
+    const dashDist = clampedTargetX - currentX;
     const sparkNodes = sparks.querySelectorAll<HTMLElement>("[data-vspark]");
 
     const tl = gsap.timeline({

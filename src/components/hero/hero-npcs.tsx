@@ -62,7 +62,6 @@ export function HeroThorBadge() {
       frameMs={240}
       actionDelay={4800}
       specialDuration={900}
-      maxXOverride={192}
       hoverText="WORTHY!"
       specialText="THUNDER!"
       particleColors={["#74C0FC", "#FFE66D", "#FFF4DC"]}

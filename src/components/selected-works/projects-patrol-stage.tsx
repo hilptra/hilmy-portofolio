@@ -92,6 +92,9 @@ export function ProjectsPatrolStage() {
   const hulkTlRef = useRef<gsap.core.Timeline | null>(null);
   const thorBubbleTimerRef = useRef<number | null>(null);
   const hulkBubbleTimerRef = useRef<number | null>(null);
+  const thorPoseTimerRef = useRef<number | null>(null);
+  const hulkPoseTimerRef = useRef<number | null>(null);
+  const thorTargetRatioRef = useRef(0.5);
 
   // Patrol kinematics refs (mutated in rAF, never triggering React re-renders)
   const patrolRef = useRef({
@@ -169,7 +172,17 @@ export function ProjectsPatrolStage() {
 
   // Reset timelines and visuals when motion is disabled
   useEffect(() => {
-    if (!motionDisabled) return;
+    if (!motionDisabled) {
+      if (thorPoseTimerRef.current !== null) {
+        window.clearTimeout(thorPoseTimerRef.current);
+        thorPoseTimerRef.current = null;
+      }
+      if (hulkPoseTimerRef.current !== null) {
+        window.clearTimeout(hulkPoseTimerRef.current);
+        hulkPoseTimerRef.current = null;
+      }
+      return;
+    }
 
     thorTlRef.current?.kill();
     thorTlRef.current = null;
@@ -211,6 +224,12 @@ export function ProjectsPatrolStage() {
       }
       if (hulkBubbleTimerRef.current !== null) {
         window.clearTimeout(hulkBubbleTimerRef.current);
+      }
+      if (thorPoseTimerRef.current !== null) {
+        window.clearTimeout(thorPoseTimerRef.current);
+      }
+      if (hulkPoseTimerRef.current !== null) {
+        window.clearTimeout(hulkPoseTimerRef.current);
       }
     };
   }, []);
@@ -471,8 +490,48 @@ export function ProjectsPatrolStage() {
     const flameNodes = fireGroup.querySelectorAll<HTMLElement>("[data-flame]");
     const smokeNodes = fireGroup.querySelectorAll<HTMLElement>("[data-smoke]");
 
+    let active = true;
+
+    const syncOverlayGeometry = () => {
+      if (!active || !thorTlRef.current) return;
+      const currentStage = stageRef.current;
+      const currentOverlay = lightningOverlayRef.current;
+      if (!currentStage || !currentOverlay) return;
+
+      const w = currentStage.clientWidth || 340;
+      const minTarget = Math.max(44, Math.floor(w * 0.14));
+      const maxTarget = Math.max(minTarget + 32, Math.floor(w * 0.86));
+      const targetX = Math.max(
+        minTarget,
+        Math.min(maxTarget, Math.round(thorTargetRatioRef.current * w)),
+      );
+
+      if (targetZoneRef.current) {
+        gsap.set(targetZoneRef.current, { x: targetX });
+      }
+
+      const stageRect = currentStage.getBoundingClientRect();
+      const headerEl = document.querySelector("header");
+      const navbarBottom = headerEl
+        ? Math.max(0, Math.round(headerEl.getBoundingClientRect().bottom))
+        : 64;
+
+      const endX = Math.round(stageRect.left + targetX);
+      const endY = Math.round(stageRect.bottom - 4);
+      const startY = Math.min(navbarBottom, Math.max(0, endY - 100));
+      const height = Math.max(100, endY - startY);
+      const width = w < 640 ? 84 : 112;
+
+      currentOverlay.style.left = `${Math.round(endX - width / 2)}px`;
+      currentOverlay.style.top = `${startY}px`;
+      currentOverlay.style.width = `${width}px`;
+      currentOverlay.style.height = `${height}px`;
+    };
+
     const tl = gsap.timeline({
       onComplete: () => {
+        active = false;
+        gsap.ticker.remove(syncOverlayGeometry);
         thorTlRef.current = null;
         thorBusyRef.current = false;
         setLightningBox(null);
@@ -484,6 +543,8 @@ export function ProjectsPatrolStage() {
       },
     });
     thorTlRef.current = tl;
+    syncOverlayGeometry();
+    gsap.ticker.add(syncOverlayGeometry);
 
     // 1–3. Thor stops, raises Mjolnir, energy gathers around hammer
     tl.call(() => {
@@ -650,6 +711,8 @@ export function ProjectsPatrolStage() {
       .to({}, { duration: 0.2 });
 
     return () => {
+      active = false;
+      gsap.ticker.remove(syncOverlayGeometry);
       tl.kill();
     };
   }, [lightningBox, motionDisabled]);
@@ -662,7 +725,11 @@ export function ProjectsPatrolStage() {
 
     if (motionDisabled) {
       setThorPose({ state: "special", frame: 0 });
-      window.setTimeout(() => {
+      if (thorPoseTimerRef.current !== null) {
+        window.clearTimeout(thorPoseTimerRef.current);
+      }
+      thorPoseTimerRef.current = window.setTimeout(() => {
+        thorPoseTimerRef.current = null;
         setThorPose({ state: "idle", frame: 0 });
       }, 900);
       return;
@@ -681,6 +748,7 @@ export function ProjectsPatrolStage() {
     const targetX = Math.round(
       minTarget + Math.random() * (maxTarget - minTarget),
     );
+    thorTargetRatioRef.current = targetX / w;
 
     const stageRect = stage.getBoundingClientRect();
     const headerEl = document.querySelector("header");
@@ -711,7 +779,11 @@ export function ProjectsPatrolStage() {
 
     if (motionDisabled) {
       setHulkPose({ state: "special", frame: 0 });
-      window.setTimeout(() => {
+      if (hulkPoseTimerRef.current !== null) {
+        window.clearTimeout(hulkPoseTimerRef.current);
+      }
+      hulkPoseTimerRef.current = window.setTimeout(() => {
+        hulkPoseTimerRef.current = null;
         setHulkPose({ state: "idle", frame: 0 });
       }, 900);
       return;
@@ -738,7 +810,12 @@ export function ProjectsPatrolStage() {
     hulkBusyRef.current = true;
     hulkTlRef.current?.kill();
 
-    const hulkX = patrolRef.current.hulkX + (hulkBtn.offsetWidth || 64) / 2;
+    const rawHulkX = patrolRef.current.hulkX + (hulkBtn.offsetWidth || 64) / 2;
+    const stageWidth = stage.clientWidth || 340;
+    const hulkX = Math.max(
+      48,
+      Math.min(Math.max(48, stageWidth - 48), rawHulkX),
+    );
     gsap.set(hulkImpactZone, { x: hulkX });
 
     const debrisNodes =
