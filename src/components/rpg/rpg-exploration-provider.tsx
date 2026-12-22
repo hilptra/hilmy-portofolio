@@ -112,97 +112,91 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
     timersMapRef.current.delete(key);
   }, []);
 
-  const startToastExit = useCallback(
-    (key: number) => {
-      const existing = timersMapRef.current.get(key);
+  const startToastExit = useCallback((key: number) => {
+    if (motionReducedRef.current) {
+      setToasts((prev) => prev.filter((item) => item.key !== key));
+      return;
+    }
+
+    setToasts((prev) =>
+      prev.map((item) => (item.key === key ? { ...item, exiting: true } : item)),
+    );
+  }, []);
+
+  const enqueueToasts = useCallback((items: readonly ToastInput[]) => {
+    if (items.length === 0) return;
+
+    const addedItems: ExplorationToastItem[] = items.map((entry) => ({
+      ...entry,
+      key: nextKeyRef.current++,
+      exiting: false,
+    }));
+
+    setToasts((prev) => {
+      const combined = [...prev, ...addedItems];
+      const activeItems = combined.filter((item) => !item.exiting);
+      if (activeItems.length <= MAX_VISIBLE_TOASTS) {
+        return combined;
+      }
+
+      const overflowCount = activeItems.length - MAX_VISIBLE_TOASTS;
+      const exitSet = new Set(
+        activeItems.slice(0, overflowCount).map((item) => item.key),
+      );
+
+      if (motionReducedRef.current) {
+        return combined.filter((item) => !exitSet.has(item.key));
+      }
+
+      return combined.map((item) =>
+        exitSet.has(item.key) ? { ...item, exiting: true } : item,
+      );
+    });
+  }, []);
+
+  // Synchronize stay & exit timers declaratively outside React state updaters (Strict Mode safe)
+  useEffect(() => {
+    const currentKeys = new Set(toasts.map((item) => item.key));
+    for (const existingKey of Array.from(timersMapRef.current.keys())) {
+      if (!currentKeys.has(existingKey)) {
+        clearToastTimers(existingKey);
+      }
+    }
+
+    for (const item of toasts) {
+      const existing = timersMapRef.current.get(item.key);
+      if (!item.exiting) {
+        if (!existing?.stay) {
+          const stayTimer = window.setTimeout(() => {
+            startToastExit(item.key);
+          }, TOAST_STAY_MS);
+          timersMapRef.current.set(item.key, {
+            ...existing,
+            stay: stayTimer,
+          });
+        }
+        continue;
+      }
+
       if (existing?.stay !== undefined) {
         window.clearTimeout(existing.stay);
         existing.stay = undefined;
       }
-      if (existing?.exit !== undefined) return;
 
-      if (motionReducedRef.current) {
-        clearToastTimers(key);
-        setToasts((prev) => prev.filter((item) => item.key !== key));
-        return;
+      if (motionReduced) {
+        clearToastTimers(item.key);
+        continue;
       }
 
-      setToasts((prev) =>
-        prev.map((item) =>
-          item.key === key ? { ...item, exiting: true } : item,
-        ),
-      );
-
-      const exitTimer = window.setTimeout(() => {
-        clearToastTimers(key);
-        setToasts((prev) => prev.filter((item) => item.key !== key));
-      }, TOAST_EXIT_MS);
-
-      timersMapRef.current.set(key, { exit: exitTimer });
-    },
-    [clearToastTimers],
-  );
-
-  const enqueueToasts = useCallback(
-    (items: readonly ToastInput[]) => {
-      if (items.length === 0) return;
-
-      const addedItems: ExplorationToastItem[] = items.map((entry) => ({
-        ...entry,
-        key: nextKeyRef.current++,
-        exiting: false,
-      }));
-
-      for (const item of addedItems) {
-        const stayTimer = window.setTimeout(() => {
-          startToastExit(item.key);
-        }, TOAST_STAY_MS);
-        timersMapRef.current.set(item.key, { stay: stayTimer });
+      if (existing?.exit === undefined) {
+        const exitTimer = window.setTimeout(() => {
+          clearToastTimers(item.key);
+          setToasts((curr) => curr.filter((t) => t.key !== item.key));
+        }, TOAST_EXIT_MS);
+        timersMapRef.current.set(item.key, { exit: exitTimer });
       }
-
-      setToasts((prev) => {
-        const combined = [...prev, ...addedItems];
-        const activeItems = combined.filter((item) => !item.exiting);
-        if (activeItems.length <= MAX_VISIBLE_TOASTS) {
-          return combined;
-        }
-
-        // Fade out oldest active toasts so at most 2 remain active/visible
-        const overflowCount = activeItems.length - MAX_VISIBLE_TOASTS;
-        const keysToExit = activeItems
-          .slice(0, overflowCount)
-          .map((item) => item.key);
-
-        for (const oldKey of keysToExit) {
-          const entry = timersMapRef.current.get(oldKey);
-          if (entry?.stay !== undefined) {
-            window.clearTimeout(entry.stay);
-            entry.stay = undefined;
-          }
-          if (motionReducedRef.current) {
-            clearToastTimers(oldKey);
-          } else if (entry?.exit === undefined) {
-            const exitTimer = window.setTimeout(() => {
-              clearToastTimers(oldKey);
-              setToasts((curr) => curr.filter((t) => t.key !== oldKey));
-            }, TOAST_EXIT_MS);
-            timersMapRef.current.set(oldKey, { exit: exitTimer });
-          }
-        }
-
-        if (motionReducedRef.current) {
-          const exitSet = new Set(keysToExit);
-          return combined.filter((item) => !exitSet.has(item.key));
-        }
-
-        const exitSet = new Set(keysToExit);
-        return combined.map((item) =>
-          exitSet.has(item.key) ? { ...item, exiting: true } : item,
-        );
-      });
-    },
-    [clearToastTimers, startToastExit],
-  );
+    }
+  }, [toasts, motionReduced, clearToastTimers, startToastExit]);
 
   // Hydrate store, subscribe to newly unlocked quests & artifacts, and observe all 6 sections
   useEffect(() => {
@@ -223,7 +217,6 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
           const id = entry.target.id;
           if (VALID_SECTION_SET.has(id)) {
             discoverSection(id as SectionId);
-            observer.unobserve(entry.target);
           }
         }
       },
@@ -237,9 +230,22 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
       }
     }
 
+    const checkNearBottom = () => {
+      if (
+        window.scrollY + window.innerHeight >=
+        document.documentElement.scrollHeight - 24
+      ) {
+        discoverSection("contact");
+      }
+    };
+
+    checkNearBottom();
+    window.addEventListener("scroll", checkNearBottom, { passive: true });
+
     const timersMap = timersMapRef.current;
     return () => {
       observer.disconnect();
+      window.removeEventListener("scroll", checkNearBottom);
       unsubscribeQuests();
       unsubscribeArtifacts();
       cleanupStorage();
@@ -365,7 +371,7 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
                     type="button"
                     onClick={() => startToastExit(item.key)}
                     aria-label={`Dismiss ${titleText} notification`}
-                    className="inline-flex size-6 shrink-0 items-center justify-center rounded-xs text-on-surface-variant hover:bg-deep-blue hover:text-coral-red font-label text-xs transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
+                    className="relative inline-flex size-6 shrink-0 items-center justify-center rounded-xs text-on-surface-variant hover:bg-deep-blue hover:text-coral-red font-label text-xs transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow after:content-[''] after:absolute after:-inset-2.5"
                   >
                     ×
                   </button>

@@ -529,6 +529,19 @@ export const WorldMapModal = memo(function WorldMapModal({
           block: "start",
         });
         window.history.replaceState(null, "", `#${targetId}`);
+
+        const hadTabIndex = targetEl.hasAttribute("tabindex");
+        if (!hadTabIndex) {
+          targetEl.setAttribute("tabindex", "-1");
+          targetEl.addEventListener(
+            "blur",
+            () => {
+              targetEl.removeAttribute("tabindex");
+            },
+            { once: true },
+          );
+        }
+        targetEl.focus({ preventScroll: true });
       }
       return;
     }

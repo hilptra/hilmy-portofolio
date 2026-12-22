@@ -186,7 +186,11 @@ function statesEqual(a: ExplorationState, b: ExplorationState): boolean {
     a.talkedNpcIds.length === b.talkedNpcIds.length &&
     a.visitedSections.every((val, i) => val === b.visitedSections[i]) &&
     a.completedQuestIds.every((val, i) => val === b.completedQuestIds[i]) &&
-    a.collectedIds.every((val, i) => val === b.collectedIds[i])
+    a.unlockedAchievements.every(
+      (val, i) => val === b.unlockedAchievements[i],
+    ) &&
+    a.collectedIds.every((val, i) => val === b.collectedIds[i]) &&
+    a.talkedNpcIds.every((val, i) => val === b.talkedNpcIds[i])
   );
 }
 
