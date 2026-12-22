@@ -61,19 +61,15 @@ export function Contact() {
       </div>
 
       <ScrollReveal className="relative z-10 container-page section-space">
-        <div data-reveal className="island-base">
+        <div data-reveal className="relative island-base">
+          <PortalGuardians />
           <div className="rounded bg-dark-teal border-2 border-turquoise rpg-shadow-lg overflow-hidden grid grid-cols-12 items-stretch">
             {/* 3D R3F Warp Portal Stage (5 cols) with CSS fallback */}
-            <PortalStage>
-              <PortalGuardians />
-            </PortalStage>
+            <PortalStage />
 
             {/* Contact Info & Action Cards (7 cols) */}
             <div className="col-span-12 lg:col-span-7 p-6 sm:p-gutter-xl flex flex-col justify-between gap-gutter-lg">
               <div className="flex flex-col gap-gutter-sm">
-                <span className="font-label text-label-md text-turquoise">
-                  {"// FINAL DESTINATION"}
-                </span>
                 <h2
                   id="contact-title"
                   className="font-display text-display-lg text-warm-cream"

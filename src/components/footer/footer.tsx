@@ -43,14 +43,6 @@ export function Footer() {
                 </a>
               ))}
             </nav>
-
-            <a
-              href="#home"
-              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-sm bg-dark-teal border-2 border-pixel-yellow hover:bg-pixel-yellow hover:text-midnight-navy font-label text-label-md text-pixel-yellow transition-colors duration-120"
-            >
-              <span aria-hidden="true">↑</span>
-              Back to Top
-            </a>
           </div>
         </div>
 
