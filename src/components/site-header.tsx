@@ -466,7 +466,7 @@ export function SiteHeader() {
             aria-expanded={open}
             aria-controls="mobile-menu"
             onClick={() => setOpen((value) => !value)}
-            className="flex size-11 items-center justify-center rounded-sm border-2 border-turquoise bg-dark-teal text-warm-cream rpg-shadow rpg-btn-press md:hidden"
+            className="flex size-11 cursor-pointer items-center justify-center rounded-sm border-2 border-turquoise bg-dark-teal text-warm-cream rpg-shadow rpg-btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise md:hidden"
           >
             <svg
               aria-hidden="true"
@@ -502,41 +502,56 @@ export function SiteHeader() {
       {/* Mobile HUD drawer */}
       <div
         id="mobile-menu"
-        hidden={!open}
-        className="border-t-2 border-outline-variant bg-midnight-navy px-page-margin py-gutter-md md:hidden"
+        aria-hidden={!open}
+        className={`absolute inset-x-0 top-full z-40 grid border-b-2 bg-midnight-navy/98 backdrop-blur-md shadow-[0_8px_24px_rgba(13,16,36,0.55)] md:hidden ${
+          motionPaused
+            ? "transition-none"
+            : "transition-[grid-template-rows,opacity,visibility] duration-150 ease-out"
+        } ${
+          open
+            ? "visible grid-rows-[1fr] border-outline-variant opacity-100"
+            : "invisible pointer-events-none grid-rows-[0fr] border-transparent opacity-0"
+        }`}
       >
-        <ul className="flex flex-col gap-gutter-xs">
-          {navItems.map((item) => {
-            const isActive = active === item.id;
-            return (
-              <li key={item.id}>
-                <a
-                  href={`#${item.id}`}
-                  aria-current={isActive ? "location" : undefined}
-                  onClick={() => {
-                    lockSection(item.id);
-                    setOpen(false);
-                  }}
-                  className={`flex min-h-12 items-center justify-between rounded-sm border px-4 font-label text-label-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
-                    motionPaused ? "transition-none" : "transition-colors duration-120"
-                  } ${
-                    isActive
-                      ? "border-turquoise bg-dark-teal text-pixel-yellow"
-                      : "border-transparent text-on-surface-variant hover:border-outline-variant/80 hover:bg-dark-teal hover:text-warm-cream"
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  {isActive && (
-                    <span
-                      aria-hidden="true"
-                      className="size-2 bg-pixel-yellow"
-                    />
-                  )}
-                </a>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="overflow-hidden">
+          <nav
+            aria-label="Mobile world navigation"
+            className="border-t-2 border-outline-variant px-page-margin py-gutter-md"
+          >
+            <ul className="flex flex-col gap-gutter-xs">
+              {navItems.map((item) => {
+                const isActive = active === item.id;
+                return (
+                  <li key={item.id}>
+                    <a
+                      href={`#${item.id}`}
+                      aria-current={isActive ? "location" : undefined}
+                      onClick={() => {
+                        lockSection(item.id);
+                        setOpen(false);
+                      }}
+                      className={`flex min-h-12 items-center justify-between rounded-sm border px-4 font-label text-label-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
+                        motionPaused ? "transition-none" : "transition-colors duration-120"
+                      } ${
+                        isActive
+                          ? "border-turquoise bg-dark-teal text-pixel-yellow"
+                          : "border-transparent text-on-surface-variant hover:border-outline-variant/80 hover:bg-dark-teal hover:text-warm-cream"
+                      }`}
+                    >
+                      <span>{item.label}</span>
+                      {isActive && (
+                        <span
+                          aria-hidden="true"
+                          className="size-2 bg-pixel-yellow"
+                        />
+                      )}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </div>
       </div>
     </header>
   );
