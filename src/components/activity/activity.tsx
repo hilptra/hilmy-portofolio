@@ -51,6 +51,16 @@ export function Activity() {
           accentTone="turquoise"
         />
       </ScrollReveal>
+
+      {/* Seamless Terrain Transition: Night Ridge into Moonlit Harbor */}
+      <div className="pointer-events-none relative z-10 w-full" aria-hidden="true">
+        <div className="h-3 w-full pixel-cobble-path border-t-2 border-midnight-navy" />
+        <div className="h-5 w-full bg-midnight-navy/95 flex items-start justify-between px-6 sm:px-16">
+          <span className="w-3 h-3 bg-turquoise/80 border border-midnight-navy -mt-2" />
+          <span className="w-3 h-3 bg-pixel-yellow/80 border border-midnight-navy -mt-2" />
+          <span className="w-3 h-3 bg-lavender/80 border border-midnight-navy -mt-2" />
+        </div>
+      </div>
     </section>
   );
 }

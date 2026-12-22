@@ -1,7 +1,7 @@
 import type { MilestoneEntry } from "./activity";
 
 export const certificationContent = {
-  eyebrow: "Certifications & Learning Milestones",
+  eyebrow: "Verified Certifications",
   title: "Certification",
   entries: [
     {
@@ -63,22 +63,6 @@ export const certificationContent = {
       ],
       linkUrl: "https://www.dicoding.com/certificates/MRZM6L06KPYQ",
       linkLabel: "View Credential",
-    },
-    {
-      id: "frontend-web-fundamentals",
-      index: "04",
-      title: "Front-End Web Development Fundamentals",
-      organization: "Learning Milestone (Issuer Not Specified)",
-      period: "2023",
-      category: "Learning Milestone",
-      summary:
-        "Learning record covering HTML, CSS, JavaScript, and building responsive, interactive web interfaces.",
-      note: "Exact certificate title and provider for this 2023 record are not clearly stated in the CV; listed as a learning milestone without unverified credential claims.",
-      details: [
-        "HTML structure and semantics",
-        "CSS styling and responsive layout",
-        "JavaScript for interactive web interfaces",
-      ],
     },
   ] satisfies readonly MilestoneEntry[],
 } as const;
