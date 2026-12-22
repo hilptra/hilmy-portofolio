@@ -47,11 +47,29 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    if (activeSlug && !dialog.open) {
-      dialog.showModal();
-    } else if (!activeSlug && dialog.open) {
-      dialog.close();
+    if (!activeSlug) {
+      if (dialog.open) dialog.close();
+      return;
     }
+
+    const scrollbarWidth =
+      window.innerWidth - document.documentElement.clientWidth;
+    const prevOverflow = document.body.style.overflow;
+    const prevPaddingRight = document.body.style.paddingRight;
+
+    document.body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
+    }
+
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.body.style.paddingRight = prevPaddingRight;
+    };
   }, [activeSlug]);
 
   function openProject(
@@ -226,7 +244,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                   <button
                     type="button"
                     onClick={(event) => openProject(project.slug, event)}
-                    className={`inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 rounded-sm bg-deep-blue text-warm-cream border ${theme.btnHover} font-label text-label-md transition-colors duration-120 cursor-pointer`}
+                    className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-sm bg-deep-blue text-warm-cream border ${theme.btnHover} font-label text-label-md transition-colors duration-120 cursor-pointer`}
                   >
                     Inspect Region
                   </button>
@@ -236,7 +254,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                       href={project.liveUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-10 items-center gap-1 font-label text-label-sm text-on-surface-variant hover:text-pixel-yellow transition-colors duration-120"
+                      className="inline-flex min-h-11 items-center gap-1 font-label text-label-sm text-on-surface-variant hover:text-pixel-yellow transition-colors duration-120"
                     >
                       Live Site
                       <span aria-hidden="true">↗</span>
@@ -246,7 +264,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                       href={project.repositoryUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-10 items-center gap-1 font-label text-label-sm text-on-surface-variant hover:text-pixel-yellow transition-colors duration-120"
+                      className="inline-flex min-h-11 items-center gap-1 font-label text-label-sm text-on-surface-variant hover:text-pixel-yellow transition-colors duration-120"
                     >
                       Source
                       <span aria-hidden="true">↗</span>

@@ -184,7 +184,7 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
                 onClick={() =>
                   setSelectedId((prev) => (prev === entry.id ? "" : entry.id))
                 }
-                className="inline-flex min-h-9 items-center gap-1.5 px-3 py-1 rounded-sm bg-midnight-navy text-warm-cream border border-outline-variant hover:border-pixel-yellow font-label text-label-sm transition-colors duration-120 cursor-pointer"
+                className="inline-flex min-h-11 items-center gap-1.5 px-3 py-1 rounded-sm bg-midnight-navy text-warm-cream border border-outline-variant hover:border-pixel-yellow font-label text-label-sm transition-colors duration-120 cursor-pointer"
               >
                 <span>{isExpanded ? "Hide Log" : "Inspect Log"}</span>
                 <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>

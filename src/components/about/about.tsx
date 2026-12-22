@@ -87,7 +87,7 @@ export function About() {
           />
 
           {/* Biography & Philosophy Dialogue Panel (8 cols) */}
-          <div className="col-span-12 lg:col-span-8 flex flex-col gap-3.5 lg:gap-4">
+          <div className="col-span-12 lg:col-span-8 mt-14 sm:mt-16 lg:mt-0 flex flex-col gap-3.5 lg:gap-4">
             <article
               data-reveal
               className="relative rounded bg-deep-blue border-2 border-sunset-orange rpg-shadow p-4 sm:p-5 flex flex-col gap-3"

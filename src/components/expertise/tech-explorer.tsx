@@ -195,7 +195,7 @@ export function TechExplorer({
             role="tab"
             aria-selected={activeFilter === "all"}
             onClick={() => handleFilterSelect("all")}
-            className={`min-h-9 px-3 py-1.5 rounded-sm font-label text-label-md transition-colors duration-120 cursor-pointer ${
+            className={`min-h-11 px-3 py-1.5 rounded-sm font-label text-label-md transition-colors duration-120 cursor-pointer ${
               activeFilter === "all"
                 ? "bg-pixel-yellow text-midnight-navy font-semibold"
                 : "bg-transparent text-on-surface-variant hover:text-warm-cream"
@@ -214,7 +214,7 @@ export function TechExplorer({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => handleFilterSelect(category.id)}
-                className={`min-h-9 px-3 py-1.5 rounded-sm font-label text-label-md transition-colors duration-120 cursor-pointer ${
+                className={`min-h-11 px-3 py-1.5 rounded-sm font-label text-label-md transition-colors duration-120 cursor-pointer ${
                   isActive
                     ? "bg-pixel-yellow text-midnight-navy font-semibold"
                     : `bg-transparent ${style.tabText} hover:text-warm-cream`
