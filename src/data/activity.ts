@@ -8,6 +8,9 @@ export interface MilestoneEntry {
   summary: string;
   details?: readonly string[];
   note?: string;
+  credentialId?: string;
+  expiresAt?: string;
+  skills?: readonly string[];
   linkUrl?: string;
   linkLabel?: string;
 }

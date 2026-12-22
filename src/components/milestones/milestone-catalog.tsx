@@ -248,6 +248,40 @@ export function MilestoneCatalog({
               </button>
             </div>
 
+            {(activeEntry.credentialId || activeEntry.expiresAt) && (
+              <dl className="grid grid-cols-1 gap-3 border-b border-outline-variant pb-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-0.5">
+                  <dt className="font-label text-label-sm uppercase text-turquoise">
+                    Issuer
+                  </dt>
+                  <dd className="font-body text-body-sm text-warm-cream">
+                    {activeEntry.organization}
+                  </dd>
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <dt className="font-label text-label-sm uppercase text-turquoise">
+                    Issued
+                  </dt>
+                  <dd className="font-body text-body-sm text-warm-cream">
+                    {activeEntry.period}
+                    {activeEntry.expiresAt
+                      ? ` · Expires ${activeEntry.expiresAt}`
+                      : ""}
+                  </dd>
+                </div>
+                {activeEntry.credentialId && (
+                  <div className="flex flex-col gap-0.5 sm:col-span-2">
+                    <dt className="font-label text-label-sm uppercase text-turquoise">
+                      Credential ID
+                    </dt>
+                    <dd className="font-label text-label-sm text-pixel-yellow break-all">
+                      {activeEntry.credentialId}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            )}
+
             <div className="flex flex-col gap-2">
               <h4 className="font-label text-label-sm uppercase text-sunset-orange">
                 Summary
@@ -256,6 +290,24 @@ export function MilestoneCatalog({
                 {activeEntry.summary}
               </p>
             </div>
+
+            {activeEntry.skills && activeEntry.skills.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <h4 className="font-label text-label-sm uppercase text-sunset-orange">
+                  Skills
+                </h4>
+                <ul className="flex flex-wrap gap-2">
+                  {activeEntry.skills.map((skill) => (
+                    <li
+                      key={skill}
+                      className="rounded-xs border border-sky-blue/50 bg-midnight-navy px-2.5 py-1 font-label text-label-sm text-sky-blue"
+                    >
+                      {skill}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {activeEntry.details && activeEntry.details.length > 0 && (
               <div className="flex flex-col gap-3">
