@@ -4,7 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import type { HeroSpriteState } from "@/components/pixel-sprites/hero-sprites";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
 import { useTranslations } from "@/lib/i18n/use-translations";
-import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
+import {
+  useDocumentVisible,
+  useGlobalMotionPaused,
+} from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 
@@ -61,6 +64,7 @@ export function ActivityHeroesStage() {
   });
 
   const globalPaused = useGlobalMotionPaused();
+  const docVisible = useDocumentVisible();
   const [reducedMotion, setReducedMotion] = useState(false);
   const [inView, setInView] = useState(false);
 
@@ -150,13 +154,14 @@ export function ActivityHeroesStage() {
 
     applyStaticTransforms();
 
-    if (motionDisabled || !inView) {
+    if (motionDisabled || !inView || !docVisible) {
       return;
     }
 
     let rafId = 0;
     let lastTime = performance.now();
-    let lastAntFrameAt = lastTime;
+    let antStep = 0;
+    let antStepTimer = 0;
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
@@ -188,21 +193,30 @@ export function ActivityHeroesStage() {
 
         const breathY = paused ? Math.sin(sim.antPhase) * 1.5 : 0;
         antPos.style.transform = `translate3d(${sim.antX.toFixed(2)}px, ${breathY.toFixed(2)}px, 0)`;
+
+        if (!paused) {
+          antStepTimer += dt * 1000;
+          if (antStepTimer >= 280) {
+            antStepTimer = 0;
+            antStep = (antStep + 1) % 2;
+          }
+        } else {
+          antStep = 0;
+          antStepTimer = 0;
+        }
+        const antBobY = paused ? 0 : antStep === 0 ? -1 : 0.7;
         if (antFlipRef.current) {
-          antFlipRef.current.style.transform = `scaleX(${sim.antDir})`;
+          antFlipRef.current.style.transform = `scaleX(${sim.antDir}) translateY(${antBobY}px)`;
         }
         if (antHelmetRef.current) {
           const pulse = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(sim.antPhase * 1.5));
           antHelmetRef.current.style.opacity = pulse.toFixed(2);
         }
 
-        if (now - lastAntFrameAt >= 280) {
-          lastAntFrameAt = now;
-          setAntPose((prev) => ({
-            state: paused ? "idle" : "walk",
-            frame: (prev.frame + 1) % 2,
-          }));
-        }
+        const nextState: HeroSpriteState = paused ? "idle" : "walk";
+        setAntPose((prev) =>
+          prev.state === nextState ? prev : { state: nextState, frame: 0 },
+        );
       }
 
       // Wasp idle low hover/walk right above the card border + active wing flap
@@ -234,7 +248,7 @@ export function ActivityHeroesStage() {
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [motionDisabled, inView]);
+  }, [motionDisabled, inView, docVisible]);
 
   function showAntCue(text: string, ms = 1400) {
     setAntBubble(text);

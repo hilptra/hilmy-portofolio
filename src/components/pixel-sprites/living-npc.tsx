@@ -7,7 +7,10 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
+import {
+  useDocumentVisible,
+  useGlobalMotionPaused,
+} from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
 import type { HeroSpriteKey, HeroSpriteState } from "./hero-sprites";
 import { PixelSprite } from "./pixel-sprite";
@@ -92,6 +95,8 @@ export function LivingNpc({
   const flipRef = useRef<HTMLSpanElement>(null);
   const bubbleRef = useRef<HTMLSpanElement>(null);
 
+  const docVisible = useDocumentVisible();
+  const [inView, setInView] = useState(true);
   const [spritePose, setSpritePose] = useState<{
     state: HeroSpriteState;
     frame: number;
@@ -310,7 +315,9 @@ export function LivingNpc({
     if (stage && "IntersectionObserver" in window) {
       observer = new IntersectionObserver(
         (entries) => {
-          sim.inView = entries[0]?.isIntersecting ?? true;
+          const nextInView = entries[0]?.isIntersecting ?? true;
+          sim.inView = nextInView;
+          setInView(nextInView);
         },
         { rootMargin: "120px" },
       );
@@ -336,7 +343,7 @@ export function LivingNpc({
     const sim = simRef.current;
     const stage = el.parentElement;
 
-    if (effectivePaused) {
+    if (effectivePaused || !inView || !docVisible) {
       activeTweenRef.current?.kill();
       activeTweenRef.current = null;
       if (timersRef.current.special !== null) {
@@ -355,7 +362,11 @@ export function LivingNpc({
         flipRef.current.style.transform = `scaleX(${sim.dir})`;
       }
       const resetRaf = window.requestAnimationFrame(() => {
-        setSpritePose({ state: "idle", frame: 0 });
+        setSpritePose((prev) =>
+          prev.state === "idle" && prev.frame === 0
+            ? prev
+            : { state: "idle", frame: 0 },
+        );
       });
       return () => {
         window.cancelAnimationFrame(resetRaf);
@@ -382,7 +393,6 @@ export function LivingNpc({
         if (now - sim.lastFrameTime >= frameMs) {
           sim.lastFrameTime = now;
           sim.frame = (sim.frame + 1) % 6;
-          setSpritePose({ state: sim.state, frame: sim.frame });
         }
 
         if (!sim.pausedByHover && !sim.busy && sim.state === "walk") {
@@ -414,22 +424,36 @@ export function LivingNpc({
             triggerSpecial();
           } else if (roll < 0.52 && specialType === "spiderman-swing") {
             sim.state = "jump";
-            setSpritePose({ state: "jump", frame: sim.frame });
+            setSpritePose((prev) =>
+              prev.state === "jump" ? prev : { state: "jump", frame: 0 },
+            );
             sim.nextActionAt = now + 750;
           } else if (roll < 0.7) {
             sim.state = "idle";
-            setSpritePose({ state: "idle", frame: sim.frame });
+            setSpritePose((prev) =>
+              prev.state === "idle" ? prev : { state: "idle", frame: 0 },
+            );
             sim.nextActionAt = now + 1400;
           } else {
             sim.state = "walk";
-            setSpritePose({ state: "walk", frame: sim.frame });
+            setSpritePose((prev) =>
+              prev.state === "walk" ? prev : { state: "walk", frame: 0 },
+            );
             sim.nextActionAt = now + 2600 + Math.random() * 1400;
           }
         }
 
+        const bobY =
+          sim.state === "walk"
+            ? sim.frame % 2 === 0
+              ? -1
+              : 0.7
+            : sim.state === "idle" && sim.frame % 2 === 1
+              ? -0.8
+              : 0;
         el.style.transform = `translate3d(${sim.x.toFixed(1)}px, ${sim.y.toFixed(1)}px, 0)`;
         if (flipRef.current) {
-          flipRef.current.style.transform = `scaleX(${sim.dir})`;
+          flipRef.current.style.transform = `scaleX(${sim.dir}) translateY(${bobY}px)`;
         }
       } else {
         sim.lastStepTime = now;
@@ -445,7 +469,7 @@ export function LivingNpc({
     };
     // Static stage config props do not change after mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [effectivePaused]);
+  }, [effectivePaused, inView, docVisible]);
 
   useEffect(() => {
     const container = cursorContainerRef?.current;

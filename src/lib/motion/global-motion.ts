@@ -40,3 +40,32 @@ export function isGlobalMotionPaused() {
 export function useGlobalMotionPaused(): boolean {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
+
+function subscribeVisibility(listener: () => void) {
+  if (typeof document === "undefined") return () => {};
+  document.addEventListener("visibilitychange", listener);
+  return () => {
+    document.removeEventListener("visibilitychange", listener);
+  };
+}
+
+function getVisibilitySnapshot(): boolean {
+  if (typeof document === "undefined") return true;
+  return !document.hidden;
+}
+
+function getVisibilityServerSnapshot(): boolean {
+  return true;
+}
+
+/**
+ * Returns true while the browser tab/document is visible (`!document.hidden`),
+ * backed by a single shared `visibilitychange` listener via useSyncExternalStore.
+ */
+export function useDocumentVisible(): boolean {
+  return useSyncExternalStore(
+    subscribeVisibility,
+    getVisibilitySnapshot,
+    getVisibilityServerSnapshot,
+  );
+}

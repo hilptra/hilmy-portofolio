@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { HeroSpriteState } from "@/components/pixel-sprites/hero-sprites";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
-import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
+import {
+  useDocumentVisible,
+  useGlobalMotionPaused,
+} from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 
@@ -62,6 +65,7 @@ export function JourneyGuardiansStage() {
   });
 
   const globalPaused = useGlobalMotionPaused();
+  const docVisible = useDocumentVisible();
   const [reducedMotion, setReducedMotion] = useState(false);
   const [inView, setInView] = useState(false);
 
@@ -225,12 +229,14 @@ export function JourneyGuardiansStage() {
     capFlip.style.transform = `scaleX(${p.capDir})`;
     pantherFlip.style.transform = `scaleX(${p.pantherDir})`;
 
-    if (motionDisabled || !inView) return;
+    if (motionDisabled || !inView || !docVisible) return;
 
     let rafId = 0;
     let lastTime = performance.now();
     let capFrameTimer = 0;
+    let capStep = 0;
     let pantherFrameTimer = 0;
+    let pantherStep = 0;
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
@@ -246,24 +252,33 @@ export function JourneyGuardiansStage() {
             p.capX = capMax;
             p.capDir = -1;
             p.capPauseUntil = now + 600;
-            setCapPose((prev) => ({ ...prev, state: "idle" }));
+            capStep = 0;
+            capFrameTimer = 0;
+            setCapPose((prev) =>
+              prev.state === "idle" ? prev : { ...prev, state: "idle" },
+            );
           } else if (p.capX <= capMin) {
             p.capX = capMin;
             p.capDir = 1;
             p.capPauseUntil = now + 600;
-            setCapPose((prev) => ({ ...prev, state: "idle" }));
+            capStep = 0;
+            capFrameTimer = 0;
+            setCapPose((prev) =>
+              prev.state === "idle" ? prev : { ...prev, state: "idle" },
+            );
           } else {
             capFrameTimer += dt * 1000;
             if (capFrameTimer >= 240) {
               capFrameTimer = 0;
-              setCapPose((prev) => ({
-                state: "walk",
-                frame: (prev.frame + 1) % 2,
-              }));
+              capStep = (capStep + 1) % 2;
             }
+            setCapPose((prev) =>
+              prev.state === "walk" ? prev : { state: "walk", frame: 0 },
+            );
           }
+          const capBobY = now < p.capPauseUntil ? 0 : capStep === 0 ? -1 : 0.7;
           capPos.style.transform = `translate3d(${p.capX}px, 0px, 0)`;
-          capFlip.style.transform = `scaleX(${p.capDir})`;
+          capFlip.style.transform = `scaleX(${p.capDir}) translateY(${capBobY}px)`;
         }
       }
 
@@ -275,24 +290,34 @@ export function JourneyGuardiansStage() {
             p.pantherX = pantherMax;
             p.pantherDir = -1;
             p.pantherPauseUntil = now + 520;
-            setPantherPose((prev) => ({ ...prev, state: "idle" }));
+            pantherStep = 0;
+            pantherFrameTimer = 0;
+            setPantherPose((prev) =>
+              prev.state === "idle" ? prev : { ...prev, state: "idle" },
+            );
           } else if (p.pantherX <= pantherMin) {
             p.pantherX = pantherMin;
             p.pantherDir = 1;
             p.pantherPauseUntil = now + 520;
-            setPantherPose((prev) => ({ ...prev, state: "idle" }));
+            pantherStep = 0;
+            pantherFrameTimer = 0;
+            setPantherPose((prev) =>
+              prev.state === "idle" ? prev : { ...prev, state: "idle" },
+            );
           } else {
             pantherFrameTimer += dt * 1000;
             if (pantherFrameTimer >= 200) {
               pantherFrameTimer = 0;
-              setPantherPose((prev) => ({
-                state: "walk",
-                frame: (prev.frame + 1) % 2,
-              }));
+              pantherStep = (pantherStep + 1) % 2;
             }
+            setPantherPose((prev) =>
+              prev.state === "walk" ? prev : { state: "walk", frame: 0 },
+            );
           }
+          const pantherBobY =
+            now < p.pantherPauseUntil ? 0 : pantherStep === 0 ? -1 : 0.7;
           pantherPos.style.transform = `translate3d(${p.pantherX}px, 0px, 0)`;
-          pantherFlip.style.transform = `scaleX(${p.pantherDir})`;
+          pantherFlip.style.transform = `scaleX(${p.pantherDir}) translateY(${pantherBobY}px)`;
         }
       }
 
@@ -301,7 +326,7 @@ export function JourneyGuardiansStage() {
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [motionDisabled, inView]);
+  }, [motionDisabled, inView, docVisible]);
 
   const showCapBubble = useCallback((text: string, durationMs = 1500) => {
     setCapBubble(text);

@@ -4,7 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { HeroSpriteState } from "@/components/pixel-sprites/hero-sprites";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
-import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
+import {
+  useDocumentVisible,
+  useGlobalMotionPaused,
+} from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 
@@ -112,6 +115,7 @@ export function ProjectsPatrolStage() {
   });
 
   const globalPaused = useGlobalMotionPaused();
+  const docVisible = useDocumentVisible();
   const [reducedMotion, setReducedMotion] = useState(false);
   const [inView, setInView] = useState(false);
   const [lightningBox, setLightningBox] =
@@ -284,14 +288,16 @@ export function ProjectsPatrolStage() {
     thorFlip.style.transform = `scaleX(${p.thorDir})`;
     hulkFlip.style.transform = `scaleX(${p.hulkDir})`;
 
-    if (motionDisabled || !inView) {
+    if (motionDisabled || !inView || !docVisible) {
       return;
     }
 
     let rafId = 0;
     let lastTime = performance.now();
     let thorFrameTimer = 0;
+    let thorStep = 0;
     let hulkFrameTimer = 0;
+    let hulkStep = 0;
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
@@ -307,24 +313,33 @@ export function ProjectsPatrolStage() {
             p.thorX = thorMax;
             p.thorDir = -1;
             p.thorPauseUntil = now + 550;
-            setThorPose((prev) => ({ ...prev, state: "idle" }));
+            thorStep = 0;
+            thorFrameTimer = 0;
+            setThorPose((prev) =>
+              prev.state === "idle" ? prev : { ...prev, state: "idle" },
+            );
           } else if (p.thorX <= thorMin) {
             p.thorX = thorMin;
             p.thorDir = 1;
             p.thorPauseUntil = now + 550;
-            setThorPose((prev) => ({ ...prev, state: "idle" }));
+            thorStep = 0;
+            thorFrameTimer = 0;
+            setThorPose((prev) =>
+              prev.state === "idle" ? prev : { ...prev, state: "idle" },
+            );
           } else {
             thorFrameTimer += dt * 1000;
             if (thorFrameTimer >= 230) {
               thorFrameTimer = 0;
-              setThorPose((prev) => ({
-                state: "walk",
-                frame: (prev.frame + 1) % 2,
-              }));
+              thorStep = (thorStep + 1) % 2;
             }
+            setThorPose((prev) =>
+              prev.state === "walk" ? prev : { state: "walk", frame: 0 },
+            );
           }
+          const thorBobY = now < p.thorPauseUntil ? 0 : thorStep === 0 ? -1 : 0.7;
           thorPos.style.transform = `translate3d(${p.thorX}px, 0px, 0)`;
-          thorFlip.style.transform = `scaleX(${p.thorDir})`;
+          thorFlip.style.transform = `scaleX(${p.thorDir}) translateY(${thorBobY}px)`;
         }
       }
 
@@ -336,24 +351,33 @@ export function ProjectsPatrolStage() {
             p.hulkX = hulkMax;
             p.hulkDir = -1;
             p.hulkPauseUntil = now + 680;
-            setHulkPose((prev) => ({ ...prev, state: "idle" }));
+            hulkStep = 0;
+            hulkFrameTimer = 0;
+            setHulkPose((prev) =>
+              prev.state === "idle" ? prev : { ...prev, state: "idle" },
+            );
           } else if (p.hulkX <= hulkMin) {
             p.hulkX = hulkMin;
             p.hulkDir = 1;
             p.hulkPauseUntil = now + 680;
-            setHulkPose((prev) => ({ ...prev, state: "idle" }));
+            hulkStep = 0;
+            hulkFrameTimer = 0;
+            setHulkPose((prev) =>
+              prev.state === "idle" ? prev : { ...prev, state: "idle" },
+            );
           } else {
             hulkFrameTimer += dt * 1000;
             if (hulkFrameTimer >= 270) {
               hulkFrameTimer = 0;
-              setHulkPose((prev) => ({
-                state: "walk",
-                frame: (prev.frame + 1) % 2,
-              }));
+              hulkStep = (hulkStep + 1) % 2;
             }
+            setHulkPose((prev) =>
+              prev.state === "walk" ? prev : { state: "walk", frame: 0 },
+            );
           }
+          const hulkBobY = now < p.hulkPauseUntil ? 0 : hulkStep === 0 ? -1 : 0.7;
           hulkPos.style.transform = `translate3d(${p.hulkX}px, 0px, 0)`;
-          hulkFlip.style.transform = `scaleX(${p.hulkDir})`;
+          hulkFlip.style.transform = `scaleX(${p.hulkDir}) translateY(${hulkBobY}px)`;
         }
       }
 
@@ -362,7 +386,7 @@ export function ProjectsPatrolStage() {
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [motionDisabled, inView]);
+  }, [motionDisabled, inView, docVisible]);
 
   const showThorBubble = useCallback((text: string, durationMs = 1600) => {
     setThorBubble(text);

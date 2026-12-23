@@ -4,7 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import type { HeroSpriteState } from "@/components/pixel-sprites/hero-sprites";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
 import { useTranslations } from "@/lib/i18n/use-translations";
-import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
+import {
+  useDocumentVisible,
+  useGlobalMotionPaused,
+} from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 
@@ -64,6 +67,7 @@ export function CertificationHeroesStage() {
   });
 
   const globalPaused = useGlobalMotionPaused();
+  const docVisible = useDocumentVisible();
   const [reducedMotion, setReducedMotion] = useState(false);
   const [inView, setInView] = useState(false);
 
@@ -154,13 +158,14 @@ export function CertificationHeroesStage() {
 
     applyStaticTransforms();
 
-    if (motionDisabled || !inView) {
+    if (motionDisabled || !inView || !docVisible) {
       return;
     }
 
     let rafId = 0;
     let lastTime = performance.now();
-    let lastLokiFrameAt = lastTime;
+    let lokiStep = 0;
+    let lokiStepTimer = 0;
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
@@ -219,17 +224,25 @@ export function CertificationHeroesStage() {
           }
         }
         lokiPos.style.transform = `translate3d(${sim.lokiX.toFixed(2)}px, 0px, 0)`;
+        if (!paused) {
+          lokiStepTimer += dt * 1000;
+          if (lokiStepTimer >= 320) {
+            lokiStepTimer = 0;
+            lokiStep = (lokiStep + 1) % 2;
+          }
+        } else {
+          lokiStep = 0;
+          lokiStepTimer = 0;
+        }
+        const lokiBobY = paused ? 0 : lokiStep === 0 ? -1 : 0.7;
         if (lokiFlipRef.current) {
-          lokiFlipRef.current.style.transform = `scaleX(${sim.lokiDir})`;
+          lokiFlipRef.current.style.transform = `scaleX(${sim.lokiDir}) translateY(${lokiBobY}px)`;
         }
 
-        if (now - lastLokiFrameAt >= 320) {
-          lastLokiFrameAt = now;
-          setLokiPose((prev) => ({
-            state: paused ? "idle" : "walk",
-            frame: (prev.frame + 1) % 2,
-          }));
-        }
+        const nextState: HeroSpriteState = paused ? "idle" : "walk";
+        setLokiPose((prev) =>
+          prev.state === nextState ? prev : { state: nextState, frame: 0 },
+        );
       }
 
       rafId = window.requestAnimationFrame(tick);
@@ -237,7 +250,7 @@ export function CertificationHeroesStage() {
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [motionDisabled, inView]);
+  }, [motionDisabled, inView, docVisible]);
 
   function showVisionCue(text: string, ms = 1400) {
     setVisionBubble(text);

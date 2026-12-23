@@ -6,6 +6,7 @@ import type { HeroSpriteState } from "@/components/pixel-sprites/hero-sprites";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
 import {
   isGlobalMotionPaused,
+  useDocumentVisible,
   useGlobalMotionPaused,
 } from "@/lib/motion/global-motion";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/motion/gsap";
@@ -41,6 +42,7 @@ export function AboutSpidermanStage() {
   });
 
   const globalPaused = useGlobalMotionPaused();
+  const docVisible = useDocumentVisible();
   const [reducedMotion, setReducedMotion] = useState(false);
   const [inView, setInView] = useState(false);
   const [pose, setPose] = useState<{ state: HeroSpriteState; frame: number }>({
@@ -196,7 +198,7 @@ export function AboutSpidermanStage() {
       resizeObserver.observe(stage);
     }
 
-    if (motionDisabled || !inView) {
+    if (motionDisabled || !inView || !docVisible) {
       return () => {
         resizeObserver?.disconnect();
       };
@@ -205,6 +207,7 @@ export function AboutSpidermanStage() {
     let rafId = 0;
     let lastTime = performance.now();
     let frameTimer = 0;
+    let walkStep = 0;
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
@@ -217,6 +220,8 @@ export function AboutSpidermanStage() {
             p.x = bounds.maxX;
             p.dir = -1;
             p.pauseUntil = now + 500;
+            walkStep = 0;
+            frameTimer = 0;
             setPose((prev) =>
               prev.state === "idle" ? prev : { ...prev, state: "idle" },
             );
@@ -224,6 +229,8 @@ export function AboutSpidermanStage() {
             p.x = bounds.minX;
             p.dir = 1;
             p.pauseUntil = now + 500;
+            walkStep = 0;
+            frameTimer = 0;
             setPose((prev) =>
               prev.state === "idle" ? prev : { ...prev, state: "idle" },
             );
@@ -231,14 +238,15 @@ export function AboutSpidermanStage() {
             frameTimer += dt * 1000;
             if (frameTimer >= 210) {
               frameTimer = 0;
-              setPose((prev) => ({
-                state: "walk",
-                frame: (prev.frame + 1) % 2,
-              }));
+              walkStep = (walkStep + 1) % 2;
             }
+            setPose((prev) =>
+              prev.state === "walk" ? prev : { state: "walk", frame: 0 },
+            );
           }
+          const bobY = now < p.pauseUntil ? 0 : walkStep === 0 ? -1 : 0.7;
           pos.style.transform = `translate3d(${p.x}px, 0px, 0)`;
-          flip.style.transform = `scaleX(${p.dir})`;
+          flip.style.transform = `scaleX(${p.dir}) translateY(${bobY}px)`;
         }
       }
 
@@ -250,7 +258,7 @@ export function AboutSpidermanStage() {
       window.cancelAnimationFrame(rafId);
       resizeObserver?.disconnect();
     };
-  }, [motionDisabled, inView]);
+  }, [motionDisabled, inView, docVisible]);
 
   const handleMouseEnter = useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
