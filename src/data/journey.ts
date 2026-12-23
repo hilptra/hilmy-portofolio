@@ -47,7 +47,7 @@ export const journeyContent = {
       id: "maritim-muda-nusantara",
       index: "02",
       type: "Experience",
-      title: "Website & Mobile Developer",
+      title: "Website & Mobile Developer Intern",
       organization: "Maritim Muda Nusantara",
       period: "July 2026–September 2026",
       status: "COMPLETED",
