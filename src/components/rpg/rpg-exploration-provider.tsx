@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import {
   createContext,
   useCallback,
@@ -30,7 +31,11 @@ import {
   type ExplorationState,
 } from "@/lib/rpg/exploration-store";
 import { CollectibleIcon } from "./collectible-icon";
-import { WorldMapModal } from "./world-map-modal";
+
+const WorldMapModal = dynamic(
+  () => import("./world-map-modal").then((mod) => mod.WorldMapModal),
+  { ssr: false },
+);
 
 interface RpgExplorationContextValue {
   snapshot: ExplorationState;
@@ -81,6 +86,7 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
   const { locale, t } = useTranslations();
 
   const [mapOpen, setMapOpen] = useState(false);
+  const [hasOpenedMap, setHasOpenedMap] = useState(false);
   const [toasts, setToasts] = useState<ExplorationToastItem[]>([]);
   const [reducedMotion, setReducedMotion] = useState(false);
   const isClient = useSyncExternalStore(
@@ -266,7 +272,10 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
     };
   }, [enqueueToasts]);
 
-  const openWorldMap = useCallback(() => setMapOpen(true), []);
+  const openWorldMap = useCallback(() => {
+    setHasOpenedMap(true);
+    setMapOpen(true);
+  }, []);
   const closeWorldMap = useCallback(() => setMapOpen(false), []);
 
   const handleResetProgress = useCallback(() => {
@@ -449,11 +458,13 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
           document.body,
         )}
 
-      <WorldMapModal
-        open={mapOpen}
-        onClose={closeWorldMap}
-        onResetProgress={handleResetProgress}
-      />
+      {(mapOpen || hasOpenedMap) && (
+        <WorldMapModal
+          open={mapOpen}
+          onClose={closeWorldMap}
+          onResetProgress={handleResetProgress}
+        />
+      )}
     </RpgExplorationContext.Provider>
   );
 }

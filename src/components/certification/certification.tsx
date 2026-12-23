@@ -26,7 +26,6 @@ export function Certification() {
           src="/images/certification-harbor-bg.jpg"
           alt=""
           fill
-          unoptimized
           sizes="100vw"
           className="pixel-env-bg"
         />
