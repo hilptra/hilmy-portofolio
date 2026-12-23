@@ -103,10 +103,12 @@ export function ProjectsPatrolStage() {
     thorDir: 1 as 1 | -1,
     thorPauseUntil: 0,
     thorHovered: false,
+    thorFocused: false,
     hulkX: 220,
     hulkDir: -1 as 1 | -1,
     hulkPauseUntil: 0,
     hulkHovered: false,
+    hulkFocused: false,
   });
 
   const globalPaused = useGlobalMotionPaused();
@@ -298,7 +300,7 @@ export function ProjectsPatrolStage() {
       const { thorMin, thorMax, hulkMin, hulkMax } = getBounds();
 
       // Thor left-zone patrol
-      if (!thorBusyRef.current && !p.thorHovered) {
+      if (!thorBusyRef.current && !p.thorHovered && !p.thorFocused) {
         if (now >= p.thorPauseUntil) {
           p.thorX += p.thorDir * 44 * dt;
           if (p.thorX >= thorMax) {
@@ -327,7 +329,7 @@ export function ProjectsPatrolStage() {
       }
 
       // Hulk right-zone patrol
-      if (!hulkBusyRef.current && !p.hulkHovered) {
+      if (!hulkBusyRef.current && !p.hulkHovered && !p.hulkFocused) {
         if (now >= p.hulkPauseUntil) {
           p.hulkX += p.hulkDir * 36 * dt;
           if (p.hulkX >= hulkMax) {
@@ -404,8 +406,25 @@ export function ProjectsPatrolStage() {
   );
 
   const handleThorMouseLeave = useCallback(() => {
-    patrolRef.current.thorHovered = false;
-    if (!thorBusyRef.current && !motionDisabled) {
+    const p = patrolRef.current;
+    p.thorHovered = false;
+    if (!thorBusyRef.current && !p.thorFocused && !motionDisabled) {
+      setThorPose((prev) => ({ state: "walk", frame: prev.frame }));
+    }
+  }, [motionDisabled]);
+
+  const handleThorFocus = useCallback(() => {
+    patrolRef.current.thorFocused = true;
+    if (!thorBusyRef.current) {
+      setThorPose({ state: "idle", frame: 0 });
+    }
+    showThorBubble("FOR ASGARD!", 1100);
+  }, [showThorBubble]);
+
+  const handleThorBlur = useCallback(() => {
+    const p = patrolRef.current;
+    p.thorFocused = false;
+    if (!thorBusyRef.current && !p.thorHovered && !motionDisabled) {
       setThorPose((prev) => ({ state: "walk", frame: prev.frame }));
     }
   }, [motionDisabled]);
@@ -429,8 +448,25 @@ export function ProjectsPatrolStage() {
   );
 
   const handleHulkMouseLeave = useCallback(() => {
-    patrolRef.current.hulkHovered = false;
-    if (!hulkBusyRef.current && !motionDisabled) {
+    const p = patrolRef.current;
+    p.hulkHovered = false;
+    if (!hulkBusyRef.current && !p.hulkFocused && !motionDisabled) {
+      setHulkPose((prev) => ({ state: "walk", frame: prev.frame }));
+    }
+  }, [motionDisabled]);
+
+  const handleHulkFocus = useCallback(() => {
+    patrolRef.current.hulkFocused = true;
+    if (!hulkBusyRef.current) {
+      setHulkPose({ state: "idle", frame: 0 });
+    }
+    showHulkBubble("GRRR!", 1100);
+  }, [showHulkBubble]);
+
+  const handleHulkBlur = useCallback(() => {
+    const p = patrolRef.current;
+    p.hulkFocused = false;
+    if (!hulkBusyRef.current && !p.hulkHovered && !motionDisabled) {
       setHulkPose((prev) => ({ state: "walk", frame: prev.frame }));
     }
   }, [motionDisabled]);
@@ -537,7 +573,10 @@ export function ProjectsPatrolStage() {
         setLightningBox(null);
         patrolRef.current.thorPauseUntil = performance.now() + 250;
         setThorPose({
-          state: patrolRef.current.thorHovered ? "idle" : "walk",
+          state:
+            patrolRef.current.thorHovered || patrolRef.current.thorFocused
+              ? "idle"
+              : "walk",
           frame: 0,
         });
       },
@@ -594,9 +633,9 @@ export function ProjectsPatrolStage() {
       .to(
         overlay,
         {
-          opacity: 0.7,
-          duration: 0.05,
-          repeat: 5,
+          opacity: 0.72,
+          duration: 0.06,
+          repeat: 7,
           yoyo: true,
           ease: "none",
         },
@@ -604,21 +643,21 @@ export function ProjectsPatrolStage() {
       )
       .to(
         overlay,
-        { opacity: 0, duration: 0.16, ease: "power1.out" },
-        "impact+=0.30",
+        { opacity: 0, duration: 0.24, ease: "power1.out" },
+        "impact+=0.52",
       )
 
       // 6. Impact flash + electric sparks + micro-shake
       .fromTo(
         lightningFlash,
-        { opacity: 1, scale: 0.5 },
-        { opacity: 0, scale: 1.9, duration: 0.34, ease: "power2.out" },
+        { opacity: 1, scale: 0.55 },
+        { opacity: 0, scale: 2.0, duration: 0.42, ease: "power2.out" },
         "impact",
       )
       .fromTo(
         lightningSparks,
         { opacity: 1 },
-        { opacity: 0, duration: 0.42, ease: "power2.out" },
+        { opacity: 0, duration: 0.55, ease: "power2.out" },
         "impact",
       )
       .fromTo(
@@ -627,7 +666,7 @@ export function ProjectsPatrolStage() {
         {
           x: (i) => LIGHTNING_SPARKS[i]?.x ?? 0,
           y: (i) => LIGHTNING_SPARKS[i]?.y ?? -18,
-          duration: 0.4,
+          duration: 0.52,
           ease: "power2.out",
         },
         "impact",
@@ -639,7 +678,7 @@ export function ProjectsPatrolStage() {
       )
       .set(stage, { x: 0, y: 0 }, "impact+=0.18")
 
-      // 7. 5-second burning target timeline starts only after lightning hits bottom
+      // 7. Supporting scorched embers + periodic electric crackle after lightning hits
       .call(
         () => {
           fireTlRef.current?.kill();
@@ -647,6 +686,7 @@ export function ProjectsPatrolStage() {
             onComplete: () => {
               fireTlRef.current = null;
               gsap.set(fireGroup, { opacity: 0, scaleY: 1 });
+              gsap.set(lightningSparks, { opacity: 0 });
             },
           });
           fireTlRef.current = fireTl;
@@ -655,17 +695,17 @@ export function ProjectsPatrolStage() {
             .fromTo(
               fireGroup,
               { opacity: 0, scaleY: 0.4, transformOrigin: "bottom center" },
-              { opacity: 1, scaleY: 1, duration: 0.18, ease: "power2.out" },
+              { opacity: 0.85, scaleY: 0.9, duration: 0.18, ease: "power2.out" },
             )
             .fromTo(
               flameNodes,
-              { scaleY: 0.75, y: 2 },
+              { scaleY: 0.65, y: 2 },
               {
-                scaleY: 1.28,
-                y: -4,
+                scaleY: 1.05,
+                y: -2,
                 duration: 0.18,
                 stagger: 0.04,
-                repeat: 24,
+                repeat: 11,
                 yoyo: true,
                 ease: "steps(2)",
               },
@@ -673,42 +713,54 @@ export function ProjectsPatrolStage() {
             )
             .fromTo(
               smokeNodes,
-              { opacity: 0.75, y: 0 },
+              { opacity: 0.65, y: 0 },
               {
                 opacity: 0,
-                y: -20,
-                duration: 1.1,
-                stagger: 0.18,
-                repeat: 3,
+                y: -16,
+                duration: 0.95,
+                stagger: 0.16,
+                repeat: 1,
                 ease: "power1.out",
               },
               "<",
             )
+            .fromTo(
+              lightningSparks,
+              { opacity: 0.95 },
+              {
+                opacity: 0,
+                duration: 0.36,
+                repeat: 2,
+                repeatDelay: 0.52,
+                ease: "power2.out",
+              },
+              0.35,
+            )
             .to(fireGroup, {
               opacity: 0,
-              scaleY: 0.25,
-              duration: 0.45,
+              scaleY: 0.2,
+              duration: 0.35,
               ease: "power2.out",
             });
         },
         [],
-        "impact+=0.08",
+        "impact+=0.18",
       )
 
       // 8. Thor lowers Mjolnir and returns to normal patrol
       .to(
         thorBtn,
         { y: 0, duration: 0.18, ease: "power2.out" },
-        "impact+=0.36",
+        "impact+=0.52",
       )
       .call(
         () => {
           setThorPose({ state: "idle", frame: 0 });
         },
         [],
-        "impact+=0.44",
+        "impact+=0.6",
       )
-      .to({}, { duration: 0.2 });
+      .to({}, { duration: 0.22 });
 
     return () => {
       active = false;
@@ -827,7 +879,10 @@ export function ProjectsPatrolStage() {
         hulkBusyRef.current = false;
         patrolRef.current.hulkPauseUntil = performance.now() + 250;
         setHulkPose({
-          state: patrolRef.current.hulkHovered ? "idle" : "walk",
+          state:
+            patrolRef.current.hulkHovered || patrolRef.current.hulkFocused
+              ? "idle"
+              : "walk",
           frame: 0,
         });
       },
@@ -1107,6 +1162,8 @@ export function ProjectsPatrolStage() {
           type="button"
           onMouseEnter={handleThorMouseEnter}
           onMouseLeave={handleThorMouseLeave}
+          onFocus={handleThorFocus}
+          onBlur={handleThorBlur}
           onClick={handleThorClick}
           aria-label="Thor patrolling the projects bridge — click to summon lightning"
           className="pointer-events-auto relative flex items-end justify-center w-14 h-14 cursor-pointer bg-transparent border-0 p-0 transition-[filter] duration-150 hover:drop-shadow-[0_0_6px_rgba(255,230,109,0.7)] focus-visible:outline-2 focus-visible:outline-pixel-yellow focus-visible:outline-offset-2"
@@ -1157,6 +1214,8 @@ export function ProjectsPatrolStage() {
           type="button"
           onMouseEnter={handleHulkMouseEnter}
           onMouseLeave={handleHulkMouseLeave}
+          onFocus={handleHulkFocus}
+          onBlur={handleHulkBlur}
           onClick={handleHulkClick}
           style={{ transformOrigin: "bottom center" }}
           aria-label="Hulk patrolling the projects bridge — click for growth and ground smash"

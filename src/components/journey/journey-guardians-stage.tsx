@@ -52,10 +52,12 @@ export function JourneyGuardiansStage() {
     capDir: 1 as 1 | -1,
     capPauseUntil: 0,
     capHovered: false,
+    capFocused: false,
     pantherX: 220,
     pantherDir: -1 as 1 | -1,
     pantherPauseUntil: 0,
     pantherHovered: false,
+    pantherFocused: false,
   });
 
   const globalPaused = useGlobalMotionPaused();
@@ -233,7 +235,7 @@ export function JourneyGuardiansStage() {
       const { capMin, capMax, pantherMin, pantherMax } = getBounds();
 
       // Captain America left-zone patrol
-      if (!capBusyRef.current && !p.capHovered) {
+      if (!capBusyRef.current && !p.capHovered && !p.capFocused) {
         if (now >= p.capPauseUntil) {
           p.capX += p.capDir * 40 * dt;
           if (p.capX >= capMax) {
@@ -262,7 +264,7 @@ export function JourneyGuardiansStage() {
       }
 
       // Black Panther right-zone patrol
-      if (!pantherBusyRef.current && !p.pantherHovered) {
+      if (!pantherBusyRef.current && !p.pantherHovered && !p.pantherFocused) {
         if (now >= p.pantherPauseUntil) {
           p.pantherX += p.pantherDir * 48 * dt;
           if (p.pantherX >= pantherMax) {
@@ -341,8 +343,25 @@ export function JourneyGuardiansStage() {
   );
 
   const handleCapMouseLeave = useCallback(() => {
-    patrolRef.current.capHovered = false;
-    if (!capBusyRef.current && !motionDisabled) {
+    const p = patrolRef.current;
+    p.capHovered = false;
+    if (!capBusyRef.current && !p.capFocused && !motionDisabled) {
+      setCapPose((prev) => ({ state: "walk", frame: prev.frame }));
+    }
+  }, [motionDisabled]);
+
+  const handleCapFocus = useCallback(() => {
+    patrolRef.current.capFocused = true;
+    if (!capBusyRef.current) {
+      setCapPose({ state: "idle", frame: 0 });
+      showCapBubble("ON YOUR LEFT!", 1100);
+    }
+  }, [showCapBubble]);
+
+  const handleCapBlur = useCallback(() => {
+    const p = patrolRef.current;
+    p.capFocused = false;
+    if (!capBusyRef.current && !p.capHovered && !motionDisabled) {
       setCapPose((prev) => ({ state: "walk", frame: prev.frame }));
     }
   }, [motionDisabled]);
@@ -368,8 +387,25 @@ export function JourneyGuardiansStage() {
   );
 
   const handlePantherMouseLeave = useCallback(() => {
-    patrolRef.current.pantherHovered = false;
-    if (!pantherBusyRef.current && !motionDisabled) {
+    const p = patrolRef.current;
+    p.pantherHovered = false;
+    if (!pantherBusyRef.current && !p.pantherFocused && !motionDisabled) {
+      setPantherPose((prev) => ({ state: "walk", frame: prev.frame }));
+    }
+  }, [motionDisabled]);
+
+  const handlePantherFocus = useCallback(() => {
+    patrolRef.current.pantherFocused = true;
+    if (!pantherBusyRef.current) {
+      setPantherPose({ state: "idle", frame: 0 });
+      showPantherBubble("WAKANDA FOREVER!", 1100);
+    }
+  }, [showPantherBubble]);
+
+  const handlePantherBlur = useCallback(() => {
+    const p = patrolRef.current;
+    p.pantherFocused = false;
+    if (!pantherBusyRef.current && !p.pantherHovered && !motionDisabled) {
       setPantherPose((prev) => ({ state: "walk", frame: prev.frame }));
     }
   }, [motionDisabled]);
@@ -406,7 +442,10 @@ export function JourneyGuardiansStage() {
         patrolRef.current.capPauseUntil = performance.now() + 250;
         gsap.set(shieldRing, { opacity: 0, scale: 0.7, rotation: 0 });
         setCapPose({
-          state: patrolRef.current.capHovered ? "idle" : "walk",
+          state:
+            patrolRef.current.capHovered || patrolRef.current.capFocused
+              ? "idle"
+              : "walk",
           frame: 0,
         });
       },
@@ -496,7 +535,10 @@ export function JourneyGuardiansStage() {
         patrolRef.current.pantherPauseUntil = performance.now() + 250;
         gsap.set([slash, wave, sparks], { opacity: 0 });
         setPantherPose({
-          state: patrolRef.current.pantherHovered ? "idle" : "walk",
+          state:
+            patrolRef.current.pantherHovered || patrolRef.current.pantherFocused
+              ? "idle"
+              : "walk",
           frame: 0,
         });
       },
@@ -600,6 +642,8 @@ export function JourneyGuardiansStage() {
           type="button"
           onMouseEnter={handleCapMouseEnter}
           onMouseLeave={handleCapMouseLeave}
+          onFocus={handleCapFocus}
+          onBlur={handleCapBlur}
           onClick={handleCapClick}
           aria-label="Captain America patrolling Quest History — click to activate shield ring"
           className="pointer-events-auto relative flex items-end justify-center w-14 h-14 cursor-pointer bg-transparent border-0 p-0 transition-[filter] duration-150 hover:drop-shadow-[0_0_6px_rgba(255,230,109,0.7)] focus-visible:outline-2 focus-visible:outline-pixel-yellow focus-visible:outline-offset-2"
@@ -671,6 +715,8 @@ export function JourneyGuardiansStage() {
           type="button"
           onMouseEnter={handlePantherMouseEnter}
           onMouseLeave={handlePantherMouseLeave}
+          onFocus={handlePantherFocus}
+          onBlur={handlePantherBlur}
           onClick={handlePantherClick}
           aria-label="Black Panther patrolling Quest History — click for vibranium claw slash"
           className="pointer-events-auto relative flex items-end justify-center w-14 h-14 cursor-pointer bg-transparent border-0 p-0 transition-[filter] duration-150 hover:drop-shadow-[0_0_6px_rgba(177,151,252,0.85)] focus-visible:outline-2 focus-visible:outline-pixel-yellow focus-visible:outline-offset-2"
