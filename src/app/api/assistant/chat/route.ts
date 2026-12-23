@@ -32,6 +32,14 @@ const STREAM_HEADERS = {
  * protected by Upstash Redis distributed rate limiting (Phase 10.30).
  */
 export async function POST(request: Request): Promise<Response> {
+  const contentType = request.headers.get("content-type")?.toLowerCase() ?? "";
+  if (!contentType.includes("application/json")) {
+    return Response.json(
+      { error: "Content-Type must be application/json." },
+      { status: 415 },
+    );
+  }
+
   const contentLengthHeader = request.headers.get("content-length");
   if (contentLengthHeader) {
     const parsedLength = Number(contentLengthHeader);
