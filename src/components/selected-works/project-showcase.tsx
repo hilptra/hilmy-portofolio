@@ -253,7 +253,11 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
           const extraCount = project.technologies.length - primaryTechs.length;
 
           return (
-            <div key={project.slug} className="island-base-sm flex flex-col">
+            <div
+              key={project.slug}
+              data-reveal-item
+              className="island-base-sm flex flex-col"
+            >
               <article
                 className={`group flex-1 w-full rounded bg-dark-teal border-2 ${theme.border} rpg-shadow flex flex-col justify-between overflow-hidden ${transitionClass}`}
               >

@@ -16,6 +16,7 @@ export function Expertise() {
       aria-labelledby="expertise-title"
       className="relative overflow-x-clip bg-midnight-navy"
     >
+      <ScrollReveal className="relative">
       {/* Integrated Workshop Pixel-Art Backdrop, Rafters & Hanging Arcane Lamps */}
       <div
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
@@ -31,7 +32,7 @@ export function Expertise() {
         />
         <div className="absolute inset-0 env-scrim-skills" />
         <div className="relative h-2 w-full bg-dark-indigo border-b-2 border-outline-variant/60" />
-        <div className="container-page flex items-start justify-between opacity-80">
+        <div data-parallax="18" className="container-page flex items-start justify-between opacity-80">
           <div className="flex flex-col items-center">
             <span className="w-0.5 h-6 bg-outline" />
             <span className="w-5 h-3 bg-pixel-yellow border border-midnight-navy" />
@@ -47,11 +48,12 @@ export function Expertise() {
         </div>
       </div>
 
-      <ScrollReveal className="relative z-10 container-page section-space">
+      <div className="relative z-10 container-page section-space">
         <TechExplorer
           categories={expertise.categories}
           allDescription={expertise.allCategoryDescription}
         />
+      </div>
       </ScrollReveal>
 
       {/* Seamless Terrain Transition: Workshop Threshold into Adventure Path */}

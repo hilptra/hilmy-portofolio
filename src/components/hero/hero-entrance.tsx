@@ -2,6 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import { gsap, useGSAP } from "@/lib/motion/gsap";
+import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import {
   MOTION_ALLOWED_QUERY,
   MOTION_DURATION,
@@ -22,9 +23,11 @@ interface HeroEntranceProps {
  */
 export function HeroEntrance({ children, className }: HeroEntranceProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const motionPaused = useGlobalMotionPaused();
 
   useGSAP(
     () => {
+      if (motionPaused) return;
       const mm = gsap.matchMedia();
 
       mm.add(MOTION_ALLOWED_QUERY, () => {
@@ -70,7 +73,7 @@ export function HeroEntrance({ children, className }: HeroEntranceProps) {
           );
       });
     },
-    { scope: containerRef },
+    { scope: containerRef, dependencies: [motionPaused], revertOnUpdate: true },
   );
 
   return (

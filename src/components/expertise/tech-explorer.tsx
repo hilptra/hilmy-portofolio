@@ -231,12 +231,13 @@ export function TechExplorer({
         {activeCategory ? activeCategory.description : allDescription}
       </p>
 
-      <div
-        data-reveal
-        className="grid grid-cols-12 gap-gutter-lg items-start"
-      >
+      <div className="grid grid-cols-12 gap-gutter-lg items-start">
         {/* Workshop Tool Pegboard & Inventory Rack (8 cols) */}
-        <div className="col-span-12 lg:col-span-8 p-gutter-md rounded bg-deep-blue/80 workshop-pegboard border-2 border-outline-variant rpg-shadow-lg grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-gutter-md">
+        <div
+          data-reveal-group
+          data-reveal-dir="scale"
+          className="col-span-12 lg:col-span-8 p-gutter-md rounded bg-deep-blue/80 workshop-pegboard border-2 border-outline-variant rpg-shadow-lg grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-gutter-md"
+        >
           {visibleTechnologies.map((tech) => {
             const isSelected = selectedTech?.id === tech.id;
             const style = categoryStyle[tech.categoryId];
@@ -245,6 +246,7 @@ export function TechExplorer({
               <button
                 key={tech.id}
                 type="button"
+                data-reveal-item
                 aria-pressed={isSelected}
                 onClick={() => handleSkillSelect(tech)}
                 className={`skill-slot text-left rounded bg-dark-teal border-2 rpg-shadow px-3.5 py-2.5 flex flex-col justify-between gap-1.5 cursor-pointer ${
@@ -308,6 +310,7 @@ export function TechExplorer({
               />
             </div>
 
+            <div data-reveal="right" className="flex flex-col gap-gutter-md">
             <div className="flex items-center justify-between pb-gutter-sm border-b border-deep-blue/20">
               <div className="flex items-center gap-gutter-sm">
                 <span
@@ -356,6 +359,7 @@ export function TechExplorer({
                   </li>
                 ))}
               </ul>
+            </div>
             </div>
           </aside>
         )}

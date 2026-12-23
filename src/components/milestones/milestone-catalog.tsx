@@ -155,7 +155,7 @@ export function MilestoneCatalog({
           );
 
           return (
-            <div key={entry.id} className="flex flex-col">
+            <div key={entry.id} data-reveal-item className="flex flex-col">
               <article
                 className={`group flex-1 w-full rounded bg-deep-blue border-2 ${theme.border} rpg-shadow flex flex-col justify-between overflow-hidden ${transitionClass}`}
               >

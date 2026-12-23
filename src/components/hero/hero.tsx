@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { contactContent } from "@/data/contact";
+import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { HeroEntrance } from "./hero-entrance";
 import { HeroControls, HeroIslandStage } from "./hero-island-stage";
@@ -31,6 +32,7 @@ export function Hero() {
       aria-labelledby="home-title"
       className="relative overflow-hidden bg-midnight-navy"
     >
+      <ScrollReveal className="relative">
       {/* Integrated Pixel-Art Sky & Distant Floating Islands */}
       <div
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
@@ -48,7 +50,7 @@ export function Hero() {
         <div className="absolute inset-0 env-scrim-hero" />
 
         {/* Distant Starry Sky */}
-        <div className="absolute inset-0">
+        <div data-parallax="16" className="absolute inset-0">
           <span className="absolute top-10 left-[8%] w-1.5 h-1.5 bg-warm-cream/80 animate-star-twinkle" />
           <span className="absolute top-20 left-[22%] w-2 h-2 bg-sky-blue/80 animate-star-twinkle" />
           <span className="absolute top-14 right-[18%] w-1.5 h-1.5 bg-pixel-yellow/90 animate-star-twinkle" />
@@ -204,6 +206,7 @@ export function Hero() {
           </div>
         </div>
       </div>
+      </ScrollReveal>
     </section>
   );
 }

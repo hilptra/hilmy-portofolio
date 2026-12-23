@@ -112,7 +112,10 @@ export function AboutCharacterCard({
   }
 
   return (
-    <article className="col-span-12 lg:col-span-4 rounded bg-deep-blue border-2 border-turquoise rpg-shadow p-3.5 sm:p-4 flex flex-col justify-between gap-2.5">
+    <article
+      data-reveal="left"
+      className="col-span-12 lg:col-span-4 rounded bg-deep-blue border-2 border-turquoise rpg-shadow p-3.5 sm:p-4 flex flex-col justify-between gap-2.5"
+    >
       <div className="flex flex-col gap-2.5">
         <header className="flex items-center justify-between gap-gutter-sm pb-2 border-b border-outline-variant">
           <span className="font-label text-label-md text-pixel-yellow">

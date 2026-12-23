@@ -96,7 +96,7 @@ export function About() {
           {/* Biography & Philosophy Dialogue Panel (8 cols) */}
           <div className="col-span-12 lg:col-span-8 mt-14 sm:mt-16 lg:mt-0 flex flex-col gap-3.5 lg:gap-4">
             <article
-              data-reveal
+              data-reveal="right"
               className="relative rounded bg-deep-blue border-2 border-sunset-orange rpg-shadow p-4 sm:p-5 flex flex-col gap-3"
             >
               <AboutSpidermanStage />
@@ -160,6 +160,7 @@ export function About() {
               {aboutContent.principles.map((principle, idx) => (
                 <div
                   key={principle.index}
+                  data-reveal-item
                   className={`rounded bg-deep-blue border-2 ${
                     principleBorders[idx] ?? "border-sky-blue"
                   } p-3 sm:p-3.5 flex items-start gap-3`}
@@ -182,7 +183,10 @@ export function About() {
                 </div>
               ))}
 
-              <div className="rounded bg-deep-blue border-2 border-lavender p-3 sm:p-3.5 flex items-start gap-3">
+              <div
+                data-reveal-item
+                className="rounded bg-deep-blue border-2 border-lavender p-3 sm:p-3.5 flex items-start gap-3"
+              >
                 <span className="w-8 h-8 rounded-sm bg-lavender text-midnight-navy flex items-center justify-center shrink-0 font-label text-label-sm font-semibold">
                   04
                 </span>

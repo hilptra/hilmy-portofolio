@@ -18,6 +18,7 @@ export function SelectedWorks() {
       aria-labelledby="work-title"
       className="relative overflow-hidden bg-midnight-navy"
     >
+      <ScrollReveal className="relative">
       {/* Integrated Archipelago Pixel-Art Backdrop, Sky & Drifting Clouds */}
       <div
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
@@ -37,13 +38,13 @@ export function SelectedWorks() {
           <span className="absolute top-28 right-[14%] w-2 h-2 bg-pixel-yellow/80 animate-star-twinkle" />
           <span className="absolute bottom-24 left-[20%] w-1.5 h-1.5 bg-turquoise/80 animate-star-twinkle" />
         </div>
-        <div className="absolute inset-0">
+        <div data-parallax="22" className="absolute inset-0">
           <div className="animate-drift-cloud absolute top-16 left-12 w-24 h-4 bg-deep-blue border-t-2 border-sky-blue/40" />
           <div className="animate-drift-cloud absolute top-36 right-20 w-28 h-4 bg-dark-indigo border-t-2 border-lavender/40" />
         </div>
       </div>
 
-      <ScrollReveal className="relative z-10 container-page section-space">
+      <div className="relative z-10 container-page section-space">
         <div
           data-reveal
           className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-xl"
@@ -63,6 +64,7 @@ export function SelectedWorks() {
         <ProjectsPatrolStage />
 
         <ProjectShowcase projects={projects} />
+      </div>
       </ScrollReveal>
 
       {/* Seamless Terrain Transition: Floating Stone-Rune Steps into Adventure Path */}

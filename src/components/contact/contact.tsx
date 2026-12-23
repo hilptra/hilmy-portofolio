@@ -40,6 +40,7 @@ export function Contact() {
       aria-labelledby="contact-title"
       className="relative overflow-hidden bg-midnight-navy"
     >
+      <ScrollReveal className="relative">
       {/* Integrated Portal Sanctuary Pixel-Art Backdrop, Stars & Floating Rune Crystals */}
       <div
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
@@ -59,14 +60,14 @@ export function Contact() {
           <span className="absolute top-24 right-[16%] w-2 h-2 bg-lavender/80 animate-star-twinkle" />
           <span className="absolute bottom-16 left-[24%] w-1.5 h-1.5 bg-pixel-yellow/80 animate-star-twinkle" />
         </div>
-        <div className="absolute inset-0">
+        <div data-parallax="20" className="absolute inset-0">
           <div className="hidden md:block absolute top-16 left-8 w-3 h-5 bg-turquoise/75 border border-warm-cream/40 animate-particle-bob" />
           <div className="hidden md:block absolute bottom-20 right-10 w-3 h-5 bg-lavender/75 border border-warm-cream/40 animate-particle-bob" />
         </div>
       </div>
 
-      <ScrollReveal className="relative z-10 container-page section-space">
-        <div data-reveal className="relative island-base">
+      <div className="relative z-10 container-page section-space">
+        <div data-reveal="scale" className="relative island-base">
           <PortalGuardians />
           <div className="rounded bg-dark-teal border-2 border-turquoise rpg-shadow-lg overflow-hidden grid grid-cols-12 items-stretch">
             {/* 3D R3F Warp Portal Stage (5 cols) with CSS fallback */}
@@ -86,8 +87,12 @@ export function Contact() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+              <div
+                data-reveal-group
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md"
+              >
                 <a
+                  data-reveal-item
                   href={contactContent.primaryEmail.href}
                   aria-label={t.contact.sendEmailAria(
                     contactContent.primaryEmail.value,
@@ -110,6 +115,7 @@ export function Contact() {
                   return (
                     <a
                       key={channel.label}
+                      data-reveal-item
                       href={channel.href}
                       target={channel.external ? "_blank" : undefined}
                       rel={channel.external ? "noopener noreferrer" : undefined}
@@ -161,6 +167,7 @@ export function Contact() {
             </div>
           </div>
         </div>
+      </div>
       </ScrollReveal>
     </section>
   );
