@@ -30,9 +30,9 @@ export function Hero() {
     <section
       id="home"
       aria-labelledby="home-title"
-      className="relative overflow-hidden bg-midnight-navy"
+      className="relative flex flex-col overflow-hidden bg-midnight-navy hero-viewport-height"
     >
-      <ScrollReveal className="relative">
+      <ScrollReveal className="relative flex flex-1 flex-col">
       {/* Integrated Pixel-Art Sky & Distant Floating Islands */}
       <div
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
@@ -60,10 +60,10 @@ export function Hero() {
       </div>
 
       <HeroMotionProvider>
-        <div className="relative z-10 container-page pt-gutter-xl pb-gutter-xl md:pt-12 md:pb-12">
-          <div className="relative z-10 grid grid-cols-12 gap-gutter-xl items-center">
+        <div className="relative z-10 container-page flex flex-1 xl:flex-none xl:min-h-[calc(100svh-var(--header-height))] items-center pt-gutter-xl pb-gutter-xl md:pt-10 md:pb-10 xl:py-6">
+          <div className="relative z-10 grid w-full grid-cols-12 gap-gutter-xl items-center">
             {/* Hero Copy (6 cols on lg) */}
-            <HeroEntrance className="col-span-12 lg:col-span-6 flex flex-col items-start gap-gutter-lg">
+            <HeroEntrance className="col-span-12 lg:col-span-6 flex flex-col items-start gap-gutter-lg xl:gap-7">
               <div
                 data-hero-eyebrow
                 className="relative inline-flex flex-wrap items-center gap-gutter-xs mt-gutter-md"
@@ -72,10 +72,10 @@ export function Hero() {
                 <HeroControls />
               </div>
 
-            <div className="flex flex-col gap-gutter-sm">
+            <div className="flex flex-col gap-gutter-sm xl:gap-3">
               <h1
                 id="home-title"
-                className="font-headline text-display-xl font-extrabold leading-[1.08] tracking-tight text-warm-cream text-balance"
+                className="font-headline text-display-xl xl:text-[3.75rem] 2xl:text-[4.25rem] font-extrabold leading-[1.08] xl:leading-[1.05] tracking-tight text-warm-cream text-balance"
               >
                 <span data-hero-line className="block">
                   {t.hero.eyebrowGreeting}
@@ -83,7 +83,7 @@ export function Hero() {
               </h1>
               <p
                 data-hero-line
-                className="font-headline text-headline-lg font-bold leading-snug text-pixel-yellow text-pretty"
+                className="font-headline text-headline-lg xl:text-[1.75rem] 2xl:text-[1.875rem] font-bold leading-snug text-pixel-yellow text-pretty"
               >
                 {t.hero.subtitle}
               </p>
@@ -91,7 +91,7 @@ export function Hero() {
 
             <p
               data-hero-body
-              className="font-body text-body-lg font-normal leading-[1.6] text-warm-cream/95 max-w-prose text-pretty"
+              className="font-body text-body-lg xl:text-[1.125rem] 2xl:text-[1.1875rem] font-normal leading-[1.6] xl:leading-[1.65] text-warm-cream/95 max-w-prose text-pretty"
             >
               {t.hero.description}
             </p>
@@ -102,7 +102,7 @@ export function Hero() {
             >
               <a
                 href="#work"
-                className="inline-flex min-h-12 items-center justify-center gap-1.5 sm:gap-gutter-sm px-2 sm:px-gutter-lg py-2.5 sm:py-3 rounded-sm bg-pixel-yellow text-midnight-navy border-2 border-warm-cream rpg-shadow rpg-btn-press hover:bg-sunset-orange transition-colors duration-120 whitespace-nowrap"
+                className="inline-flex min-h-12 xl:min-h-13.5 items-center justify-center gap-1.5 sm:gap-gutter-sm px-2 sm:px-gutter-lg xl:px-7 py-2.5 sm:py-3 xl:py-3.5 rounded-sm bg-pixel-yellow text-midnight-navy border-2 border-warm-cream rpg-shadow rpg-btn-press hover:bg-sunset-orange transition-colors duration-120 whitespace-nowrap"
               >
                 <svg
                   width="18"
@@ -125,14 +125,14 @@ export function Hero() {
                   <rect x="11" y="7.5" width="1.5" height="1.5" fill="currentColor" />
                   <rect x="12.5" y="9" width="1.5" height="1.5" fill="currentColor" />
                 </svg>
-                <span className="font-label text-[11px] sm:text-label-lg font-semibold">
+                <span className="font-label text-[11px] sm:text-label-lg xl:text-[0.9375rem] font-semibold">
                   {t.hero.exploreProjects}
                 </span>
               </a>
 
               <a
                 href="#contact"
-                className="inline-flex min-h-12 items-center justify-center gap-1.5 sm:gap-gutter-sm px-2 sm:px-gutter-lg py-2.5 sm:py-3 rounded-sm bg-dark-teal text-warm-cream border-2 border-turquoise rpg-shadow rpg-btn-press hover:bg-turquoise hover:text-midnight-navy transition-colors duration-120 whitespace-nowrap"
+                className="inline-flex min-h-12 xl:min-h-13.5 items-center justify-center gap-1.5 sm:gap-gutter-sm px-2 sm:px-gutter-lg xl:px-7 py-2.5 sm:py-3 xl:py-3.5 rounded-sm bg-dark-teal text-warm-cream border-2 border-turquoise rpg-shadow rpg-btn-press hover:bg-turquoise hover:text-midnight-navy transition-colors duration-120 whitespace-nowrap"
               >
                 <svg
                   width="18"
@@ -153,13 +153,13 @@ export function Hero() {
                     strokeWidth="1.5"
                   />
                 </svg>
-                <span className="font-label text-[11px] sm:text-label-lg font-semibold">
+                <span className="font-label text-[11px] sm:text-label-lg xl:text-[0.9375rem] font-semibold">
                   {t.hero.getInTouch}
                 </span>
               </a>
             </div>
 
-            <div className="flex flex-wrap items-center gap-gutter-md px-3 py-2 rounded-sm bg-deep-blue border-2 border-outline-variant rpg-shadow w-full">
+            <div className="flex flex-wrap items-center gap-gutter-md px-3 py-2 xl:px-4 xl:py-2.5 rounded-sm bg-deep-blue border-2 border-outline-variant rpg-shadow w-full">
               <span className="font-label text-label-sm text-on-surface-variant">
                 {t.hero.linksLabel}
               </span>
@@ -188,7 +188,7 @@ export function Hero() {
       </HeroMotionProvider>
 
       {/* Seamless Terrain Transition: Grassy Island Cliff Edge & Waterfall */}
-      <div className="pointer-events-none relative z-10 w-full" aria-hidden="true">
+      <div className="pointer-events-none relative z-10 mt-auto w-full" aria-hidden="true">
         <div className="h-3 w-full pixel-grass-ledge border-t-2 border-warm-cream/30" />
         <div className="h-8 w-full bg-dark-teal/95 flex items-start justify-between px-6 sm:px-12">
           <div className="flex items-end gap-2 -mt-2">

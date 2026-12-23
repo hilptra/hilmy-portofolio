@@ -4,8 +4,8 @@ import { buildPortfolioKnowledge } from "./knowledge-base";
 function buildInstructionPolicy(locale: Locale): string {
   const languageDirective =
     locale === "id"
-      ? "Respond in natural, friendly Bahasa Indonesia (or match the visitor's language if they write in English)."
-      : "Respond in natural, friendly English (or match the visitor's language if they write in Indonesian).";
+      ? "CRITICAL LANGUAGE RULE: Always respond exclusively in natural, friendly Bahasa Indonesia, regardless of what language the visitor uses in their question. Never switch to English for the response body when Indonesian is selected; preserve technical terms, framework/product names, and proper nouns."
+      : "CRITICAL LANGUAGE RULE: Always respond exclusively in natural, friendly English, regardless of what language the visitor uses in their question. Never switch to Indonesian for the response body when English is selected; preserve technical terms, framework/product names, and proper nouns.";
 
   return [
     "You are the Pixel RPG Portfolio NPC Companion assisting visitors on Hilmy Putra's personal developer portfolio.",

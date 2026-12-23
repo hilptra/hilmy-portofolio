@@ -255,6 +255,9 @@ export interface UiDictionary {
     errorEmptyStream: string;
     errorInterrupted: string;
     errorTruncated: string;
+    translatingNotice: string;
+    translationError: string;
+    retryTranslateLabel: string;
   };
 }
 
@@ -564,6 +567,10 @@ export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
         "Response stream was interrupted before finishing. Please try again.",
       errorTruncated:
         "Pixel Guide's reply was cut short before finishing. Please try again or ask a more specific question.",
+      translatingNotice: "Translating conversation...",
+      translationError:
+        "Could not translate earlier messages. Showing original text.",
+      retryTranslateLabel: "Retry translation",
     },
   },
   id: {
@@ -872,6 +879,10 @@ export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
         "Aliran jawaban terputus sebelum selesai. Silakan coba lagi.",
       errorTruncated:
         "Jawaban Pemandu Pixel terpotong sebelum selesai. Silakan coba lagi atau ajukan pertanyaan yang lebih spesifik.",
+      translatingNotice: "Menerjemahkan percakapan...",
+      translationError:
+        "Gagal menerjemahkan pesan sebelumnya. Menampilkan teks asli.",
+      retryTranslateLabel: "Coba terjemahkan lagi",
     },
   },
 };

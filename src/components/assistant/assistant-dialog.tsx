@@ -17,6 +17,7 @@ import {
   MAX_USER_MESSAGE_LENGTH,
 } from "@/lib/ai/chat-protocol";
 import type { AiChatMessage } from "@/lib/ai/types";
+import type { Locale } from "@/lib/i18n/locale-store";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import type { PortfolioTheme } from "@/lib/theme/theme-store";
 import { CompanionSprite } from "./companion-sprite";
@@ -27,6 +28,16 @@ export interface DialogMessage {
   readonly id: string;
   readonly role: "user" | "assistant";
   readonly content: string;
+  readonly sourceLocale: Locale;
+  readonly createdAt: number;
+  readonly translations?: Partial<Record<Locale, string>>;
+}
+
+function getDisplayContent(msg: DialogMessage, activeLocale: Locale): string {
+  if (msg.sourceLocale === activeLocale) {
+    return msg.content;
+  }
+  return msg.translations?.[activeLocale] ?? msg.content;
 }
 
 interface AssistantDialogProps {
@@ -83,6 +94,9 @@ const AssistantPanelContent = memo(function AssistantPanelContent({
   const [isThinking, setIsThinking] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
+  const [isTranslating, setIsTranslating] = useState(false);
+  const [translationError, setTranslationError] = useState<string | null>(null);
+  const [translateNonce, setTranslateNonce] = useState(0);
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
   const [srAnnouncement, setSrAnnouncement] = useState("");
 
@@ -91,6 +105,13 @@ const AssistantPanelContent = memo(function AssistantPanelContent({
   const listEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const translationAbortRef = useRef<AbortController | null>(null);
+  const translationSeqRef = useRef(0);
+  const streamTokenRef = useRef(0);
+  const activeStreamLocaleRef = useRef<Locale>(locale);
+  const activeAssistantIdRef = useRef<string | null>(null);
+  const activePayloadMessagesRef = useRef<readonly AiChatMessage[] | null>(null);
+  const activePromptRef = useRef<string | null>(null);
   const isNearBottomRef = useRef(true);
   const requestInFlightRef = useRef(false);
 
@@ -147,11 +168,13 @@ const AssistantPanelContent = memo(function AssistantPanelContent({
     };
   }, [open, onClose, triggerRef]);
 
-  // Abort active stream only when panel component unmounts
+  // Abort active stream and pending translation only when panel component unmounts
   useEffect(() => {
     return () => {
       abortControllerRef.current?.abort();
       abortControllerRef.current = null;
+      translationAbortRef.current?.abort();
+      translationAbortRef.current = null;
       requestInFlightRef.current = false;
     };
   }, []);
@@ -183,42 +206,34 @@ const AssistantPanelContent = memo(function AssistantPanelContent({
     [handleMinimizeClick],
   );
 
-  const sendPrompt = useCallback(
-    async (rawText: string, clearDraftOnStart: boolean) => {
-      const trimmed = rawText.trim();
-      if (!trimmed || trimmed.length > MAX_USER_MESSAGE_LENGTH) return;
-      if (requestInFlightRef.current) return;
+  const executeAssistantStream = useCallback(
+    async (args: {
+      assistantId: string;
+      promptText: string;
+      payloadMessages: readonly AiChatMessage[];
+      targetLocale: Locale;
+      restoreDraftOnFailure: boolean;
+    }) => {
+      const {
+        assistantId,
+        promptText,
+        payloadMessages,
+        targetLocale,
+        restoreDraftOnFailure,
+      } = args;
 
+      const myStreamToken = ++streamTokenRef.current;
       requestInFlightRef.current = true;
+      activeStreamLocaleRef.current = targetLocale;
+      activeAssistantIdRef.current = assistantId;
+      activePayloadMessagesRef.current = payloadMessages;
+      activePromptRef.current = promptText;
+
       setErrorMsg(null);
       setLastFailedPrompt(null);
       setIsStreaming(true);
       setIsThinking(true);
       setSrAnnouncement(t.assistant.thinkingLabel);
-
-      if (clearDraftOnStart) {
-        setDraft("");
-      }
-
-      const now = Date.now();
-      const userId = `user-${now}`;
-      const assistantId = `npc-${now}`;
-
-      const priorCompleted: AiChatMessage[] = messages
-        .filter((m) => m.content.trim().length > 0)
-        .map((m) => ({ role: m.role, content: m.content }));
-
-      const payloadMessages: AiChatMessage[] = [
-        ...priorCompleted,
-        { role: "user" as const, content: trimmed },
-      ].slice(-MAX_CHAT_MESSAGES);
-
-      setMessages((prev) => [
-        ...prev,
-        { id: userId, role: "user", content: trimmed },
-        { id: assistantId, role: "assistant", content: "" },
-      ]);
-      isNearBottomRef.current = true;
 
       const controller = new AbortController();
       abortControllerRef.current = controller;
@@ -242,13 +257,14 @@ const AssistantPanelContent = memo(function AssistantPanelContent({
           method: "POST",
           headers,
           body: JSON.stringify({
-            locale,
+            locale: targetLocale,
             messages: payloadMessages,
           }),
           signal: controller.signal,
         });
 
         if (!response.ok) {
+          if (streamTokenRef.current !== myStreamToken) return;
           rollbackEmptyAssistant();
           if (response.status === 499) {
             return;
@@ -270,17 +286,18 @@ const AssistantPanelContent = memo(function AssistantPanelContent({
           }
 
           setErrorMsg(mappedError);
-          setLastFailedPrompt(trimmed);
-          if (clearDraftOnStart) setDraft(trimmed);
+          setLastFailedPrompt(promptText);
+          if (restoreDraftOnFailure) setDraft(promptText);
           setSrAnnouncement(mappedError);
           return;
         }
 
         if (!response.body) {
+          if (streamTokenRef.current !== myStreamToken) return;
           rollbackEmptyAssistant();
           setErrorMsg(t.assistant.errorEmptyStream);
-          setLastFailedPrompt(trimmed);
-          if (clearDraftOnStart) setDraft(trimmed);
+          setLastFailedPrompt(promptText);
+          if (restoreDraftOnFailure) setDraft(promptText);
           setSrAnnouncement(t.assistant.errorEmptyStream);
           return;
         }
@@ -293,7 +310,9 @@ const AssistantPanelContent = memo(function AssistantPanelContent({
           response.body,
           controller.signal,
         )) {
-          if (controller.signal.aborted) break;
+          if (controller.signal.aborted || streamTokenRef.current !== myStreamToken) {
+            break;
+          }
 
           if (event.type === "delta") {
             if (accumulated.length === 0) {
@@ -303,7 +322,9 @@ const AssistantPanelContent = memo(function AssistantPanelContent({
             const snapshot = accumulated;
             setMessages((prev) =>
               prev.map((m) =>
-                m.id === assistantId ? { ...m, content: snapshot } : m,
+                m.id === assistantId
+                  ? { ...m, content: snapshot, sourceLocale: targetLocale }
+                  : m,
               ),
             );
           } else if (event.type === "done") {
@@ -321,6 +342,10 @@ const AssistantPanelContent = memo(function AssistantPanelContent({
           }
         }
 
+        if (streamTokenRef.current !== myStreamToken) {
+          return;
+        }
+
         if (controller.signal.aborted) {
           if (accumulated.length === 0) {
             rollbackEmptyAssistant();
@@ -333,7 +358,7 @@ const AssistantPanelContent = memo(function AssistantPanelContent({
             rollbackEmptyAssistant();
           }
           setErrorMsg(receivedStreamError);
-          setLastFailedPrompt(trimmed);
+          setLastFailedPrompt(promptText);
           setSrAnnouncement(receivedStreamError);
           return;
         }
@@ -343,7 +368,7 @@ const AssistantPanelContent = memo(function AssistantPanelContent({
             rollbackEmptyAssistant();
           }
           setErrorMsg(t.assistant.errorInterrupted);
-          setLastFailedPrompt(trimmed);
+          setLastFailedPrompt(promptText);
           setSrAnnouncement(t.assistant.errorInterrupted);
           return;
         }
@@ -351,13 +376,16 @@ const AssistantPanelContent = memo(function AssistantPanelContent({
         if (accumulated.trim().length === 0) {
           rollbackEmptyAssistant();
           setErrorMsg(t.assistant.errorEmptyStream);
-          setLastFailedPrompt(trimmed);
+          setLastFailedPrompt(promptText);
           setSrAnnouncement(t.assistant.errorEmptyStream);
           return;
         }
 
         setSrAnnouncement(t.assistant.completedAnnouncement);
       } catch (err) {
+        if (streamTokenRef.current !== myStreamToken) {
+          return;
+        }
         if (
           controller.signal.aborted ||
           (err instanceof Error && err.name === "AbortError")
@@ -367,18 +395,206 @@ const AssistantPanelContent = memo(function AssistantPanelContent({
         }
         rollbackEmptyAssistant();
         setErrorMsg(t.assistant.errorNetwork);
-        setLastFailedPrompt(trimmed);
-        if (clearDraftOnStart) setDraft(trimmed);
+        setLastFailedPrompt(promptText);
+        if (restoreDraftOnFailure) setDraft(promptText);
         setSrAnnouncement(t.assistant.errorNetwork);
       } finally {
-        requestInFlightRef.current = false;
-        abortControllerRef.current = null;
-        setIsStreaming(false);
-        setIsThinking(false);
+        if (streamTokenRef.current === myStreamToken) {
+          requestInFlightRef.current = false;
+          abortControllerRef.current = null;
+          activeAssistantIdRef.current = null;
+          activePayloadMessagesRef.current = null;
+          activePromptRef.current = null;
+          setIsStreaming(false);
+          setIsThinking(false);
+        }
       }
     },
-    [locale, messages, setMessages, t],
+    [setMessages, t],
   );
+
+  const sendPrompt = useCallback(
+    async (rawText: string, clearDraftOnStart: boolean) => {
+      const trimmed = rawText.trim();
+      if (!trimmed || trimmed.length > MAX_USER_MESSAGE_LENGTH) return;
+      if (requestInFlightRef.current) return;
+
+      if (clearDraftOnStart) {
+        setDraft("");
+      }
+
+      const now = Date.now();
+      const userId = `user-${now}`;
+      const assistantId = `npc-${now}`;
+
+      const priorCompleted: AiChatMessage[] = messages
+        .filter((m) => m.content.trim().length > 0)
+        .map((m) => ({ role: m.role, content: m.content }));
+
+      const payloadMessages: AiChatMessage[] = [
+        ...priorCompleted,
+        { role: "user" as const, content: trimmed },
+      ].slice(-MAX_CHAT_MESSAGES);
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: userId,
+          role: "user",
+          content: trimmed,
+          sourceLocale: locale,
+          createdAt: now,
+        },
+        {
+          id: assistantId,
+          role: "assistant",
+          content: "",
+          sourceLocale: locale,
+          createdAt: now,
+        },
+      ]);
+      isNearBottomRef.current = true;
+
+      await executeAssistantStream({
+        assistantId,
+        promptText: trimmed,
+        payloadMessages,
+        targetLocale: locale,
+        restoreDraftOnFailure: clearDraftOnStart,
+      });
+    },
+    [executeAssistantStream, locale, messages, setMessages],
+  );
+
+  // If portfolio language switches during an active AI stream, restart the
+  // in-flight assistant reply in the new locale without duplicating user turns.
+  useEffect(() => {
+    if (!requestInFlightRef.current) return;
+    if (activeStreamLocaleRef.current === locale) return;
+
+    const assistantId = activeAssistantIdRef.current;
+    const payloadMessages = activePayloadMessagesRef.current;
+    const promptText = activePromptRef.current;
+    if (!assistantId || !payloadMessages || !promptText) return;
+
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === assistantId
+          ? { ...m, content: "", sourceLocale: locale, translations: undefined }
+          : m,
+      ),
+    );
+
+    void executeAssistantStream({
+      assistantId,
+      promptText,
+      payloadMessages,
+      targetLocale: locale,
+      restoreDraftOnFailure: false,
+    });
+  }, [executeAssistantStream, locale, setMessages]);
+
+  // Batch-translate canonical messages whose sourceLocale !== active locale
+  // (using in-memory translation cache so returning to original language is instant).
+  useEffect(() => {
+    if (isStreaming) return;
+
+    const itemsToTranslate = messages.filter(
+      (m) =>
+        m.content.trim().length > 0 &&
+        m.sourceLocale !== locale &&
+        !m.translations?.[locale],
+    );
+
+    if (itemsToTranslate.length === 0) {
+      translationAbortRef.current?.abort();
+      translationAbortRef.current = null;
+      setIsTranslating(false);
+      setTranslationError(null);
+      return;
+    }
+
+    translationAbortRef.current?.abort();
+    const controller = new AbortController();
+    translationAbortRef.current = controller;
+    const seq = ++translationSeqRef.current;
+
+    setIsTranslating(true);
+    setTranslationError(null);
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    const sessionId = getOrCreateSessionId();
+    if (sessionId) {
+      headers["x-assistant-session"] = sessionId;
+    }
+
+    void fetch("/api/assistant/translate", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        targetLocale: locale,
+        items: itemsToTranslate.map((m) => ({
+          id: m.id,
+          role: m.role,
+          content: m.content,
+        })),
+      }),
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        return (await res.json()) as {
+          items?: readonly { id: string; content: string }[];
+        };
+      })
+      .then((data) => {
+        if (seq !== translationSeqRef.current || controller.signal.aborted) {
+          return;
+        }
+        const translatedMap = new Map<string, string>();
+        for (const item of data.items ?? []) {
+          if (item.id && typeof item.content === "string" && item.content.trim()) {
+            translatedMap.set(item.id, item.content.trim());
+          }
+        }
+        setMessages((prev) =>
+          prev.map((m) => {
+            const nextText = translatedMap.get(m.id);
+            if (!nextText) return m;
+            return {
+              ...m,
+              translations: {
+                ...m.translations,
+                [locale]: nextText,
+              },
+            };
+          }),
+        );
+        setIsTranslating(false);
+      })
+      .catch((err) => {
+        if (
+          controller.signal.aborted ||
+          seq !== translationSeqRef.current ||
+          (err instanceof Error && err.name === "AbortError")
+        ) {
+          return;
+        }
+        setIsTranslating(false);
+        setTranslationError(t.assistant.translationError);
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [isStreaming, locale, messages, setMessages, t.assistant.translationError, translateNonce]);
 
   function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -522,6 +738,7 @@ const AssistantPanelContent = memo(function AssistantPanelContent({
             const isUser = msg.role === "user";
             const isEmptyPlaceholder = !isUser && msg.content.length === 0;
             if (isEmptyPlaceholder) return null;
+            const visibleContent = getDisplayContent(msg, locale);
 
             return (
               <div
@@ -541,14 +758,42 @@ const AssistantPanelContent = memo(function AssistantPanelContent({
                 </span>
                 {isUser ? (
                   <p className="font-body text-body-sm leading-relaxed whitespace-pre-wrap wrap-break-word">
-                    {msg.content}
+                    {visibleContent}
                   </p>
                 ) : (
-                  <SafeMarkdown content={msg.content} />
+                  <SafeMarkdown content={visibleContent} />
                 )}
               </div>
             );
           })}
+
+          {isTranslating && (
+            <div className="self-start rounded-sm border border-turquoise/50 bg-midnight-navy/85 px-2.5 py-1.5">
+              <span className="font-label text-[11px] text-turquoise">
+                {t.assistant.translatingNotice}
+              </span>
+            </div>
+          )}
+
+          {translationError && (
+            <div
+              role="status"
+              className="self-start max-w-[94%] rounded-sm border border-sunset-orange bg-midnight-navy px-3 py-2 flex flex-col gap-1.5"
+            >
+              <p className="font-body text-xs text-warm-cream leading-snug">
+                {translationError}
+              </p>
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setTranslateNonce((n) => n + 1)}
+                  className="inline-flex min-h-8 items-center rounded-xs border border-pixel-yellow bg-deep-blue px-2 py-0.5 font-label text-[11px] text-pixel-yellow hover:bg-pixel-yellow hover:text-midnight-navy transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
+                >
+                  {t.assistant.retryTranslateLabel}
+                </button>
+              </div>
+            </div>
+          )}
 
           {isThinking && (
             <div className="self-start max-w-[92%] rounded-sm border-2 border-turquoise/60 bg-midnight-navy/90 px-3 py-2 rpg-shadow">

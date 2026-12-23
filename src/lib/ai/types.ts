@@ -14,6 +14,22 @@ export interface AiChatRequest {
   readonly maxOutputTokens?: number;
 }
 
+export interface AiTranslationItem {
+  readonly id: string;
+  readonly role: AiChatRole;
+  readonly content: string;
+}
+
+export interface AiTranslationRequest {
+  readonly items: readonly AiTranslationItem[];
+  readonly targetLocale: Locale;
+}
+
+export interface AiTranslatedItem {
+  readonly id: string;
+  readonly content: string;
+}
+
 export interface AiStreamMetadata {
   readonly finishReason?: string;
   readonly outputTokens?: number;
