@@ -84,7 +84,7 @@ const EXPERTISE_ID_LABELS: Record<
   { label: string; description: string }
 > = {
   languages: {
-    label: "Bahasa",
+    label: "Bahasa Pemrograman",
     description:
       "Bahasa pemrograman inti untuk antarmuka frontend bertipe aman dan logika aplikasi di sisi server.",
   },
@@ -99,14 +99,34 @@ const EXPERTISE_ID_LABELS: Record<
       "Framework sisi server untuk menyusun API, alur bisnis, dan integrasi basis data.",
   },
   database: {
-    label: "Basis Data",
+    label: "Basis Data & Manajemen",
     description:
-      "Basis data relasional untuk pemodelan data terstruktur dan persistensi transaksi.",
+      "Basis data relasional serta klien administrasi untuk pemodelan dan pemeriksaan data.",
   },
   ecosystem: {
-    label: "Tools & Ekosistem",
+    label: "Ekosistem Kreatif & Pengembangan",
     description:
-      "Pustaka grafis, mesin animasi, layanan eksternal, dan perkakas kerja yang mendukung pengiriman proyek.",
+      "Pustaka grafis, mesin animasi, layanan eksternal, serta perkakas paket dan pengujian API.",
+  },
+  "local-env": {
+    label: "Lingkungan Pengembangan Lokal",
+    description:
+      "Stack server lokal untuk menjalankan PHP, basis data, dan aplikasi web selama pengembangan.",
+  },
+  "dev-apps": {
+    label: "Aplikasi Pengembangan",
+    description:
+      "Editor kode dan lingkungan pengembangan agentik untuk pengerjaan rekayasa perangkat lunak sehari-hari.",
+  },
+  "ai-tools": {
+    label: "Alat & Platform AI",
+    description:
+      "Asisten AI dan platform model bahasa yang digunakan untuk riset, pemecahan masalah, dan integrasi fitur.",
+  },
+  design: {
+    label: "Desain & Prototipe",
+    description:
+      "Alat desain UI/UX dan prototipe visual untuk merancang antarmuka sebelum implementasi.",
   },
 };
 
@@ -122,7 +142,7 @@ const TECH_ID_DESCRIPTIONS: Record<
   php: {
     context: "Bahasa",
     description:
-      "Bahasa sisi server bersama Laravel untuk menangani routing, kueri data, dan aplikasi web berbasis Blade.",
+      "Bahasa sisi server bersama Laravel dan CodeIgniter untuk menangani routing, kueri data, dan aplikasi web server-rendered.",
   },
   nextjs: {
     context: "Framework React",
@@ -132,7 +152,7 @@ const TECH_ID_DESCRIPTIONS: Record<
   react: {
     context: "Pustaka UI",
     description:
-      "Pustaka komponen untuk menyusun tampilan UI interaktif, katalog proyek, dan scene 3D deklaratif.",
+      "Pustaka komponen untuk menyusun tampilan UI interaktif, katalog proyek, dan antarmuka deklaratif.",
   },
   "tailwind-css": {
     context: "Styling",
@@ -154,6 +174,11 @@ const TECH_ID_DESCRIPTIONS: Record<
     description:
       "Framework backend utama untuk RESTful API, alur order dan webhook, serta aplikasi web server-rendered.",
   },
+  codeigniter: {
+    context: "Framework Backend",
+    description:
+      "Framework MVC PHP ringan yang digunakan untuk pemeliharaan dan pembaruan aplikasi web sisi server.",
+  },
   postgresql: {
     context: "DB Relasional",
     description:
@@ -163,6 +188,16 @@ const TECH_ID_DESCRIPTIONS: Record<
     context: "DB Relasional",
     description:
       "Basis data relasional untuk menyimpan data katalog dan catatan aplikasi di berbagai proyek web.",
+  },
+  phpmyadmin: {
+    context: "Manajemen DB",
+    description:
+      "Alat administrasi berbasis web untuk memeriksa tabel, menjalankan kueri SQL, dan mengelola basis data MySQL lokal.",
+  },
+  heidisql: {
+    context: "Klien DB",
+    description:
+      "Klien basis data desktop untuk menelusuri skema, memeriksa baris data, dan menguji kueri SQL selama pengembangan.",
   },
   threejs: {
     context: "Mesin 3D",
@@ -214,6 +249,56 @@ const TECH_ID_DESCRIPTIONS: Record<
     description:
       "Package manager cepat dan ketat untuk mengelola dependensi workspace dan integritas lockfile.",
   },
+  composer: {
+    context: "Package Manager PHP",
+    description:
+      "Manajer dependensi PHP untuk memasang dan mengelola paket Laravel maupun CodeIgniter.",
+  },
+  laragon: {
+    context: "Stack Server Lokal",
+    description:
+      "Lingkungan pengembangan lokal terisolasi untuk menjalankan layanan PHP, Laravel, Apache/Nginx, dan MySQL di Windows.",
+  },
+  xampp: {
+    context: "Stack Server Lokal",
+    description:
+      "Bundel lintas platform Apache, MariaDB/MySQL, dan PHP untuk menjalankan proyek web secara lokal.",
+  },
+  "visual-studio-code": {
+    context: "Editor Kode",
+    description:
+      "Editor kode utama untuk pengembangan TypeScript, PHP, Tailwind CSS, dan alur kerja full-stack.",
+  },
+  antigravity: {
+    context: "IDE Agentik",
+    description:
+      "Lingkungan kerja pengembangan agentik untuk audit terstruktur, implementasi bertahap, dan verifikasi teknis.",
+  },
+  chatgpt: {
+    context: "Asisten AI",
+    description:
+      "Platform AI percakapan untuk eksplorasi teknis, diskusi pemecahan masalah, dan penyusunan draf dokumentasi.",
+  },
+  claude: {
+    context: "Asisten AI",
+    description:
+      "Asisten AI untuk menelaah arsitektur kode, peninjauan refactoring, dan penulisan teknis.",
+  },
+  "google-gemini": {
+    context: "Platform & API AI",
+    description:
+      "Platform dan API AI multimodal yang menggerakkan asisten streaming Pemandu Pixel di portfolio ini.",
+  },
+  "google-stitch": {
+    context: "Referensi Desain UI",
+    description:
+      "Alat desain UI berbantuan AI yang menjadi referensi visual utama arah Pixel RPG pada portfolio ini.",
+  },
+  figma: {
+    context: "Prototipe UI/UX",
+    description:
+      "Alat desain antarmuka kolaboratif untuk wireframing, eksplorasi layout, dan spesifikasi komponen.",
+  },
 };
 
 export function getExpertiseContent(locale: Locale): {
@@ -229,7 +314,7 @@ export function getExpertiseContent(locale: Locale): {
 
   return {
     allCategoryDescription:
-      "Seluruh teknologi, layanan, dan perangkat terverifikasi yang digunakan di Gamevo Store, City Library, Pakelagi, dan portfolio ini.",
+      "Seluruh 33 teknologi, lingkungan kerja, dan alat pendukung yang tersusun dalam 9 kategori.",
     categories: expertiseContent.categories.map((category) => {
       const catId = category.id;
       const catIdCopy = EXPERTISE_ID_LABELS[catId];
