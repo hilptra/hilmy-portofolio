@@ -409,7 +409,10 @@ const AssistantPanelContent = memo(function AssistantPanelContent({
       onKeyDown={handlePanelKeyDown}
       style={
         toastOffsetPx > 0
-          ? { transform: `translate3d(0, -${toastOffsetPx}px, 0)` }
+          ? {
+              transform: `translate3d(0, -${toastOffsetPx}px, 0)`,
+              maxHeight: `calc(100dvh - 6.5rem - ${toastOffsetPx}px - env(safe-area-inset-bottom))`,
+            }
           : undefined
       }
       className={`fixed left-3 right-3 bottom-22 sm:left-8 sm:right-auto sm:bottom-24 sm:w-110 sm:max-w-[calc(100vw-3rem)] z-45 flex h-[min(65dvh,32rem)] max-h-[calc(100dvh-6.5rem-env(safe-area-inset-bottom))] flex-col overflow-hidden rounded border-2 border-turquoise bg-deep-blue text-warm-cream rpg-shadow-lg ${
