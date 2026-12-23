@@ -98,11 +98,11 @@ export function Hero() {
 
             <div
               data-hero-cta
-              className="flex flex-wrap items-center gap-gutter-md pt-gutter-xs"
+              className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-gutter-md pt-gutter-xs w-full sm:w-auto"
             >
               <a
                 href="#work"
-                className="inline-flex min-h-12 items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded-sm bg-pixel-yellow text-midnight-navy border-2 border-warm-cream rpg-shadow rpg-btn-press hover:bg-sunset-orange transition-colors duration-120"
+                className="inline-flex min-h-12 items-center justify-center gap-1.5 sm:gap-gutter-sm px-2 sm:px-gutter-lg py-2.5 sm:py-3 rounded-sm bg-pixel-yellow text-midnight-navy border-2 border-warm-cream rpg-shadow rpg-btn-press hover:bg-sunset-orange transition-colors duration-120 whitespace-nowrap"
               >
                 <svg
                   width="18"
@@ -110,6 +110,7 @@ export function Hero() {
                   viewBox="0 0 18 18"
                   fill="none"
                   aria-hidden="true"
+                  className="size-3.5 sm:size-4.5 shrink-0"
                 >
                   <path
                     d="M3 5H15V13H3V5Z"
@@ -124,14 +125,14 @@ export function Hero() {
                   <rect x="11" y="7.5" width="1.5" height="1.5" fill="currentColor" />
                   <rect x="12.5" y="9" width="1.5" height="1.5" fill="currentColor" />
                 </svg>
-                <span className="font-label text-label-lg font-semibold">
+                <span className="font-label text-[11px] sm:text-label-lg font-semibold">
                   {t.hero.exploreProjects}
                 </span>
               </a>
 
               <a
                 href="#contact"
-                className="inline-flex min-h-12 items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded-sm bg-dark-teal text-warm-cream border-2 border-turquoise rpg-shadow rpg-btn-press hover:bg-turquoise hover:text-midnight-navy transition-colors duration-120"
+                className="inline-flex min-h-12 items-center justify-center gap-1.5 sm:gap-gutter-sm px-2 sm:px-gutter-lg py-2.5 sm:py-3 rounded-sm bg-dark-teal text-warm-cream border-2 border-turquoise rpg-shadow rpg-btn-press hover:bg-turquoise hover:text-midnight-navy transition-colors duration-120 whitespace-nowrap"
               >
                 <svg
                   width="18"
@@ -139,6 +140,7 @@ export function Hero() {
                   viewBox="0 0 18 18"
                   fill="none"
                   aria-hidden="true"
+                  className="size-3.5 sm:size-4.5 shrink-0"
                 >
                   <path
                     d="M3 4L7 2.5L11 4L15 2.5V14L11 15.5L7 14L3 15.5V4Z"
@@ -151,7 +153,7 @@ export function Hero() {
                     strokeWidth="1.5"
                   />
                 </svg>
-                <span className="font-label text-label-lg font-semibold">
+                <span className="font-label text-[11px] sm:text-label-lg font-semibold">
                   {t.hero.getInTouch}
                 </span>
               </a>
