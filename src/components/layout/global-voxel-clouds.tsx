@@ -120,7 +120,7 @@ export function GlobalVoxelClouds() {
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none fixed inset-0 z-[5] overflow-hidden select-none ${
+      className={`pointer-events-none fixed inset-0 z-5 overflow-hidden select-none ${
         globalPaused ? "is-paused" : ""
       }`}
     >
@@ -135,7 +135,7 @@ export function GlobalVoxelClouds() {
                   animationDelay: `${cloud.delaySec}s`,
                 }
           }
-          className={`absolute left-0 aspect-[1376/768] ${cloud.verticalClass} ${cloud.sizeClass} ${cloud.opacityClass} ${
+          className={`absolute left-0 aspect-1376/768 ${cloud.verticalClass} ${cloud.sizeClass} ${cloud.opacityClass} ${
             reducedMotion
               ? ""
               : cloud.direction === "right"

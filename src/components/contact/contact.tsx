@@ -108,7 +108,7 @@ export function Contact() {
                   <span className="font-label text-label-sm text-pixel-yellow">
                     {t.contact.emailLabel}
                   </span>
-                  <span className="font-body text-body-sm text-warm-cream break-words">
+                  <span className="font-body text-body-sm text-warm-cream wrap-break-word">
                     {contactContent.primaryEmail.value}
                   </span>
                 </a>

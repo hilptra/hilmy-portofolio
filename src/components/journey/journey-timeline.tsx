@@ -200,12 +200,12 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
               {/* Mobile horizontal connector (node -> right card) */}
               <span
                 aria-hidden="true"
-                className={`md:hidden absolute left-1/2 top-[27px] h-0.5 w-6 ${theme.connectorBg}`}
+                className={`md:hidden absolute left-1/2 top-6.75 h-0.5 w-6 ${theme.connectorBg}`}
               />
               {/* Tablet/Desktop horizontal connector (node -> left or right card) */}
               <span
                 aria-hidden="true"
-                className={`hidden md:block absolute top-[27px] h-0.5 w-6 lg:w-7 ${theme.connectorBg} ${
+                className={`hidden md:block absolute top-6.75 h-0.5 w-6 lg:w-7 ${theme.connectorBg} ${
                   isLeft ? "right-1/2" : "left-1/2"
                 }`}
               />

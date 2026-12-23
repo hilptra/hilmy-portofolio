@@ -75,7 +75,7 @@ export function Hero() {
             <div className="flex flex-col gap-gutter-sm">
               <h1
                 id="home-title"
-                className="font-headline text-display-xl font-extrabold leading-[1.08] tracking-[-0.025em] text-warm-cream text-balance"
+                className="font-headline text-display-xl font-extrabold leading-[1.08] tracking-tight text-warm-cream text-balance"
               >
                 <span data-hero-line className="block">
                   {t.hero.eyebrowGreeting}

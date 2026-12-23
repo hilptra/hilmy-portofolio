@@ -63,7 +63,7 @@ function ProjectPreviewPlate({
   if (project.previewImage) {
     return (
       <div
-        className={`relative w-full bg-midnight-navy border-b-2 ${theme.plateBorder} overflow-hidden aspect-[2/1] ${
+        className={`relative w-full bg-midnight-navy border-b-2 ${theme.plateBorder} overflow-hidden aspect-2/1 ${
           isModal ? "rounded-sm border-2 max-h-85" : ""
         }`}
       >
@@ -105,7 +105,7 @@ function ProjectPreviewPlate({
       className={`relative w-full bg-midnight-navy pixel-grid-bg border-b-2 ${theme.plateBorder} flex flex-col justify-between overflow-hidden ${
         isModal
           ? "rounded-sm border-2 p-4 sm:p-5 min-h-37.5 sm:min-h-45"
-          : "aspect-[16/10] p-3.5"
+          : "aspect-16/10 p-3.5"
       }`}
     >
       {/* Retro cartridge / window top bar */}
