@@ -149,7 +149,7 @@ export function GlobalVoxelClouds() {
             fill
             unoptimized
             sizes="(max-width: 640px) 96px, (max-width: 1024px) 128px, 160px"
-            className="object-contain"
+            className="global-voxel-cloud object-contain"
           />
         </div>
       ))}

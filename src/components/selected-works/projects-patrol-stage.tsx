@@ -1129,7 +1129,7 @@ export function ProjectsPatrolStage() {
             <span
               role="status"
               aria-live="polite"
-              className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap bg-midnight-navy text-sky-blue border-2 border-sky-blue px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase shadow-[2px_2px_0_0_#171B35]"
+              className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap bg-midnight-navy text-sky-blue border-2 border-sky-blue px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase shadow-[2px_2px_0_0_var(--rpg-shadow-color)]"
             >
               {thorBubble}
             </span>
@@ -1166,7 +1166,7 @@ export function ProjectsPatrolStage() {
             <span
               role="status"
               aria-live="polite"
-              className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap bg-midnight-navy text-meadow-green border-2 border-meadow-green px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase shadow-[2px_2px_0_0_#171B35]"
+              className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap bg-midnight-navy text-meadow-green border-2 border-meadow-green px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase shadow-[2px_2px_0_0_var(--rpg-shadow-color)]"
             >
               {hulkBubble}
             </span>

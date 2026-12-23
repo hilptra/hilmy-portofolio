@@ -969,7 +969,7 @@ export function PortalGuardians() {
           <span
             role="status"
             aria-live="polite"
-            className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap bg-midnight-navy text-sunset-orange border-2 border-sunset-orange px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase shadow-[2px_2px_0_0_#171B35]"
+            className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap bg-midnight-navy text-sunset-orange border-2 border-sunset-orange px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase shadow-[2px_2px_0_0_var(--rpg-shadow-color)]"
           >
             {strangeBubble}
           </span>
@@ -1095,7 +1095,7 @@ export function PortalGuardians() {
           <span
             role="status"
             aria-live="polite"
-            className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap bg-midnight-navy text-candy-pink border-2 border-coral-red px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase shadow-[2px_2px_0_0_#171B35]"
+            className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap bg-midnight-navy text-candy-pink border-2 border-coral-red px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase shadow-[2px_2px_0_0_var(--rpg-shadow-color)]"
           >
             {witchBubble}
           </span>

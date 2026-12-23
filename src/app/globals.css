@@ -7,14 +7,17 @@
  * readable until their respective Phase 10.2 / 10.3 redesigns.
  */
 :root {
-  /* Core Stitch Pixel RPG Palette */
-  --midnight-navy: #171b35;
+  /* Core Midnight Fantasy RPG Palette */
+  --midnight-navy: #15172b;
+  --bg-secondary: #1b2038;
   --deep-blue: #202746;
-  --dark-teal: #263c48;
+  --dark-teal: #1d3240;
   --dark-indigo: #29294b;
-  --warm-cream: #fff4dc;
-  --on-surface-variant: #e6dec8;
-  --coral-red: #ff6b6b;
+  --arcane-violet: #8875c7;
+  --arcane-violet-soft: #514477;
+  --warm-cream: #f0e9ff;
+  --on-surface-variant: #c4c0da;
+  --coral-red: #ff8a65;
   --sunset-orange: #ffb84d;
   --pixel-yellow: #ffe66d;
   --meadow-green: #8ce99a;
@@ -22,9 +25,104 @@
   --candy-pink: #f783ac;
   --sky-blue: #74c0fc;
   --lavender: #b197fc;
-  --outline: #68749e;
-  --outline-variant: #445273;
-  --rpg-shadow-color: #0d1024;
+  --outline: #6c6a96;
+  --outline-variant: #44466e;
+  --rpg-shadow-color: #0b0c1a;
+  --surface-container-low: #1b2038;
+  --surface-container-high: #34365c;
+  --header-shadow-color: rgba(11, 12, 26, 0.55);
+
+  /* Semantic Role Tokens (Midnight Fantasy Dark Default) */
+  --primary: var(--pixel-yellow);
+  --primary-hover: var(--sunset-orange);
+  --primary-active: #f59f00;
+  --secondary: var(--arcane-violet);
+  --secondary-hover: var(--lavender);
+
+  --bg-elevated: var(--bg-secondary);
+  --surface: var(--deep-blue);
+  --surface-elevated: var(--dark-indigo);
+  --surface-muted: var(--surface-container-high);
+
+  --text-primary: var(--warm-cream);
+  --text-secondary: var(--on-surface-variant);
+  --text-muted: #9692b5;
+  --text-inverse: var(--midnight-navy);
+
+  --border-strong: var(--outline);
+  --divider: var(--outline-variant);
+  --focus-ring: var(--turquoise);
+  --selection-bg: var(--pixel-yellow);
+
+  --status-success: var(--meadow-green);
+  --status-warning: var(--sunset-orange);
+  --status-error: #ff6b6b;
+  --status-info: var(--sky-blue);
+
+  --shadow-soft: rgba(11, 12, 26, 0.55);
+  --glow-candy: rgba(177, 151, 252, 0.28);
+
+  /* Theme-Aware Voxel Archipelago Ambient Lighting (Midnight Fantasy) */
+  --archipelago-sun-glow: radial-gradient(
+    closest-side,
+    rgba(177, 151, 252, 0.16) 0%,
+    rgba(116, 192, 252, 0.06) 55%,
+    transparent 100%
+  );
+  --archipelago-hub-glow: radial-gradient(
+    closest-side,
+    rgba(56, 217, 197, 0.13) 0%,
+    rgba(136, 117, 199, 0.06) 58%,
+    transparent 100%
+  );
+  --archipelago-fog-glow: radial-gradient(
+    closest-side,
+    rgba(116, 192, 252, 0.09) 0%,
+    rgba(177, 151, 252, 0.04) 56%,
+    transparent 100%
+  );
+  --archipelago-island-rim-selected: radial-gradient(
+    closest-side,
+    rgba(255, 230, 109, 0.32) 0%,
+    rgba(56, 217, 197, 0.14) 56%,
+    transparent 100%
+  );
+  --archipelago-island-rim: radial-gradient(
+    closest-side,
+    rgba(177, 151, 252, 0.24) 0%,
+    rgba(116, 192, 252, 0.12) 56%,
+    transparent 100%
+  );
+  --world-map-sky-bg: radial-gradient(
+    circle at 50% 48%,
+    rgba(136, 117, 199, 0.2) 0%,
+    rgba(56, 217, 197, 0.1) 36%,
+    rgba(21, 23, 43, 0.96) 72%
+  );
+  --archipelago-ao-glow: radial-gradient(
+    ellipse at center,
+    rgba(56, 217, 197, 0.14) 0%,
+    rgba(11, 12, 26, 0.26) 54%,
+    transparent 76%
+  );
+  --archipelago-ao-glow-selected: radial-gradient(
+    ellipse at center,
+    rgba(255, 230, 109, 0.24) 0%,
+    rgba(56, 217, 197, 0.1) 54%,
+    transparent 76%
+  );
+  --archipelago-contact-shadow: radial-gradient(
+    ellipse at center,
+    rgba(11, 12, 26, 0.48) 0%,
+    rgba(56, 217, 197, 0.1) 50%,
+    transparent 74%
+  );
+  --archipelago-contact-shadow-selected: radial-gradient(
+    ellipse at center,
+    rgba(11, 12, 26, 0.5) 0%,
+    rgba(255, 230, 109, 0.18) 50%,
+    transparent 74%
+  );
 
   /* Surface & Semantic Mappings (dark RPG default) */
   --background: var(--deep-blue);
@@ -93,8 +191,8 @@
   --color-lavender: var(--lavender);
   --color-outline: var(--outline);
   --color-outline-variant: var(--outline-variant);
-  --color-surface-container-low: #1e2845;
-  --color-surface-container-high: #324959;
+  --color-surface-container-low: var(--surface-container-low);
+  --color-surface-container-high: var(--surface-container-high);
 
   /* Semantic Aliases */
   --color-background: var(--background);
@@ -170,6 +268,438 @@
   --text-label-md--line-height: 1rem;
   --text-label-sm: 0.75rem;
   --text-label-sm--line-height: 1rem;
+}
+
+/* ==========================================================================
+   Pink Light Theme — Pastel Candy Fantasy RPG
+   (Cherry Blossom, Fairy Lavender, Peach Pop, Mint Meadow & Honey Star)
+   ========================================================================== */
+html[data-theme="pink"] {
+  /* Reference Candy Accents */
+  --candy-cherry: #ec70ae;
+  --candy-cherry-light: #f48fbd;
+  --candy-cherry-soft: #ffd6e8;
+  --candy-cherry-bg: #fff0f6;
+  --candy-cherry-deep: #a94378;
+
+  --candy-lavender: #9675d8;
+  --candy-lavender-secondary: #b89ae8;
+  --candy-lavender-soft: #d9c9fa;
+  --candy-lavender-bg: #f5f0ff;
+  --candy-lavender-deep: #72549e;
+
+  --candy-peach: #f28d68;
+  --candy-peach-secondary: #ffb18f;
+  --candy-peach-soft: #ffd9c8;
+  --candy-peach-bg: #fff3e8;
+  --candy-peach-deep: #9c562c;
+
+  --candy-mint: #65bfa3;
+  --candy-mint-secondary: #9bdcc5;
+  --candy-mint-soft: #c9f0df;
+  --candy-mint-bg: #effff8;
+  --candy-mint-deep: #2d725d;
+
+  --candy-honey: #e8b94f;
+  --candy-honey-secondary: #f5d77e;
+  --candy-honey-soft: #fbe9b6;
+  --candy-honey-bg: #fff9e8;
+  --candy-honey-deep: #92702d;
+
+  --candy-sky-soft: #a9ddf5;
+
+  /* Semantic Role Tokens */
+  --primary: var(--candy-cherry);
+  --primary-hover: #df5c9e;
+  --primary-active: var(--candy-cherry-deep);
+  --secondary: var(--candy-lavender);
+  --secondary-hover: var(--candy-lavender-deep);
+
+  --bg-elevated: #fff9f0;
+  --surface: #fff9f0;
+  --surface-elevated: #fff5fa;
+  --surface-muted: #ffe6f1;
+
+  --text-primary: #493444;
+  --text-secondary: #684960;
+  --text-muted: #7b5a72;
+  --text-inverse: #fff9f0;
+
+  --border-strong: var(--candy-cherry-deep);
+  --divider: #ebb4cf;
+  --focus-ring: var(--candy-cherry-deep);
+  --selection-bg: var(--candy-cherry-soft);
+
+  --status-success: var(--candy-mint-deep);
+  --status-warning: var(--candy-honey-deep);
+  --status-error: #c7385c;
+  --status-info: #2f6f98;
+
+  --shadow-soft: rgba(169, 67, 120, 0.14);
+  --glow-candy: rgba(236, 112, 174, 0.28);
+
+  /* Theme-Aware Voxel Archipelago Ambient Lighting (Pastel Candy) */
+  --archipelago-sun-glow: radial-gradient(
+    closest-side,
+    rgba(255, 214, 232, 0.42) 0%,
+    rgba(245, 215, 126, 0.16) 55%,
+    transparent 100%
+  );
+  --archipelago-hub-glow: radial-gradient(
+    closest-side,
+    rgba(236, 112, 174, 0.16) 0%,
+    rgba(169, 221, 245, 0.18) 58%,
+    transparent 100%
+  );
+  --archipelago-fog-glow: radial-gradient(
+    closest-side,
+    rgba(217, 201, 250, 0.28) 0%,
+    rgba(255, 217, 200, 0.14) 56%,
+    transparent 100%
+  );
+  --archipelago-island-rim-selected: radial-gradient(
+    closest-side,
+    rgba(236, 112, 174, 0.34) 0%,
+    rgba(184, 154, 232, 0.18) 56%,
+    transparent 100%
+  );
+  --archipelago-island-rim: radial-gradient(
+    closest-side,
+    rgba(255, 214, 232, 0.42) 0%,
+    rgba(169, 221, 245, 0.22) 56%,
+    transparent 100%
+  );
+  --world-map-sky-bg: radial-gradient(
+    circle at 50% 48%,
+    rgba(255, 214, 232, 0.68) 0%,
+    rgba(217, 201, 250, 0.52) 42%,
+    rgba(255, 240, 246, 0.96) 76%
+  );
+  --archipelago-ao-glow: radial-gradient(
+    ellipse at center,
+    rgba(184, 154, 232, 0.22) 0%,
+    rgba(169, 67, 120, 0.12) 54%,
+    transparent 76%
+  );
+  --archipelago-ao-glow-selected: radial-gradient(
+    ellipse at center,
+    rgba(236, 112, 174, 0.26) 0%,
+    rgba(184, 154, 232, 0.16) 54%,
+    transparent 76%
+  );
+  --archipelago-contact-shadow: radial-gradient(
+    ellipse at center,
+    rgba(169, 67, 120, 0.24) 0%,
+    rgba(184, 154, 232, 0.12) 50%,
+    transparent 74%
+  );
+  --archipelago-contact-shadow-selected: radial-gradient(
+    ellipse at center,
+    rgba(169, 67, 120, 0.3) 0%,
+    rgba(236, 112, 174, 0.18) 50%,
+    transparent 74%
+  );
+
+  /* Mapped Stitch Palette Variables */
+  --midnight-navy: var(--candy-cherry-bg);
+  --deep-blue: var(--surface);
+  --dark-teal: var(--surface-muted);
+  --dark-indigo: var(--candy-lavender-bg);
+  --warm-cream: var(--text-primary);
+  --on-surface-variant: var(--text-secondary);
+  --coral-red: var(--status-error);
+  --sunset-orange: var(--candy-peach-deep);
+  --pixel-yellow: var(--primary);
+  --meadow-green: var(--status-success);
+  --turquoise: var(--candy-cherry-deep);
+  --candy-pink: var(--candy-cherry-deep);
+  --sky-blue: var(--status-info);
+  --lavender: var(--candy-lavender-deep);
+  --outline: #b56e92;
+  --outline-variant: var(--divider);
+  --rpg-shadow-color: #d796b8;
+  --surface-container-low: var(--surface-elevated);
+  --surface-container-high: var(--candy-cherry-soft);
+  --header-shadow-color: var(--shadow-soft);
+
+  color-scheme: light;
+}
+
+html[data-theme="pink"] ::selection {
+  background: var(--selection-bg);
+  color: var(--text-primary);
+}
+
+/* Contrast polish for primary pink buttons & small rose text */
+html[data-theme="pink"] .bg-pixel-yellow.text-midnight-navy,
+html[data-theme="pink"] .hover\:bg-pixel-yellow:hover {
+  color: #2b1625;
+}
+
+html[data-theme="pink"] .text-pixel-yellow {
+  color: #b43b79;
+}
+
+html[data-theme="pink"] .bg-warm-cream {
+  background-color: var(--candy-cherry-soft);
+  color: var(--text-primary);
+}
+
+html[data-theme="pink"] .bg-warm-cream .text-midnight-navy,
+html[data-theme="pink"] .bg-warm-cream .text-deep-blue {
+  color: var(--text-primary);
+}
+
+/* Section-Specific Pastel Candy Atmospheres */
+html[data-theme="pink"] #home {
+  --midnight-navy: var(--candy-cherry-bg);
+  --deep-blue: var(--surface);
+  --lavender: var(--candy-lavender-deep);
+  --sky-blue: #2f6f98;
+}
+
+html[data-theme="pink"] #about {
+  --midnight-navy: var(--candy-peach-bg);
+  --deep-blue: #fff9f0;
+  --dark-teal: var(--candy-peach-bg);
+  --outline-variant: #f0c2ae;
+  --rpg-shadow-color: #dfb09d;
+}
+
+html[data-theme="pink"] #about .bg-warm-cream {
+  background-color: var(--candy-peach-soft);
+}
+
+html[data-theme="pink"] #expertise {
+  --midnight-navy: var(--candy-lavender-bg);
+  --deep-blue: #fcfaff;
+  --dark-teal: #efe7fe;
+  --outline-variant: var(--candy-lavender-soft);
+  --rpg-shadow-color: var(--candy-lavender-secondary);
+}
+
+html[data-theme="pink"] #expertise .bg-warm-cream {
+  background-color: var(--candy-lavender-soft);
+}
+
+html[data-theme="pink"] #work {
+  --midnight-navy: var(--candy-cherry-bg);
+  --deep-blue: #fff9f0;
+  --dark-teal: #ffeef5;
+  --outline-variant: #f2c0cf;
+  --rpg-shadow-color: #df9db9;
+}
+
+html[data-theme="pink"] #journey {
+  --midnight-navy: var(--candy-mint-bg);
+  --deep-blue: #f7fffb;
+  --dark-teal: var(--candy-mint-bg);
+  --outline-variant: var(--candy-mint-soft);
+  --rpg-shadow-color: var(--candy-mint-secondary);
+}
+
+html[data-theme="pink"] #activity {
+  --midnight-navy: var(--candy-peach-bg);
+  --deep-blue: var(--candy-honey-bg);
+  --dark-teal: var(--candy-peach-soft);
+  --outline-variant: var(--candy-honey-soft);
+  --rpg-shadow-color: var(--candy-peach-secondary);
+}
+
+html[data-theme="pink"] #certification {
+  --midnight-navy: var(--candy-lavender-bg);
+  --deep-blue: var(--candy-honey-bg);
+  --dark-teal: var(--candy-lavender-soft);
+  --outline-variant: var(--candy-lavender-soft);
+  --rpg-shadow-color: var(--candy-lavender-secondary);
+}
+
+html[data-theme="pink"] #contact {
+  --midnight-navy: var(--candy-cherry-bg);
+  --deep-blue: #fff9f0;
+  --dark-teal: var(--candy-lavender-bg);
+  --outline-variant: var(--candy-lavender-soft);
+  --rpg-shadow-color: #cba6db;
+}
+
+html[data-theme="pink"] .pixel-env-bg {
+  opacity: 0.36;
+  filter: brightness(1.22) saturate(0.85);
+}
+
+html[data-theme="pink"] .global-voxel-cloud,
+html[data-theme="pink"] .archipelago-cloud {
+  filter: brightness(1.14) saturate(0.86) hue-rotate(-14deg);
+}
+
+.island-drop-selected {
+  filter: drop-shadow(0 0 14px rgba(255, 230, 109, 0.72));
+}
+
+.island-drop-discovered {
+  filter: drop-shadow(0 0 8px rgba(56, 217, 197, 0.38));
+}
+
+.group:hover .island-drop-discovered,
+.group:focus-visible .island-drop-discovered {
+  filter: drop-shadow(0 0 14px rgba(255, 230, 109, 0.6));
+}
+
+html[data-theme="pink"] .island-drop-selected {
+  filter: drop-shadow(0 0 14px rgba(236, 112, 174, 0.62));
+}
+
+html[data-theme="pink"] .island-drop-discovered {
+  filter: drop-shadow(0 0 8px rgba(150, 117, 216, 0.34));
+}
+
+html[data-theme="pink"] .group:hover .island-drop-discovered,
+html[data-theme="pink"] .group:focus-visible .island-drop-discovered {
+  filter: drop-shadow(0 0 14px rgba(236, 112, 174, 0.56));
+}
+
+html[data-theme="pink"] .pixel-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(236, 112, 174, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(150, 117, 216, 0.08) 1px, transparent 1px);
+}
+
+html[data-theme="pink"] .workshop-pegboard {
+  background-image: radial-gradient(
+    circle,
+    rgba(150, 117, 216, 0.28) 1.5px,
+    transparent 1.5px
+  );
+}
+
+html[data-theme="pink"] .island-base::after {
+  background-image: linear-gradient(
+    90deg,
+    #ebb4cf 0 22%,
+    #ffd6e8 22% 52%,
+    #fff9f0 52% 68%,
+    #d9c9fa 68% 88%,
+    #ffd9c8 88% 100%
+  );
+  box-shadow: inset 0 4px 0 rgba(169, 67, 120, 0.14);
+}
+
+html[data-theme="pink"] .island-base-sm::after {
+  background: var(--candy-cherry-soft);
+}
+
+html[data-theme="pink"] .pixel-grass-ledge {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--candy-mint-secondary) 0 16px,
+    var(--candy-sky-soft) 16px 24px,
+    var(--candy-mint-soft) 24px 40px,
+    var(--candy-cherry-light) 40px 48px
+  );
+}
+
+html[data-theme="pink"] .pixel-cobble-path {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--candy-cherry-soft) 0 20px,
+    var(--candy-peach-soft) 20px 24px,
+    var(--candy-lavender-soft) 24px 40px,
+    var(--candy-honey-soft) 40px 44px
+  );
+}
+
+html[data-theme="pink"] .pixel-bridge-planks {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--candy-honey-soft) 0 18px,
+    var(--candy-peach-secondary) 18px 22px
+  );
+}
+
+html[data-theme="pink"] .env-scrim-hero {
+  background:
+    radial-gradient(
+      circle at 72% 46%,
+      rgba(255, 240, 246, 0.28) 0%,
+      rgba(169, 221, 245, 0.42) 48%,
+      rgba(217, 201, 250, 0.65) 100%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(255, 240, 246, 0.92) 0%,
+      rgba(255, 249, 240, 0.78) 48%,
+      rgba(245, 240, 255, 0.45) 100%
+    );
+}
+
+html[data-theme="pink"] .env-scrim-about {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 249, 240, 0.92) 0%,
+    rgba(255, 214, 232, 0.56) 26%,
+    rgba(255, 217, 200, 0.58) 76%,
+    rgba(245, 240, 255, 0.92) 100%
+  );
+}
+
+html[data-theme="pink"] .env-scrim-skills {
+  background: linear-gradient(
+    180deg,
+    rgba(245, 240, 255, 0.94) 0%,
+    rgba(217, 201, 250, 0.56) 26%,
+    rgba(245, 240, 255, 0.68) 76%,
+    rgba(255, 240, 246, 0.92) 100%
+  );
+}
+
+html[data-theme="pink"] .env-scrim-projects {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 240, 246, 0.92) 0%,
+    rgba(255, 217, 200, 0.55) 26%,
+    rgba(255, 249, 240, 0.66) 76%,
+    rgba(239, 255, 248, 0.92) 100%
+  );
+}
+
+html[data-theme="pink"] .env-scrim-quests {
+  background: linear-gradient(
+    180deg,
+    rgba(239, 255, 248, 0.92) 0%,
+    rgba(201, 240, 223, 0.56) 26%,
+    rgba(239, 255, 248, 0.68) 76%,
+    rgba(255, 243, 232, 0.92) 100%
+  );
+}
+
+html[data-theme="pink"] .env-scrim-activity {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 243, 232, 0.92) 0%,
+    rgba(255, 217, 200, 0.54) 24%,
+    rgba(251, 233, 182, 0.52) 76%,
+    rgba(245, 240, 255, 0.92) 100%
+  );
+}
+
+html[data-theme="pink"] .env-scrim-certification {
+  background: linear-gradient(
+    180deg,
+    rgba(245, 240, 255, 0.92) 0%,
+    rgba(217, 201, 250, 0.52) 24%,
+    rgba(251, 233, 182, 0.52) 76%,
+    rgba(255, 240, 246, 0.94) 100%
+  );
+}
+
+html[data-theme="pink"] .env-scrim-contact {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 240, 246, 0.92) 0%,
+    rgba(217, 201, 250, 0.54) 26%,
+    rgba(201, 240, 223, 0.48) 76%,
+    rgba(255, 249, 240, 0.94) 100%
+  );
 }
 
 @layer base {
@@ -736,97 +1266,197 @@
   animation: pixelPop 520ms steps(5) forwards;
 }
 
-.env-scrim-hero {
+html:not([data-theme="pink"]) .env-scrim-hero {
   background:
     radial-gradient(
+      ellipse 68% 76% at 72% 46%,
+      rgba(136, 117, 199, 0.22) 0%,
+      rgba(116, 192, 252, 0.1) 46%,
+      transparent 100%
+    ),
+    radial-gradient(
       ellipse 70% 80% at 24% 48%,
-      rgba(23, 27, 53, 0.78) 0%,
-      rgba(23, 27, 53, 0.42) 60%,
+      rgba(21, 23, 43, 0.84) 0%,
+      rgba(21, 23, 43, 0.46) 60%,
       transparent 100%
     ),
     linear-gradient(
       90deg,
-      rgba(23, 27, 53, 0.82) 0%,
-      rgba(23, 27, 53, 0.56) 48%,
-      rgba(23, 27, 53, 0.24) 100%
+      rgba(21, 23, 43, 0.88) 0%,
+      rgba(21, 23, 43, 0.58) 48%,
+      rgba(21, 23, 43, 0.26) 100%
     ),
     linear-gradient(
       180deg,
-      rgba(23, 27, 53, 0.78) 0%,
-      rgba(23, 27, 53, 0.42) 28%,
-      rgba(23, 27, 53, 0.46) 72%,
-      rgba(38, 60, 72, 0.92) 100%
+      rgba(21, 23, 43, 0.82) 0%,
+      rgba(21, 23, 43, 0.42) 28%,
+      rgba(27, 32, 56, 0.5) 72%,
+      rgba(27, 32, 56, 0.94) 100%
     );
 }
 
+html:not([data-theme="pink"]) #about {
+  --dark-teal: #1b2038;
+  --deep-blue: #242648;
+  --outline-variant: #4c4978;
+}
+
 .env-scrim-about {
-  background: linear-gradient(
-    180deg,
-    rgba(38, 60, 72, 0.92) 0%,
-    rgba(23, 27, 53, 0.54) 24%,
-    rgba(38, 60, 72, 0.56) 76%,
-    rgba(23, 27, 53, 0.92) 100%
-  );
+  background:
+    radial-gradient(
+      ellipse 60% 60% at 82% 28%,
+      rgba(177, 151, 252, 0.14) 0%,
+      rgba(247, 131, 172, 0.06) 50%,
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(27, 32, 56, 0.94) 0%,
+      rgba(21, 23, 43, 0.56) 24%,
+      rgba(41, 41, 75, 0.58) 76%,
+      rgba(21, 23, 43, 0.94) 100%
+    );
+}
+
+html:not([data-theme="pink"]) #expertise {
+  --midnight-navy: #191834;
+  --deep-blue: #232146;
+  --dark-teal: #29294b;
+  --outline-variant: #514477;
 }
 
 .env-scrim-skills {
-  background: linear-gradient(
-    180deg,
-    rgba(23, 27, 53, 0.92) 0%,
-    rgba(23, 27, 53, 0.58) 25%,
-    rgba(32, 39, 70, 0.6) 75%,
-    rgba(23, 27, 53, 0.92) 100%
-  );
+  background:
+    radial-gradient(
+      ellipse 65% 55% at 22% 40%,
+      rgba(136, 117, 199, 0.18) 0%,
+      rgba(56, 217, 197, 0.08) 52%,
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(21, 23, 43, 0.94) 0%,
+      rgba(25, 24, 52, 0.6) 25%,
+      rgba(41, 41, 75, 0.62) 75%,
+      rgba(21, 23, 43, 0.94) 100%
+    );
+}
+
+html:not([data-theme="pink"]) #work {
+  --midnight-navy: #151930;
+  --deep-blue: #1e2846;
+  --dark-teal: #1d3244;
+  --outline-variant: #3b5370;
 }
 
 .env-scrim-projects {
-  background: linear-gradient(
-    180deg,
-    rgba(23, 27, 53, 0.92) 0%,
-    rgba(23, 27, 53, 0.52) 24%,
-    rgba(32, 39, 70, 0.56) 76%,
-    rgba(38, 60, 72, 0.92) 100%
-  );
+  background:
+    radial-gradient(
+      ellipse 62% 55% at 75% 32%,
+      rgba(56, 217, 197, 0.13) 0%,
+      rgba(116, 192, 252, 0.07) 52%,
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(21, 23, 43, 0.94) 0%,
+      rgba(21, 25, 48, 0.54) 24%,
+      rgba(29, 50, 68, 0.56) 76%,
+      rgba(23, 43, 54, 0.94) 100%
+    );
+}
+
+html:not([data-theme="pink"]) #journey {
+  --dark-teal: #172b36;
+  --deep-blue: #1c3440;
+  --outline-variant: #355a66;
 }
 
 .env-scrim-quests {
-  background: linear-gradient(
-    180deg,
-    rgba(38, 60, 72, 0.92) 0%,
-    rgba(23, 27, 53, 0.52) 25%,
-    rgba(38, 60, 72, 0.56) 76%,
-    rgba(23, 27, 53, 0.92) 100%
-  );
+  background:
+    radial-gradient(
+      ellipse 60% 55% at 24% 38%,
+      rgba(140, 233, 154, 0.11) 0%,
+      rgba(56, 217, 197, 0.06) 52%,
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(23, 43, 54, 0.94) 0%,
+      rgba(21, 23, 43, 0.54) 25%,
+      rgba(29, 50, 64, 0.58) 76%,
+      rgba(21, 23, 43, 0.94) 100%
+    );
+}
+
+html:not([data-theme="pink"]) #activity {
+  --midnight-navy: #191a32;
+  --deep-blue: #232445;
+  --outline-variant: #55486e;
 }
 
 .env-scrim-activity {
-  background: linear-gradient(
-    180deg,
-    rgba(23, 27, 53, 0.94) 0%,
-    rgba(23, 27, 53, 0.42) 22%,
-    rgba(23, 27, 53, 0.48) 78%,
-    rgba(23, 27, 53, 0.94) 100%
-  );
+  background:
+    radial-gradient(
+      ellipse 58% 52% at 78% 30%,
+      rgba(255, 184, 77, 0.13) 0%,
+      rgba(255, 138, 101, 0.07) 52%,
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(21, 23, 43, 0.94) 0%,
+      rgba(25, 26, 50, 0.44) 22%,
+      rgba(25, 26, 50, 0.5) 78%,
+      rgba(27, 25, 52, 0.94) 100%
+    );
+}
+
+html:not([data-theme="pink"]) #certification {
+  --midnight-navy: #1c1936;
+  --deep-blue: #262248;
+  --outline-variant: #574b82;
 }
 
 .env-scrim-certification {
-  background: linear-gradient(
-    180deg,
-    rgba(23, 27, 53, 0.94) 0%,
-    rgba(23, 27, 53, 0.38) 22%,
-    rgba(23, 27, 53, 0.5) 76%,
-    rgba(23, 27, 53, 0.94) 100%
-  );
+  background:
+    radial-gradient(
+      ellipse 60% 52% at 24% 34%,
+      rgba(177, 151, 252, 0.16) 0%,
+      rgba(255, 230, 109, 0.07) 52%,
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(27, 25, 52, 0.94) 0%,
+      rgba(28, 25, 54, 0.4) 22%,
+      rgba(38, 34, 72, 0.52) 76%,
+      rgba(21, 23, 43, 0.94) 100%
+    );
+}
+
+html:not([data-theme="pink"]) #contact {
+  --midnight-navy: #181633;
+  --deep-blue: #222044;
+  --dark-teal: #24244a;
+  --outline-variant: #514477;
 }
 
 .env-scrim-contact {
-  background: linear-gradient(
-    180deg,
-    rgba(23, 27, 53, 0.92) 0%,
-    rgba(23, 27, 53, 0.54) 24%,
-    rgba(23, 27, 53, 0.58) 76%,
-    rgba(23, 27, 53, 0.95) 100%
-  );
+  background:
+    radial-gradient(
+      ellipse 60% 60% at 30% 50%,
+      rgba(56, 217, 197, 0.14) 0%,
+      rgba(247, 131, 172, 0.1) 50%,
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(21, 23, 43, 0.94) 0%,
+      rgba(24, 22, 51, 0.56) 24%,
+      rgba(24, 22, 51, 0.6) 76%,
+      rgba(21, 23, 43, 0.96) 100%
+    );
 }
 
 @keyframes questToastIn {

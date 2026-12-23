@@ -216,7 +216,7 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
                 }}
                 data-state="upcoming"
                 aria-hidden="true"
-                className={`relative z-10 flex size-4 rounded-xs border-2 ${transitionClass} data-[state=upcoming]:bg-deep-blue data-[state=upcoming]:border-outline-variant data-[state=active]:bg-pixel-yellow data-[state=active]:border-warm-cream data-[state=active]:shadow-[0_0_0_3px_rgba(255,230,109,0.25)] data-[state=completed]:bg-turquoise data-[state=completed]:border-warm-cream`}
+                className={`relative z-10 flex size-4 rounded-xs border-2 ${transitionClass} data-[state=upcoming]:bg-deep-blue data-[state=upcoming]:border-outline-variant data-[state=active]:bg-pixel-yellow data-[state=active]:border-warm-cream data-[state=active]:shadow-[0_0_0_3px_var(--glow-candy)] data-[state=completed]:bg-turquoise data-[state=completed]:border-warm-cream`}
               />
             </div>
 

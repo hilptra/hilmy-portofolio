@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { useRpgExploration } from "@/components/rpg/rpg-exploration-provider";
 import { headerNavItems, type PageSectionId } from "@/data/navigation";
 import { WORLD_LOCATIONS } from "@/data/rpg-exploration";
@@ -364,7 +365,7 @@ export function SiteHeader() {
           : "transition-[background-color,border-color,box-shadow] duration-200"
       } ${
         scrolled
-          ? "border-turquoise/60 bg-deep-blue/95 backdrop-blur-md shadow-[0_4px_16px_rgba(13,16,36,0.45)]"
+          ? "border-turquoise/60 bg-deep-blue/95 backdrop-blur-md shadow-[0_4px_16px_var(--header-shadow-color)]"
           : "border-turquoise/35 bg-midnight-navy/75 backdrop-blur-sm"
       }`}
     >
@@ -427,6 +428,11 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-gutter-sm">
+          {/* Desktop Theme Switcher */}
+          <div className="hidden lg:inline-flex">
+            <ThemeSwitcher variant="desktop" />
+          </div>
+
           {/* Desktop Language Switcher: EN | ID */}
           <div
             role="group"
@@ -548,7 +554,7 @@ export function SiteHeader() {
       <div
         id="mobile-menu"
         aria-hidden={!open}
-        className={`absolute inset-x-0 top-full z-40 grid border-b-2 bg-midnight-navy/98 backdrop-blur-md shadow-[0_8px_24px_rgba(13,16,36,0.55)] lg:hidden ${
+        className={`absolute inset-x-0 top-full z-40 grid border-b-2 bg-midnight-navy/98 backdrop-blur-md shadow-[0_8px_24px_var(--header-shadow-color)] lg:hidden ${
           motionPaused
             ? "transition-none"
             : "transition-[grid-template-rows,opacity,visibility] duration-150 ease-out"
@@ -563,6 +569,13 @@ export function SiteHeader() {
             aria-label={t.header.mobileNavAria}
             className="border-t-2 border-outline-variant px-page-margin py-gutter-md flex flex-col gap-gutter-sm"
           >
+            <div className="flex items-center justify-between gap-3 pb-gutter-sm border-b border-outline-variant/60">
+              <span className="font-label text-label-sm text-turquoise uppercase">
+                {t.header.themeGroupAria}
+              </span>
+              <ThemeSwitcher variant="mobile" onSelect={() => setOpen(false)} />
+            </div>
+
             <div className="flex items-center justify-between gap-3 pb-gutter-sm border-b border-outline-variant/60">
               <span className="font-label text-label-sm text-turquoise uppercase">
                 {t.header.languageGroupAria}

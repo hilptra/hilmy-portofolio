@@ -24,6 +24,11 @@ export interface UiDictionary {
     languageGroupAria: string;
     switchToEnAria: string;
     switchToIdAria: string;
+    themeGroupAria: string;
+    themeDark: string;
+    themePink: string;
+    switchToDarkAria: string;
+    switchToPinkAria: string;
     worldMapButtonAria: (discovered: number, total: number) => string;
     navLabels: {
       home: string;
@@ -226,6 +231,11 @@ export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
       languageGroupAria: "Language switcher",
       switchToEnAria: "Switch language to English",
       switchToIdAria: "Switch language to Indonesian",
+      themeGroupAria: "Theme switcher",
+      themeDark: "Dark",
+      themePink: "Pink",
+      switchToDarkAria: "Switch to Dark Pixel RPG theme",
+      switchToPinkAria: "Switch to Pink Light theme",
       worldMapButtonAria: (discovered, total) =>
         `Open World Map (${discovered} of ${total} realms discovered)`,
       navLabels: {
@@ -448,6 +458,11 @@ export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
       languageGroupAria: "Pengalih bahasa",
       switchToEnAria: "Ubah bahasa ke English",
       switchToIdAria: "Ubah bahasa ke Bahasa Indonesia",
+      themeGroupAria: "Pengalih tema",
+      themeDark: "Gelap",
+      themePink: "Pink",
+      switchToDarkAria: "Ganti ke tema Dark Pixel RPG",
+      switchToPinkAria: "Ganti ke tema Pink Light",
       worldMapButtonAria: (discovered, total) =>
         `Buka Peta Dunia (${discovered} dari ${total} realm ditemukan)`,
       navLabels: {

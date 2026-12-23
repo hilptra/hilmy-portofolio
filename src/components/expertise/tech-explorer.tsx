@@ -48,7 +48,7 @@ const categoryStyle: Record<
     border: "border-coral-red/60 hover:border-coral-red",
     badgeBg: "bg-coral-red",
     badgeText: "text-midnight-navy",
-    tabText: "text-[#FF9E9E]",
+    tabText: "text-coral-red",
   },
   database: {
     code: "DB",

@@ -342,7 +342,7 @@ export function FloatingIronMan() {
           hero="ironman"
           state={spriteState}
           frame={0}
-          className="w-14 h-14 sm:w-16 sm:h-16 drop-shadow-[0_3px_0_#0D1024]"
+          className="w-14 h-14 sm:w-16 sm:h-16 drop-shadow-[0_3px_0_var(--rpg-shadow-color)]"
         />
 
         {/* Blue Repulsor Jet Ignition & Vertical Rocket Trail */}
@@ -363,7 +363,7 @@ export function FloatingIronMan() {
                 }`}
               />
               {isLaunching && (
-                <span className="w-1 h-14 bg-gradient-to-b from-sky-blue via-turquoise/70 to-transparent" />
+                <span className="w-1 h-14 bg-linear-to-b from-sky-blue via-turquoise/70 to-transparent" />
               )}
             </span>
             <span className="flex flex-col items-center">
@@ -378,7 +378,7 @@ export function FloatingIronMan() {
                 }`}
               />
               {isLaunching && (
-                <span className="w-1 h-14 bg-gradient-to-b from-sky-blue via-turquoise/70 to-transparent" />
+                <span className="w-1 h-14 bg-linear-to-b from-sky-blue via-turquoise/70 to-transparent" />
               )}
             </span>
           </span>

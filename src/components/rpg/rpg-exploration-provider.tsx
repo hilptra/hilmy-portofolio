@@ -16,6 +16,7 @@ import { getHiddenCollectibles, getRpgQuests } from "@/data/i18n/content";
 import { navItems, type SectionId } from "@/data/navigation";
 import type { HiddenCollectible, RpgQuest } from "@/data/rpg-exploration";
 import { hydrateLocaleStore } from "@/lib/i18n/locale-store";
+import { hydrateThemeStore } from "@/lib/theme/theme-store";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
@@ -205,6 +206,7 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
   // Hydrate stores, subscribe to newly unlocked quests & artifacts, and observe all 8 sections
   useEffect(() => {
     const cleanupLocale = hydrateLocaleStore();
+    const cleanupTheme = hydrateThemeStore();
     const cleanupStorage = hydrateExplorationStore();
     const unsubscribeQuests = subscribeQuestUnlocks((newlyCompleted) => {
       enqueueToasts(
@@ -254,6 +256,7 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
       unsubscribeQuests();
       unsubscribeArtifacts();
       cleanupStorage();
+      cleanupTheme();
       cleanupLocale();
       timersMap.forEach((entry) => {
         if (entry.stay !== undefined) window.clearTimeout(entry.stay);

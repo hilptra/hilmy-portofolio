@@ -82,7 +82,7 @@ function CloudLayerItem({
           fill
           unoptimized
           sizes="(max-width: 640px) 100px, 180px"
-          className="object-contain select-none"
+          className="archipelago-cloud object-contain select-none"
         />
       </div>
     </div>
@@ -127,7 +127,7 @@ function SatelliteIslandItem({
           fill
           unoptimized
           sizes="(max-width: 640px) 56px, 80px"
-          className="object-contain select-none"
+          className="archipelago-cloud object-contain select-none"
         />
       </div>
       <span
@@ -273,8 +273,7 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-0"
           style={{
-            backgroundImage:
-              "radial-gradient(circle at 50% 48%, rgba(56, 217, 197, 0.14), rgba(23, 27, 53, 0.96) 68%)",
+            backgroundImage: "var(--world-map-sky-bg)",
           }}
         />
       )}
@@ -285,24 +284,22 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
         className="pointer-events-none absolute inset-0 z-0 transition-transform duration-300 ease-out"
         aria-hidden="true"
       >
-        {/* Upper-left warm golden directional sunlight (closest-side prevents box clipping) */}
+        {/* Upper-left theme-aware directional glow (closest-side prevents box clipping) */}
         <div
           style={{
             left: "26%",
             top: "24%",
-            background:
-              "radial-gradient(closest-side, rgba(255, 230, 109, 0.13) 0%, rgba(255, 184, 77, 0.04) 55%, transparent 100%)",
+            background: "var(--archipelago-sun-glow)",
           }}
           className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-[54%] aspect-square rounded-full opacity-70 md:opacity-100"
         />
 
-        {/* Cool center hub ambient illumination */}
+        {/* Center hub ambient illumination */}
         <div
           style={{
             left: "50%",
             top: "49%",
-            background:
-              "radial-gradient(closest-side, rgba(56, 217, 197, 0.11) 0%, rgba(116, 192, 252, 0.04) 58%, transparent 100%)",
+            background: "var(--archipelago-hub-glow)",
           }}
           className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-[64%] aspect-square rounded-full"
         />
@@ -312,8 +309,7 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
           style={{
             left: "50%",
             top: "42%",
-            background:
-              "radial-gradient(closest-side, rgba(116, 192, 252, 0.07) 0%, rgba(177, 151, 252, 0.03) 56%, transparent 100%)",
+            background: "var(--archipelago-fog-glow)",
           }}
           className={`hidden sm:block pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-[74%] h-[58%] rounded-full ${
             reducedMotion ? "opacity-55" : "animate-voxel-fog"
@@ -487,8 +483,8 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
                     aria-hidden="true"
                     style={{
                       backgroundImage: isSelected
-                        ? "radial-gradient(closest-side, rgba(255, 230, 109, 0.3) 0%, rgba(56, 217, 197, 0.12) 56%, transparent 100%)"
-                        : "radial-gradient(closest-side, rgba(255, 230, 109, 0.22) 0%, rgba(116, 192, 252, 0.1) 56%, transparent 100%)",
+                        ? "var(--archipelago-island-rim-selected)"
+                        : "var(--archipelago-island-rim)",
                     }}
                     className={`pointer-events-none absolute inset-1 rounded-full transition-opacity duration-200 ${
                       isSelected
@@ -513,9 +509,9 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
                       reducedMotion ? "" : "animate-voxel-float"
                     } ${
                       isSelected
-                        ? "drop-shadow-[0_0_14px_rgba(255,230,109,0.72)]"
+                        ? "island-drop-selected"
                         : isDiscovered
-                          ? "drop-shadow-[0_0_8px_rgba(56,217,197,0.38)] group-hover:drop-shadow-[0_0_14px_rgba(255,230,109,0.6)] group-focus-visible:drop-shadow-[0_0_14px_rgba(255,230,109,0.6)]"
+                          ? "island-drop-discovered"
                           : "opacity-90 grayscale-20 group-hover:opacity-100 group-hover:grayscale-0 group-focus-visible:opacity-100 group-focus-visible:grayscale-0"
                     }`}
                   >
@@ -535,8 +531,8 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
                     aria-hidden="true"
                     style={{
                       background: isSelected
-                        ? "radial-gradient(ellipse at center, rgba(255, 230, 109, 0.22) 0%, rgba(56, 217, 197, 0.08) 54%, transparent 76%)"
-                        : "radial-gradient(ellipse at center, rgba(56, 217, 197, 0.14) 0%, rgba(13, 16, 36, 0.22) 54%, transparent 76%)",
+                        ? "var(--archipelago-ao-glow-selected)"
+                        : "var(--archipelago-ao-glow)",
                     }}
                     className="pointer-events-none absolute bottom-0 left-1/2 h-4 w-4/5 -translate-x-1/2 rounded-full opacity-75 transition-transform duration-200 group-hover:scale-105 group-focus-visible:scale-105"
                   />
@@ -545,15 +541,14 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
                     style={
                       reducedMotion
                         ? {
-                            background:
-                              "radial-gradient(ellipse at center, rgba(13, 16, 36, 0.44) 0%, rgba(56, 217, 197, 0.08) 50%, transparent 74%)",
+                            background: "var(--archipelago-contact-shadow)",
                           }
                         : {
                             animationDuration: `${node.floatDurationMs}ms`,
                             animationDelay: `${node.floatDelayMs}ms`,
                             background: isSelected
-                              ? "radial-gradient(ellipse at center, rgba(13, 16, 36, 0.48) 0%, rgba(255, 230, 109, 0.18) 50%, transparent 74%)"
-                              : "radial-gradient(ellipse at center, rgba(13, 16, 36, 0.44) 0%, rgba(56, 217, 197, 0.1) 50%, transparent 74%)",
+                              ? "var(--archipelago-contact-shadow-selected)"
+                              : "var(--archipelago-contact-shadow)",
                           }
                     }
                     className={`pointer-events-none absolute bottom-1 left-1/2 h-2.5 w-3/5 -translate-x-1/2 rounded-full transition-opacity duration-200 group-hover:opacity-60 ${
@@ -566,12 +561,13 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
                 <span
                   className={`-mt-3 sm:-mt-3.5 inline-flex items-center gap-1 rounded-xs border px-1.5 py-0.5 font-label text-[10px] sm:text-[11px] font-semibold leading-none whitespace-nowrap rpg-shadow transition-colors duration-120 ${
                     isSelected
-                      ? "border-pixel-yellow bg-midnight-navy text-pixel-yellow"
+                      ? "border-pixel-yellow bg-midnight-navy text-pixel-yellow ring-1 ring-pixel-yellow/60"
                       : isDiscovered
                         ? "border-turquoise bg-deep-blue text-warm-cream group-hover:border-pixel-yellow group-focus-visible:border-pixel-yellow"
                         : "border-outline bg-midnight-navy text-warm-cream/90 group-hover:border-sky-blue group-focus-visible:border-sky-blue"
                   }`}
                 >
+                  {isSelected && <span aria-hidden="true">★</span>}
                   <span>{node.code}</span>
                   <span
                     className={

@@ -481,7 +481,7 @@ export function AboutSpidermanStage() {
           <span
             role="status"
             aria-live="polite"
-            className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap bg-midnight-navy text-coral-red border-2 border-coral-red px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase shadow-[2px_2px_0_0_#171B35] z-30"
+            className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap bg-midnight-navy text-coral-red border-2 border-coral-red px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase shadow-[2px_2px_0_0_var(--rpg-shadow-color)] z-30"
           >
             {bubble}
           </span>

@@ -62,8 +62,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${pixelifySans.variable} ${instrumentSans.variable} ${splineSansMono.variable} h-full antialiased`}
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              'try{if(localStorage.getItem("hilmy_portfolio_theme_v1")==="pink"){document.documentElement.dataset.theme="pink"}}catch{}',
+          }}
+        />
+      </head>
       <body className="min-h-full flex flex-col bg-deep-blue text-warm-cream font-body">
         <SkipToContentLink />
         <div className="flex min-h-full flex-1 flex-col pixel-grid-bg">
