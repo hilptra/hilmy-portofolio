@@ -261,7 +261,7 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
       style={{ perspective: "1200px" }}
       className={
         isHero
-          ? "relative w-full min-h-80 sm:min-h-100 lg:min-h-112.5 xl:min-h-122.5 overflow-visible"
+          ? "relative w-full min-h-80 sm:min-h-100 lg:min-h-112.5 xl:min-h-140 2xl:min-h-160 overflow-visible"
           : "relative w-full min-h-85 sm:min-h-105 lg:min-h-120 overflow-hidden rounded-sm border-2 border-outline-variant bg-midnight-navy"
       }
     >
@@ -504,6 +504,12 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
                           }
                     }
                     className={`relative aspect-square ${node.sizeClass} ${
+                      isHero
+                        ? node.isPrimaryHub
+                          ? "xl:w-56 2xl:w-64"
+                          : "xl:w-40 2xl:w-45"
+                        : ""
+                    } ${
                       reducedMotion ? "" : "animate-voxel-float"
                     } ${
                       isSelected
@@ -518,7 +524,11 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
                       alt={node.imageAlt}
                       fill
                       priority={isHero && node.isPrimaryHub}
-                      sizes="(max-width: 640px) 110px, 180px"
+                      sizes={
+                        isHero
+                          ? "(max-width: 640px) 110px, (max-width: 1279px) 180px, 260px"
+                          : "(max-width: 640px) 110px, 180px"
+                      }
                       className="object-contain select-none"
                     />
                   </div>

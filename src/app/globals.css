@@ -139,6 +139,7 @@
   --container-max: 1200px;
   --gutter: 1.5rem; /* 24px page-margin */
   --section-space: 4rem; /* 64px section-md */
+  --header-height: 4.375rem; /* 64px bar + 4px progress + 2px border */
 
   color-scheme: dark;
 }
@@ -923,6 +924,18 @@ html[data-theme="pink"] .env-scrim-contact {
   max-width: calc(var(--container-max) + 2 * var(--gutter));
   margin-inline: auto;
   padding-inline: var(--gutter);
+}
+
+@utility hero-viewport-height {
+  min-height: calc(100vh - var(--header-height));
+  min-height: calc(100svh - var(--header-height));
+}
+
+@media (min-width: 1280px) {
+  .hero-viewport-height {
+    min-height: 100vh;
+    min-height: 100svh;
+  }
 }
 
 @utility section-space {
