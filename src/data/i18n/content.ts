@@ -167,12 +167,12 @@ const TECH_ID_DESCRIPTIONS: Record<
   threejs: {
     context: "Mesin 3D",
     description:
-      "Mesin WebGL untuk merender scene 3D interaktif, pencahayaan, dan visual portal dengan fallback reduced-motion.",
+      "Library grafis 3D JavaScript untuk scene WebGL, pencahayaan, dan rendering kamera.",
   },
   "react-three-fiber": {
     context: "Renderer R3F",
     description:
-      "Renderer React deklaratif untuk Three.js yang mengelola Canvas lazy-loaded, profil perangkat, dan frame loop.",
+      "Renderer React deklaratif untuk scene graph Three.js, pencahayaan, dan frame loop.",
   },
   gsap: {
     context: "Mesin Animasi",
@@ -322,19 +322,20 @@ const PROJECTS_ID: Record<
   },
   "personal-portfolio": {
     subtitle: "Portfolio Developer Full-Stack Interaktif",
-    category: "Portfolio Interaktif",
+    category: "Portfolio Pixel RPG Interaktif",
     role: "Proyek Individu — Desain & Rekayasa",
     status: "Dalam Pengembangan",
     objective:
       "Menampilkan karya Full-Stack Developer melalui portfolio Pixel RPG interaktif dengan navigasi voxel archipelago, koreografi animasi sadar reduced-motion, dan layout responsif yang aksesibel.",
     features: [
-      "Sistem desain Pixel RPG & HUD eksplorasi dunia",
+      "Antarmuka Pixel RPG & HUD eksplorasi dunia",
+      "Sistem dua tema Midnight Fantasy & Pastel Candy Fantasy",
       "Navigasi Voxel Archipelago & Peta Dunia interaktif",
-      "Arsitektur animasi GSAP terarah & scroll reveal",
+      "Karakter pixel interaktif & animasi scroll GSAP terarah",
       "Navigasi aksesibel & layout mobile-first responsif",
     ],
     contribution:
-      "Arsitektur berkelanjutan, arah visual, integrasi 3D/voxel interaktif, dan pengaturan animasi GSAP yang menghormati reduced-motion.",
+      "Arsitektur berkelanjutan, arah visual, antarmuka Pixel RPG dan peta dunia, animasi karakter pixel interaktif, sistem dua tema, serta pengaturan animasi GSAP yang menghormati reduced-motion.",
     projectFocus:
       "Desain interaksi aksesibel, performa rendering bertahap, dan batasan server/client yang bersih.",
   },

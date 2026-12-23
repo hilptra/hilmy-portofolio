@@ -160,16 +160,16 @@ export const expertiseContent = {
           name: "Three.js",
           context: "3D Engine",
           description:
-            "WebGL engine used to render interactive 3D scenes, lighting, and portal visuals with reduced-motion fallbacks.",
-          relatedProjects: ["Personal Portfolio"],
+            "JavaScript 3D graphics library for WebGL scenes, lighting, and camera rendering.",
+          relatedProjects: [],
         },
         {
           id: "react-three-fiber",
           name: "React Three Fiber",
           context: "R3F Renderer",
           description:
-            "Declarative React renderer for Three.js managing lazy-loaded Canvas rendering, device capability profiles, and frame loops.",
-          relatedProjects: ["Personal Portfolio"],
+            "Declarative React renderer for Three.js scene graphs, lights, and frame loops.",
+          relatedProjects: [],
         },
         {
           id: "gsap",

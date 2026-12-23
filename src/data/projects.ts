@@ -116,7 +116,7 @@ export const selectedWorksContent = {
       index: "04",
       title: "Personal Portfolio",
       subtitle: "Interactive Full-Stack Developer Portfolio",
-      category: "Interactive Editorial",
+      category: "Interactive Pixel RPG Portfolio",
       role: "Individual Project — Design & Engineering",
       status: "Ongoing Development",
       technologies: [
@@ -124,8 +124,6 @@ export const selectedWorksContent = {
         "React",
         "TypeScript",
         "Tailwind CSS",
-        "Three.js",
-        "React Three Fiber",
         "GSAP",
         "Git",
         "pnpm",
@@ -133,13 +131,14 @@ export const selectedWorksContent = {
       objective:
         "Present Full-Stack Developer work through an interactive Pixel RPG portfolio with voxel archipelago navigation, reduced-motion-aware choreography, and accessible responsive layouts.",
       features: [
-        "Pixel RPG design system & world exploration HUD",
+        "Pixel RPG interface & world exploration HUD",
+        "Midnight Fantasy & Pastel Candy Fantasy dual-theme system",
         "Interactive Voxel Archipelago & World Map navigation",
-        "Scoped GSAP motion architecture & scroll reveals",
+        "Interactive pixel characters & scoped GSAP scroll animations",
         "Accessible navigation & responsive mobile-first layout",
       ],
       contribution:
-        "Ongoing architecture, visual direction, interactive 3D/voxel integration, and reduced-motion-aware GSAP motion setup.",
+        "Ongoing architecture, visual direction, Pixel RPG interface and world map, interactive pixel character animations, dual-theme system, and reduced-motion-aware GSAP motion setup.",
       projectFocus:
         "Accessible interaction design, progressive rendering performance, and clean server/client boundaries.",
       repositoryUrl: "https://github.com/hilptra/hilmy-portofolio",

@@ -1,10 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  getAboutContent,
-  getExpertiseContent,
-} from "@/data/i18n/content";
+import { getExpertiseContent } from "@/data/i18n/content";
 import type { TechnologyEntry } from "@/data/expertise";
 import { useTranslations } from "@/lib/i18n/use-translations";
 
@@ -15,7 +12,6 @@ interface AttributeSpec {
   accentText: string;
   pipColor: string;
   techIds: readonly string[];
-  descriptionOverride?: string;
 }
 
 interface EquippedSpec {
@@ -23,18 +19,13 @@ interface EquippedSpec {
   slotLabel: string;
 }
 
-type InspectSelection =
-  | { kind: "attribute"; id: string }
-  | { kind: "equipment"; id: string };
-
 /**
- * Interactive RPG Character Profile Sheet grounded in verified Expertise & About
- * data. Attributes count verified tools without invented levels or percentages.
+ * Compact RPG Character Profile Sheet grounded in verified Expertise data.
+ * Attributes count verified tools without invented levels or percentages.
  */
 export function PlayerProfileSheet() {
   const { locale, t } = useTranslations();
   const expertise = useMemo(() => getExpertiseContent(locale), [locale]);
-  const about = useMemo(() => getAboutContent(locale), [locale]);
 
   const techMap = useMemo(() => {
     const map = new Map<string, TechnologyEntry>();
@@ -46,19 +37,8 @@ export function PlayerProfileSheet() {
     return map;
   }, [expertise]);
 
-  const attributes = useMemo<readonly AttributeSpec[]>(() => {
-    const frontendDesc =
-      expertise.categories.find((c) => c.id === "frontend")?.description ?? "";
-    const backendDesc =
-      expertise.categories.find((c) => c.id === "backend")?.description ?? "";
-    const databaseDesc =
-      expertise.categories.find((c) => c.id === "database")?.description ?? "";
-    const uiUxDesc =
-      techMap.get("tailwind-css")?.description ?? frontendDesc;
-    const problemSolvingDesc =
-      about.principles[2]?.summary ?? "";
-
-    return [
+  const attributes = useMemo<readonly AttributeSpec[]>(
+    () => [
       {
         id: "attr-frontend",
         label: t.about.profile.attrFrontend,
@@ -73,7 +53,6 @@ export function PlayerProfileSheet() {
           "alpinejs",
           "blade",
         ],
-        descriptionOverride: frontendDesc,
       },
       {
         id: "attr-backend",
@@ -82,7 +61,6 @@ export function PlayerProfileSheet() {
         accentText: "text-turquoise",
         pipColor: "bg-turquoise",
         techIds: ["laravel", "php"],
-        descriptionOverride: backendDesc,
       },
       {
         id: "attr-database",
@@ -91,7 +69,6 @@ export function PlayerProfileSheet() {
         accentText: "text-meadow-green",
         pipColor: "bg-meadow-green",
         techIds: ["postgresql", "mysql"],
-        descriptionOverride: databaseDesc,
       },
       {
         id: "attr-uiux",
@@ -99,8 +76,7 @@ export function PlayerProfileSheet() {
         accentBorder: "border-pixel-yellow",
         accentText: "text-pixel-yellow",
         pipColor: "bg-pixel-yellow",
-        techIds: ["tailwind-css", "threejs", "react-three-fiber", "gsap"],
-        descriptionOverride: uiUxDesc,
+        techIds: ["tailwind-css", "gsap"],
       },
       {
         id: "attr-problem-solving",
@@ -109,10 +85,10 @@ export function PlayerProfileSheet() {
         accentText: "text-coral-red",
         pipColor: "bg-coral-red",
         techIds: ["postman", "git", "pnpm"],
-        descriptionOverride: problemSolvingDesc,
       },
-    ];
-  }, [about, expertise, t, techMap]);
+    ],
+    [t],
+  );
 
   const equippedItems = useMemo<readonly EquippedSpec[]>(
     () => [
@@ -124,51 +100,18 @@ export function PlayerProfileSheet() {
       { techId: "php", slotLabel: t.about.profile.slotServer },
       { techId: "postgresql", slotLabel: t.about.profile.slotDatabase },
       { techId: "mysql", slotLabel: t.about.profile.slotDatabase },
-      { techId: "threejs", slotLabel: t.about.profile.slotGraphics },
       { techId: "gsap", slotLabel: t.about.profile.slotMotion },
     ],
     [t],
   );
 
-  const [selected, setSelected] = useState<InspectSelection>({
-    kind: "attribute",
-    id: "attr-frontend",
-  });
+  const [activeAttrId, setActiveAttrId] = useState<string>("attr-frontend");
 
-  const inspectedDetail = useMemo(() => {
-    if (selected.kind === "attribute") {
-      const attr =
-        attributes.find((item) => item.id === selected.id) ?? attributes[0];
-      const entries = attr.techIds
-        .map((id) => techMap.get(id))
-        .filter((item): item is TechnologyEntry => item !== undefined);
-      const projectSet = new Set<string>();
-      for (const entry of entries) {
-        for (const project of entry.relatedProjects) {
-          projectSet.add(project);
-        }
-      }
-      return {
-        title: attr.label,
-        subtitle: t.about.profile.toolsVerified(entries.length),
-        description: attr.descriptionOverride ?? "",
-        tags: entries.map((e) => e.name),
-        projects: Array.from(projectSet),
-      };
-    }
-
-    const equip =
-      equippedItems.find((item) => item.techId === selected.id) ??
-      equippedItems[0];
-    const tech = techMap.get(equip.techId);
-    return {
-      title: tech?.name ?? equip.techId,
-      subtitle: `${equip.slotLabel} · ${tech?.context ?? ""}`,
-      description: tech?.description ?? "",
-      tags: [] as string[],
-      projects: tech?.relatedProjects ?? [],
-    };
-  }, [attributes, equippedItems, selected, t, techMap]);
+  const activeTechSet = useMemo(() => {
+    const attr =
+      attributes.find((item) => item.id === activeAttrId) ?? attributes[0];
+    return new Set(attr.techIds);
+  }, [activeAttrId, attributes]);
 
   return (
     <article
@@ -176,28 +119,23 @@ export function PlayerProfileSheet() {
       aria-labelledby="player-profile-title"
       className="mt-4 lg:mt-5 rounded bg-deep-blue border-2 border-turquoise rpg-shadow p-4 sm:p-5 flex flex-col gap-4"
     >
-      {/* Profile Identity Header */}
-      <header className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-outline-variant">
-        <div className="flex flex-col gap-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3
-              id="player-profile-title"
-              className="font-label text-label-md text-pixel-yellow"
-            >
-              {t.about.profile.sheetLabel}
-            </h3>
-            <span className="px-2 py-0.5 rounded-xs bg-midnight-navy border border-sky-blue/60 font-label text-label-sm text-sky-blue">
-              {t.about.profile.classLabel}: {about.sidebar.roleValue}
-            </span>
-          </div>
-          <p className="font-body text-body-sm text-on-surface-variant leading-relaxed text-pretty">
-            {t.about.profile.shortBio}
-          </p>
+      {/* Compact Profile Identity Header */}
+      <header className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-outline-variant">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <h3
+            id="player-profile-title"
+            className="font-label text-label-md text-pixel-yellow"
+          >
+            {t.about.profile.sheetLabel}
+          </h3>
+          <span className="px-2 py-0.5 rounded-xs bg-midnight-navy border border-sky-blue/60 font-label text-label-sm text-sky-blue">
+            {t.about.profile.classLabel}: Full-Stack Developer
+          </span>
         </div>
 
-        <div className="flex flex-col items-start sm:items-end gap-0.5 px-3 py-2 rounded-sm bg-midnight-navy/90 border border-meadow-green/60">
+        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-sm bg-midnight-navy/90 border border-meadow-green/60">
           <span className="font-label text-label-sm text-meadow-green">
-            {t.about.profile.statusLabel}
+            {t.about.profile.statusLabel}:
           </span>
           <span className="font-body text-body-sm font-medium text-warm-cream">
             {t.about.profile.statusValue}
@@ -205,10 +143,10 @@ export function PlayerProfileSheet() {
         </div>
       </header>
 
-      {/* Two-Column RPG Sheet: Attributes + Equipped Technology */}
+      {/* Two-Column RPG Sheet: Core Attributes + Equipped Technology */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Character Attributes (5 cols) */}
-        <div className="lg:col-span-5 flex flex-col gap-2.5">
+        <div className="lg:col-span-5 flex flex-col gap-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h4 className="font-label text-label-md text-sunset-orange">
               {t.about.profile.attributesHeading}
@@ -218,10 +156,9 @@ export function PlayerProfileSheet() {
             </span>
           </div>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1.5">
             {attributes.map((attr) => {
-              const isSelected =
-                selected.kind === "attribute" && selected.id === attr.id;
+              const isSelected = activeAttrId === attr.id;
               const verifiedCount = attr.techIds.filter((id) =>
                 techMap.has(id),
               ).length;
@@ -231,16 +168,10 @@ export function PlayerProfileSheet() {
                   key={attr.id}
                   type="button"
                   aria-pressed={isSelected}
-                  onMouseEnter={() =>
-                    setSelected({ kind: "attribute", id: attr.id })
-                  }
-                  onFocus={() =>
-                    setSelected({ kind: "attribute", id: attr.id })
-                  }
-                  onClick={() =>
-                    setSelected({ kind: "attribute", id: attr.id })
-                  }
-                  className={`w-full min-h-11 px-3 py-2 rounded-sm border text-left transition-colors duration-120 cursor-pointer flex items-center justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+                  onMouseEnter={() => setActiveAttrId(attr.id)}
+                  onFocus={() => setActiveAttrId(attr.id)}
+                  onClick={() => setActiveAttrId(attr.id)}
+                  className={`w-full min-h-11 px-3 py-1.5 rounded-sm border text-left transition-colors duration-120 cursor-pointer flex items-center justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
                     isSelected
                       ? `bg-midnight-navy ${attr.accentBorder}`
                       : "bg-midnight-navy/60 border-outline-variant hover:border-turquoise"
@@ -273,39 +204,31 @@ export function PlayerProfileSheet() {
         </div>
 
         {/* Equipped Technology Slots (7 cols) */}
-        <div className="lg:col-span-7 flex flex-col gap-2.5">
+        <div className="lg:col-span-7 flex flex-col gap-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h4 className="font-label text-label-md text-turquoise">
               {t.about.profile.equippedHeading}
             </h4>
-            <span className="font-body text-xs text-on-surface-variant">
-              {t.about.profile.inspectHint}
-            </span>
+            <a
+              href="#expertise"
+              className="font-label text-label-sm text-on-surface-variant hover:text-pixel-yellow transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow rounded-xs"
+            >
+              {t.header.navLabels.expertise} →
+            </a>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-2 xl:grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2">
             {equippedItems.map((item) => {
               const tech = techMap.get(item.techId);
               if (!tech) return null;
-              const isSelected =
-                selected.kind === "equipment" && selected.id === item.techId;
+              const isHighlighted = activeTechSet.has(item.techId);
 
               return (
-                <button
+                <a
                   key={item.techId}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onMouseEnter={() =>
-                    setSelected({ kind: "equipment", id: item.techId })
-                  }
-                  onFocus={() =>
-                    setSelected({ kind: "equipment", id: item.techId })
-                  }
-                  onClick={() =>
-                    setSelected({ kind: "equipment", id: item.techId })
-                  }
-                  className={`min-h-12 px-2.5 py-2 rounded-sm border text-left transition-colors duration-120 cursor-pointer flex flex-col justify-center gap-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
-                    isSelected
+                  href="#expertise"
+                  className={`min-h-12 px-2.5 py-2 rounded-sm border text-left transition-colors duration-120 flex flex-col justify-center gap-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+                    isHighlighted
                       ? "bg-midnight-navy border-pixel-yellow"
                       : "bg-midnight-navy/60 border-outline-variant hover:border-turquoise"
                   }`}
@@ -313,57 +236,14 @@ export function PlayerProfileSheet() {
                   <span className="font-label text-label-sm tracking-wide text-sky-blue">
                     {item.slotLabel}
                   </span>
-                  <span className="font-headline text-body-sm font-semibold text-warm-cream truncate">
+                  <span className="font-headline text-body-sm font-semibold text-warm-cream leading-tight">
                     {tech.name}
                   </span>
-                </button>
+                </a>
               );
             })}
           </div>
         </div>
-      </div>
-
-      {/* Live Inspect Readout */}
-      <div
-        aria-live="polite"
-        className="p-3 rounded-sm bg-midnight-navy/95 border border-outline-variant flex flex-col gap-1.5"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-baseline gap-2">
-            <span className="font-headline text-headline-md font-bold text-pixel-yellow">
-              {inspectedDetail.title}
-            </span>
-            <span className="font-label text-label-sm text-turquoise">
-              {inspectedDetail.subtitle}
-            </span>
-          </div>
-
-          {inspectedDetail.projects.length > 0 && (
-            <span className="font-label text-label-sm text-on-surface-variant">
-              {t.about.profile.verifiedInLabel}:{" "}
-              <span className="text-warm-cream">
-                {inspectedDetail.projects.join(" · ")}
-              </span>
-            </span>
-          )}
-        </div>
-
-        <p className="font-body text-body-sm text-on-surface-variant text-pretty">
-          {inspectedDetail.description}
-        </p>
-
-        {inspectedDetail.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 pt-0.5">
-            {inspectedDetail.tags.map((tag) => (
-              <span
-                key={tag}
-                className="px-2 py-0.5 rounded-xs bg-deep-blue border border-turquoise/50 font-label text-label-sm text-warm-cream"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
       </div>
     </article>
   );
