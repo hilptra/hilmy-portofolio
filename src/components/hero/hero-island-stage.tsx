@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { SpriteSheetModal } from "@/components/pixel-sprites/sprite-sheet-modal";
 import { WorldMapArchipelago } from "@/components/rpg/world-map-archipelago";
 import type { SectionId } from "@/data/navigation";
@@ -17,6 +17,7 @@ export function HeroControls() {
   const { motionPaused, toggleMotion } = useHeroMotion();
   const { t } = useTranslations();
   const [spritesOpen, setSpritesOpen] = useState(false);
+  const handleCloseSprites = useCallback(() => setSpritesOpen(false), []);
 
   return (
     <>
@@ -76,7 +77,7 @@ export function HeroControls() {
 
       <SpriteSheetModal
         open={spritesOpen}
-        onClose={() => setSpritesOpen(false)}
+        onClose={handleCloseSprites}
       />
     </>
   );

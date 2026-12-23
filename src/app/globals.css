@@ -538,7 +538,23 @@
 .motion-paused .animate-voxel-fog,
 .motion-paused .animate-voxel-mote,
 .motion-paused .animate-global-cloud-right,
-.motion-paused .animate-global-cloud-left {
+.motion-paused .animate-global-cloud-left,
+.sprite-modal-open .animate-float-slow,
+.sprite-modal-open .animate-drift-cloud,
+.sprite-modal-open .animate-particle-bob,
+.sprite-modal-open .animate-star-twinkle,
+.sprite-modal-open .animate-char-breathe,
+.sprite-modal-open .animate-portal-spin,
+.sprite-modal-open .animate-portal-pulse,
+.sprite-modal-open .animate-voxel-float,
+.sprite-modal-open .animate-voxel-shadow,
+.sprite-modal-open .animate-voxel-cloud,
+.sprite-modal-open .animate-voxel-select,
+.sprite-modal-open .animate-voxel-energy,
+.sprite-modal-open .animate-voxel-fog,
+.sprite-modal-open .animate-voxel-mote,
+.sprite-modal-open .animate-global-cloud-right,
+.sprite-modal-open .animate-global-cloud-left {
   animation-play-state: paused !important;
 }
 

@@ -367,6 +367,64 @@ export const HERO_SPRITE_KEYS: readonly HeroSpriteKey[] = Object.keys(
   HERO_SPRITES,
 ) as HeroSpriteKey[];
 
+export interface StaticSpritePixel {
+  readonly x: number;
+  readonly y: number;
+  readonly fill: string;
+}
+
+const staticPixelCache = new Map<string, readonly StaticSpritePixel[]>();
+
+function parseGridPixels(
+  grid: readonly string[],
+  palette: Readonly<Record<string, string>>,
+): readonly StaticSpritePixel[] {
+  const pixels: StaticSpritePixel[] = [];
+  for (let y = 0; y < grid.length; y += 1) {
+    const row = grid[y];
+    for (let x = 0; x < row.length; x += 1) {
+      const ch = row[x];
+      const fill = palette[ch];
+      if (ch !== "." && fill) {
+        pixels.push({ x, y, fill });
+      }
+    }
+  }
+  return pixels;
+}
+
+/**
+ * Returns cached static 16x16 pixel coordinates for a hero's base or special
+ * grid so frame/state transitions never re-parse the 16x16 ASCII grid.
+ */
+export function getStaticSpritePixels(
+  heroKey: HeroSpriteKey,
+  isSpecial: boolean,
+): readonly StaticSpritePixel[] {
+  const cacheKey = `${heroKey}:${isSpecial ? "special" : "base"}`;
+  const cached = staticPixelCache.get(cacheKey);
+  if (cached) return cached;
+
+  const sprite = HERO_SPRITES[heroKey];
+  const grid = isSpecial ? sprite.special : sprite.base;
+  const parsed = parseGridPixels(grid, sprite.palette);
+  staticPixelCache.set(cacheKey, parsed);
+  return parsed;
+}
+
+/**
+ * Returns the vertical SVG user-unit shift for a given sprite state and frame.
+ */
+export function getSpriteYShift(
+  state: HeroSpriteState = "idle",
+  frame = 0,
+): number {
+  if (state === "idle" && frame % 2 === 1) return -0.35;
+  if (state === "walk") return frame % 2 === 0 ? -0.4 : 0.3;
+  if (state === "jump") return -1.2;
+  return 0;
+}
+
 /**
  * Resolves the 16x16 pixel rects for a hero sprite, matching the Stitch
  * `buildSpriteSvg` frame offset rules for idle, walk, jump, and special.
@@ -376,28 +434,12 @@ export function getSpritePixels(
   state: HeroSpriteState = "idle",
   frame = 0,
 ): SpritePixel[] {
-  const sprite = HERO_SPRITES[heroKey];
-  const grid = state === "special" ? sprite.special : sprite.base;
+  const basePixels = getStaticSpritePixels(heroKey, state === "special");
+  const yShift = getSpriteYShift(state, frame);
 
-  let yShift = 0;
-  if (state === "idle" && frame % 2 === 1) yShift = -0.35;
-  if (state === "walk") yShift = frame % 2 === 0 ? -0.4 : 0.3;
-  if (state === "jump") yShift = -1.2;
-
-  const pixels: SpritePixel[] = [];
-  for (let y = 0; y < grid.length; y += 1) {
-    const row = grid[y];
-    for (let x = 0; x < row.length; x += 1) {
-      const ch = row[x];
-      const fill = sprite.palette[ch];
-      if (ch !== "." && fill) {
-        pixels.push({
-          x,
-          y: (y + yShift).toFixed(2),
-          fill,
-        });
-      }
-    }
-  }
-  return pixels;
+  return basePixels.map((pixel) => ({
+    x: pixel.x,
+    y: (pixel.y + yShift).toFixed(2),
+    fill: pixel.fill,
+  }));
 }
