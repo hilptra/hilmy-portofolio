@@ -1,8 +1,16 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { SpriteSheetModal } from "@/components/pixel-sprites/sprite-sheet-modal";
 import { WorldMapArchipelago } from "@/components/rpg/world-map-archipelago";
+
+const SpriteSheetModal = dynamic(
+  () =>
+    import("@/components/pixel-sprites/sprite-sheet-modal").then(
+      (mod) => mod.SpriteSheetModal,
+    ),
+  { ssr: false },
+);
 import type { SectionId } from "@/data/navigation";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
@@ -17,6 +25,7 @@ export function HeroControls() {
   const { motionPaused, toggleMotion } = useHeroMotion();
   const { t } = useTranslations();
   const [spritesOpen, setSpritesOpen] = useState(false);
+  const [hasOpenedSprites, setHasOpenedSprites] = useState(false);
   const handleCloseSprites = useCallback(() => setSpritesOpen(false), []);
 
   return (
@@ -24,7 +33,10 @@ export function HeroControls() {
       <button
         type="button"
         id="open-sprites-btn"
-        onClick={() => setSpritesOpen(true)}
+        onClick={() => {
+          setHasOpenedSprites(true);
+          setSpritesOpen(true);
+        }}
         className="inline-flex min-h-10 items-center gap-1.5 px-2.5 py-1 rounded-xs bg-deep-blue/85 border border-pixel-yellow/80 hover:bg-pixel-yellow hover:text-midnight-navy font-label text-label-sm text-pixel-yellow transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
       >
         <svg
@@ -75,10 +87,12 @@ export function HeroControls() {
         <span>{motionPaused ? t.hero.motionOff : t.hero.motionOn}</span>
       </button>
 
-      <SpriteSheetModal
-        open={spritesOpen}
-        onClose={handleCloseSprites}
-      />
+      {(spritesOpen || hasOpenedSprites) && (
+        <SpriteSheetModal
+          open={spritesOpen}
+          onClose={handleCloseSprites}
+        />
+      )}
     </>
   );
 }

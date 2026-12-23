@@ -365,8 +365,8 @@ export function SiteHeader() {
           : "transition-[background-color,border-color,box-shadow] duration-200"
       } ${
         scrolled
-          ? "border-turquoise/60 bg-deep-blue/95 backdrop-blur-md shadow-[0_4px_16px_var(--header-shadow-color)]"
-          : "border-turquoise/35 bg-midnight-navy/75 backdrop-blur-sm"
+          ? "border-turquoise/60 bg-deep-blue/98 shadow-[0_4px_16px_var(--header-shadow-color)]"
+          : "border-turquoise/35 bg-midnight-navy/92"
       }`}
     >
       <div className="mx-auto flex h-16 w-full max-w-340 items-center justify-between gap-4 px-4 sm:px-6">
@@ -553,7 +553,7 @@ export function SiteHeader() {
       <div
         id="mobile-menu"
         aria-hidden={!open}
-        className={`absolute inset-x-0 top-full z-40 grid border-b-2 bg-midnight-navy/98 backdrop-blur-md shadow-[0_8px_24px_var(--header-shadow-color)] xl:hidden ${
+        className={`absolute inset-x-0 top-full z-40 grid border-b-2 bg-midnight-navy/98 shadow-[0_8px_24px_var(--header-shadow-color)] xl:hidden ${
           motionPaused
             ? "transition-none"
             : "transition-[grid-template-rows,opacity,visibility] duration-150 ease-out"

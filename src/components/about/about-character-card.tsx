@@ -37,6 +37,7 @@ export function AboutCharacterCard({
   const [reducedMotion, setReducedMotion] = useState(false);
   const [dialogueIdx, setDialogueIdx] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
+  const [hasInteracted, setHasInteracted] = useState(false);
   const [talkStep, setTalkStep] = useState<number | null>(null);
 
   const talkIntervalRef = useRef<number | null>(null);
@@ -64,6 +65,7 @@ export function AboutCharacterCard({
   }, []);
 
   function handlePortraitClick() {
+    setHasInteracted(true);
     setDialogueIdx((prev) => (prev + 1) % dialogueLines.length);
 
     if (talkIntervalRef.current !== null) {
@@ -140,7 +142,10 @@ export function AboutCharacterCard({
 
         <button
           type="button"
-          onMouseEnter={() => setIsHovered(true)}
+          onMouseEnter={() => {
+            setHasInteracted(true);
+            setIsHovered(true);
+          }}
           onMouseLeave={() => setIsHovered(false)}
           onClick={handlePortraitClick}
           aria-label="Interact with Hilmy Putra character portrait to cycle profile dialogue"
@@ -152,30 +157,37 @@ export function AboutCharacterCard({
               alt="Pixel-art character portrait of Hilmy Putra"
               width={512}
               height={512}
+              sizes="(max-width: 640px) 220px, 208px"
               className={`absolute inset-0 w-full h-full object-cover ${
                 activeFrame === "idle" ? "opacity-100" : "opacity-0"
               }`}
             />
-            <Image
-              src="/images/about-character-portrait-smile.png"
-              alt=""
-              width={512}
-              height={512}
-              aria-hidden="true"
-              className={`absolute inset-0 w-full h-full object-cover ${
-                activeFrame === "smile" ? "opacity-100" : "opacity-0"
-              }`}
-            />
-            <Image
-              src="/images/about-character-portrait-talk.png"
-              alt=""
-              width={512}
-              height={512}
-              aria-hidden="true"
-              className={`absolute inset-0 w-full h-full object-cover ${
-                activeFrame === "talk" ? "opacity-100" : "opacity-0"
-              }`}
-            />
+            {hasInteracted && (
+              <>
+                <Image
+                  src="/images/about-character-portrait-smile.png"
+                  alt=""
+                  width={512}
+                  height={512}
+                  sizes="(max-width: 640px) 220px, 208px"
+                  aria-hidden="true"
+                  className={`absolute inset-0 w-full h-full object-cover ${
+                    activeFrame === "smile" ? "opacity-100" : "opacity-0"
+                  }`}
+                />
+                <Image
+                  src="/images/about-character-portrait-talk.png"
+                  alt=""
+                  width={512}
+                  height={512}
+                  sizes="(max-width: 640px) 220px, 208px"
+                  aria-hidden="true"
+                  className={`absolute inset-0 w-full h-full object-cover ${
+                    activeFrame === "talk" ? "opacity-100" : "opacity-0"
+                  }`}
+                />
+              </>
+            )}
           </div>
           <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-xs bg-midnight-navy/90 border border-pixel-yellow font-label text-label-sm text-pixel-yellow">
             {t.about.tapToTalk}

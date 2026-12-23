@@ -9,7 +9,10 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
-import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
+import {
+  useDocumentVisible,
+  useGlobalMotionPaused,
+} from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 
@@ -86,6 +89,7 @@ export function PortalGuardians() {
   });
 
   const globalPaused = useGlobalMotionPaused();
+  const docVisible = useDocumentVisible();
   const [reducedMotion, setReducedMotion] = useState(false);
   const [inView, setInView] = useState(false);
 
@@ -267,12 +271,14 @@ export function PortalGuardians() {
     strangeFlip.style.transform = `scaleX(${p.strangeDir})`;
     witchFlip.style.transform = `scaleX(${p.witchDir})`;
 
-    if (motionDisabled || !inView) return;
+    if (motionDisabled || !inView || !docVisible) return;
 
     let rafId = 0;
     let lastTime = performance.now();
     let strangeFrameTimer = 0;
+    let strangeStep = 0;
     let witchFrameTimer = 0;
+    let witchStep = 0;
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
@@ -288,21 +294,24 @@ export function PortalGuardians() {
             p.strangeX = strangeMax;
             p.strangeDir = -1;
             p.strangePauseUntil = now + 560;
-            setStrangeFrame(0);
+            strangeStep = 0;
+            strangeFrameTimer = 0;
           } else if (p.strangeX <= strangeMin) {
             p.strangeX = strangeMin;
             p.strangeDir = 1;
             p.strangePauseUntil = now + 560;
-            setStrangeFrame(0);
+            strangeStep = 0;
+            strangeFrameTimer = 0;
           } else {
             strangeFrameTimer += dt * 1000;
             if (strangeFrameTimer >= 220) {
               strangeFrameTimer = 0;
-              setStrangeFrame((prev) => (prev === 0 ? -1 : 0));
+              strangeStep = strangeStep === 0 ? -1 : 0;
             }
           }
+          const strangeBobY = now < p.strangePauseUntil ? 0 : strangeStep;
           strangePos.style.transform = `translate3d(${p.strangeX}px, 0px, 0)`;
-          strangeFlip.style.transform = `scaleX(${p.strangeDir})`;
+          strangeFlip.style.transform = `scaleX(${p.strangeDir}) translateY(${strangeBobY}px)`;
         }
       }
 
@@ -314,21 +323,24 @@ export function PortalGuardians() {
             p.witchX = witchMax;
             p.witchDir = -1;
             p.witchPauseUntil = now + 520;
-            setWitchFrame(0);
+            witchStep = 0;
+            witchFrameTimer = 0;
           } else if (p.witchX <= witchMin) {
             p.witchX = witchMin;
             p.witchDir = 1;
             p.witchPauseUntil = now + 520;
-            setWitchFrame(0);
+            witchStep = 0;
+            witchFrameTimer = 0;
           } else {
             witchFrameTimer += dt * 1000;
             if (witchFrameTimer >= 200) {
               witchFrameTimer = 0;
-              setWitchFrame((prev) => (prev === 0 ? -1 : 0));
+              witchStep = witchStep === 0 ? -1 : 0;
             }
           }
+          const witchBobY = now < p.witchPauseUntil ? 0 : witchStep;
           witchPos.style.transform = `translate3d(${p.witchX}px, 0px, 0)`;
-          witchFlip.style.transform = `scaleX(${p.witchDir})`;
+          witchFlip.style.transform = `scaleX(${p.witchDir}) translateY(${witchBobY}px)`;
         }
       }
 
@@ -337,7 +349,7 @@ export function PortalGuardians() {
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [motionDisabled, inView]);
+  }, [motionDisabled, inView, docVisible]);
 
   const showStrangeBubble = useCallback((text: string, durationMs = 1700) => {
     setStrangeBubble(text);
