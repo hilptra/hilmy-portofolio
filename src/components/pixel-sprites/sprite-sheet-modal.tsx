@@ -156,7 +156,7 @@ const SpriteSheetContent = memo(function SpriteSheetContent({
 
 /**
  * Reusable Stitch Sprite Sheet & Animation States modal (`#sprite-sheet-modal`).
- * Displays all seven 16x16 pixel-art characters across IDLE, WALK, RUN, JUMP,
+ * Displays all thirteen 16x16 pixel-art characters across IDLE, WALK, RUN, JUMP,
  * SPECIAL, and REACT states using the shared PixelSprite renderer.
  */
 export const SpriteSheetModal = memo(function SpriteSheetModal({
