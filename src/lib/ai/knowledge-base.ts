@@ -51,11 +51,7 @@ export function buildPortfolioKnowledge(locale: Locale): string {
     "## Public Work Experience",
     ...journeyEntries.map((entry) => {
       const period = entry.period ? ` (${entry.period})` : "";
-      const org =
-        entry.id === "sqa-internship"
-          ? "Confidential Internship Employer (do not name)"
-          : entry.organization;
-      return `- ${entry.title} — ${org}${period} [${entry.status}]: ${entry.description} Responsibilities: ${entry.details.join("; ")}.`;
+      return `- ${entry.title} — ${entry.organization}${period} [${entry.status}]: ${entry.description} Responsibilities: ${entry.details.join("; ")}.`;
     }),
   ].join("\n");
 

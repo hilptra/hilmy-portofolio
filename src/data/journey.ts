@@ -29,8 +29,8 @@ export const journeyContent = {
       index: "01",
       type: "Experience",
       title: "Service & Quality Assurance Intern",
-      organization: "Internship Role",
-      period: "November 2026–Present",
+      organization: "PT Kimia Farma Tbk",
+      period: "November 2026 – Present",
       status: "ACTIVE QUEST",
       featured: true,
       description:
