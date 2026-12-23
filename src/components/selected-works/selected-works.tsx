@@ -46,7 +46,7 @@ export function SelectedWorks() {
 
       <div className="relative z-10 container-page section-space">
         <div
-          data-reveal
+          data-scrub="up"
           className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-xl"
         >
           <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-midnight-navy/85 border border-pixel-yellow/40 rpg-shadow">

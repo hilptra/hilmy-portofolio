@@ -243,7 +243,8 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
     <>
       {/* Compact E-Commerce-Style Project Catalog Grid (1 col mobile, 2 col tablet, max 3 col desktop) */}
       <div
-        data-reveal-group
+        data-scrub-group
+        data-scrub-preset="archipelago"
         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md lg:gap-gutter-lg items-stretch"
       >
         {visibleProjects.map((project, idx) => {
@@ -255,7 +256,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
           return (
             <div
               key={project.slug}
-              data-reveal-item
+              data-scrub-item
               className="island-base-sm flex flex-col"
             >
               <article

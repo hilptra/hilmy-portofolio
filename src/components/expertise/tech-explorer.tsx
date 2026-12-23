@@ -173,7 +173,7 @@ export function TechExplorer({
     <div ref={containerRef} className="flex flex-col">
       {/* Header + Category Filter Tabs */}
       <div
-        data-reveal
+        data-scrub="up"
         className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-lg md:mb-gutter-xl"
       >
         <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-midnight-navy/85 border border-sky-blue/40 rpg-shadow">
@@ -234,8 +234,8 @@ export function TechExplorer({
       <div className="grid grid-cols-12 gap-gutter-lg items-start">
         {/* Workshop Tool Pegboard & Inventory Rack (8 cols) */}
         <div
-          data-reveal-group
-          data-reveal-dir="scale"
+          data-scrub-group
+          data-scrub-preset="pegboard"
           className="col-span-12 lg:col-span-8 p-gutter-md rounded bg-deep-blue/80 workshop-pegboard border-2 border-outline-variant rpg-shadow-lg grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-gutter-md"
         >
           {visibleTechnologies.map((tech) => {
@@ -246,7 +246,7 @@ export function TechExplorer({
               <button
                 key={tech.id}
                 type="button"
-                data-reveal-item
+                data-scrub-item
                 aria-pressed={isSelected}
                 onClick={() => handleSkillSelect(tech)}
                 className={`skill-slot text-left rounded bg-dark-teal border-2 rpg-shadow px-3.5 py-2.5 flex flex-col justify-between gap-1.5 cursor-pointer ${
@@ -310,7 +310,7 @@ export function TechExplorer({
               />
             </div>
 
-            <div data-reveal="right" className="flex flex-col gap-gutter-md">
+            <div data-scrub="right" className="flex flex-col gap-gutter-md">
             <div className="flex items-center justify-between pb-gutter-sm border-b border-deep-blue/20">
               <div className="flex items-center gap-gutter-sm">
                 <span

@@ -113,7 +113,7 @@ export function AboutCharacterCard({
 
   return (
     <article
-      data-reveal="left"
+      data-scrub="left"
       className="col-span-12 lg:col-span-4 rounded bg-deep-blue border-2 border-turquoise rpg-shadow p-3.5 sm:p-4 flex flex-col justify-between gap-2.5"
     >
       <div className="flex flex-col gap-2.5">

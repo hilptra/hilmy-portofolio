@@ -283,10 +283,10 @@
 @keyframes floatSlow {
   0%,
   100% {
-    transform: translateY(0px);
+    transform: translate3d(0, 0px, 0);
   }
   50% {
-    transform: translateY(-8px);
+    transform: translate3d(0, -8px, 0);
   }
 }
 
@@ -327,10 +327,10 @@
 @keyframes charBreathe {
   0%,
   100% {
-    transform: translateY(0px) scale(1);
+    transform: translate3d(0, 0px, 0);
   }
   50% {
-    transform: translateY(-2px) scale(1.012);
+    transform: translate3d(0, -2px, 0);
   }
 }
 

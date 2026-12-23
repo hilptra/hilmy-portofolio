@@ -145,7 +145,7 @@ export function HeroIslandStage() {
         motionDisabled ? "is-paused" : ""
       }`}
     >
-      <div data-reveal="scale" className="w-full">
+      <div className="w-full">
         <WorldMapArchipelago
           variant="hero"
           selectedId={selectedId}

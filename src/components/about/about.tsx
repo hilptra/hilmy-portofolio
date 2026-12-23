@@ -70,7 +70,7 @@ export function About() {
 
       <ScrollReveal className="relative z-10 container-page py-10 sm:py-12 lg:py-11">
         <div
-          data-reveal
+          data-scrub="up"
           className="flex flex-wrap items-center justify-between gap-gutter-md mb-5 lg:mb-6"
         >
           <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-1.5 rounded bg-midnight-navy/85 border border-turquoise/40 rpg-shadow">
@@ -96,7 +96,7 @@ export function About() {
           {/* Biography & Philosophy Dialogue Panel (8 cols) */}
           <div className="col-span-12 lg:col-span-8 mt-14 sm:mt-16 lg:mt-0 flex flex-col gap-3.5 lg:gap-4">
             <article
-              data-reveal="right"
+              data-scrub="right"
               className="relative rounded bg-deep-blue border-2 border-sunset-orange rpg-shadow p-4 sm:p-5 flex flex-col gap-3"
             >
               <AboutSpidermanStage />
@@ -154,13 +154,14 @@ export function About() {
 
             {/* Core Principles & Exploration (2x2 Grid) */}
             <div
-              data-reveal-group
+              data-scrub-group
+              data-scrub-preset="principles"
               className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1"
             >
               {aboutContent.principles.map((principle, idx) => (
                 <div
                   key={principle.index}
-                  data-reveal-item
+                  data-scrub-item
                   className={`rounded bg-deep-blue border-2 ${
                     principleBorders[idx] ?? "border-sky-blue"
                   } p-3 sm:p-3.5 flex items-start gap-3`}
@@ -184,7 +185,7 @@ export function About() {
               ))}
 
               <div
-                data-reveal-item
+                data-scrub-item
                 className="rounded bg-deep-blue border-2 border-lavender p-3 sm:p-3.5 flex items-start gap-3"
               >
                 <span className="w-8 h-8 rounded-sm bg-lavender text-midnight-navy flex items-center justify-center shrink-0 font-label text-label-sm font-semibold">

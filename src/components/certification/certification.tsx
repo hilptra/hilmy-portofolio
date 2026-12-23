@@ -34,7 +34,7 @@ export function Certification() {
 
       <ScrollReveal className="relative z-10 container-page section-space">
         <div
-          data-reveal
+          data-scrub="up"
           className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-xl"
         >
           <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-midnight-navy/85 border border-lavender/40 rpg-shadow">
@@ -55,6 +55,7 @@ export function Certification() {
           entries={certification.entries}
           dialogTitlePrefix={t.milestones.certificationPrefix}
           accentTone="lavender"
+          scrubPreset="archive"
         />
       </ScrollReveal>
     </section>

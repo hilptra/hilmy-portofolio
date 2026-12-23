@@ -9,6 +9,7 @@ interface MilestoneCatalogProps {
   entries: readonly MilestoneEntry[];
   dialogTitlePrefix: string;
   accentTone?: "turquoise" | "lavender";
+  scrubPreset?: "collection" | "archive";
 }
 
 const cardAccentThemes = [
@@ -38,6 +39,7 @@ export function MilestoneCatalog({
   entries,
   dialogTitlePrefix,
   accentTone = "turquoise",
+  scrubPreset = "collection",
 }: MilestoneCatalogProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -108,7 +110,8 @@ export function MilestoneCatalog({
   return (
     <>
       <div
-        data-reveal-group
+        data-scrub-group
+        data-scrub-preset={scrubPreset}
         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md lg:gap-gutter-lg items-stretch"
       >
         {entries.map((entry, idx) => {
@@ -155,7 +158,7 @@ export function MilestoneCatalog({
           );
 
           return (
-            <div key={entry.id} data-reveal-item className="flex flex-col">
+            <div key={entry.id} data-scrub-item className="flex flex-col">
               <article
                 className={`group flex-1 w-full rounded bg-deep-blue border-2 ${theme.border} rpg-shadow flex flex-col justify-between overflow-hidden ${transitionClass}`}
               >

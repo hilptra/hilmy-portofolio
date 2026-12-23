@@ -166,7 +166,9 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
   return (
     <div
       ref={timelineRef}
-      data-reveal-group
+      data-scrub-group
+      data-scrub-preset="timeline"
+      data-scrub-end="center 56%"
       className="relative flex flex-col gap-gutter-lg"
     >
       {/* Continuous Vertical Progress Rail (left on mobile, center on tablet/desktop) */}
@@ -190,7 +192,7 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
         return (
           <div
             key={entry.id}
-            data-reveal-item
+            data-scrub-item
             className="grid grid-cols-[28px_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_48px_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_56px_minmax(0,1fr)] items-start gap-x-3 md:gap-x-0"
           >
             {/* Timeline Node & Horizontal Connector */}

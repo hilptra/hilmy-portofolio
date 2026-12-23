@@ -172,7 +172,7 @@ export function PlayerProfileSheet() {
 
   return (
     <article
-      data-reveal
+      data-scrub="up"
       aria-labelledby="player-profile-title"
       className="mt-4 lg:mt-5 rounded bg-deep-blue border-2 border-turquoise rpg-shadow p-4 sm:p-5 flex flex-col gap-4"
     >

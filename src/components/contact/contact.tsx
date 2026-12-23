@@ -67,7 +67,11 @@ export function Contact() {
       </div>
 
       <div className="relative z-10 container-page section-space">
-        <div data-reveal="scale" className="relative island-base">
+        <div
+          data-scrub="scale"
+          data-scrub-end="top 58%"
+          className="relative island-base"
+        >
           <PortalGuardians />
           <div className="rounded bg-dark-teal border-2 border-turquoise rpg-shadow-lg overflow-hidden grid grid-cols-12 items-stretch">
             {/* 3D R3F Warp Portal Stage (5 cols) with CSS fallback */}
@@ -88,11 +92,13 @@ export function Contact() {
               </div>
 
               <div
-                data-reveal-group
+                data-scrub-group
+                data-scrub-preset="portal-channels"
+                data-scrub-end="top 58%"
                 className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md"
               >
                 <a
-                  data-reveal-item
+                  data-scrub-item
                   href={contactContent.primaryEmail.href}
                   aria-label={t.contact.sendEmailAria(
                     contactContent.primaryEmail.value,
@@ -115,7 +121,7 @@ export function Contact() {
                   return (
                     <a
                       key={channel.label}
-                      data-reveal-item
+                      data-scrub-item
                       href={channel.href}
                       target={channel.external ? "_blank" : undefined}
                       rel={channel.external ? "noopener noreferrer" : undefined}

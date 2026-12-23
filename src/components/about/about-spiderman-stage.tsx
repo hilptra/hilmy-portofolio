@@ -169,27 +169,38 @@ export function AboutSpidermanStage() {
     const flip = flipRef.current;
     if (!stage || !pos || !btn || !flip) return;
 
-    const getBounds = () => {
+    const bounds = { minX: 8, maxX: 280 };
+    const measureBounds = () => {
       const w = stage.clientWidth || 320;
       const spriteW = btn.offsetWidth || 56;
-      const minX = 8;
-      const maxX = Math.max(minX + 20, w - spriteW - 8);
-      return { minX, maxX };
+      bounds.minX = 8;
+      bounds.maxX = Math.max(bounds.minX + 20, w - spriteW - 8);
     };
 
+    measureBounds();
+
     const p = patrolRef.current;
-    const init = getBounds();
     if (!p.initialized) {
-      p.x = Math.min(init.maxX, 24);
+      p.x = Math.min(bounds.maxX, 24);
       p.initialized = true;
     } else {
-      p.x = Math.max(init.minX, Math.min(init.maxX, p.x));
+      p.x = Math.max(bounds.minX, Math.min(bounds.maxX, p.x));
     }
 
     pos.style.transform = `translate3d(${p.x}px, 0px, 0)`;
     flip.style.transform = `scaleX(${p.dir})`;
 
-    if (motionDisabled || !inView) return;
+    let resizeObserver: ResizeObserver | null = null;
+    if ("ResizeObserver" in window) {
+      resizeObserver = new ResizeObserver(measureBounds);
+      resizeObserver.observe(stage);
+    }
+
+    if (motionDisabled || !inView) {
+      return () => {
+        resizeObserver?.disconnect();
+      };
+    }
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -201,18 +212,21 @@ export function AboutSpidermanStage() {
 
       if (!busyRef.current && !p.hovered) {
         if (now >= p.pauseUntil) {
-          const { minX, maxX } = getBounds();
           p.x += p.dir * 52 * dt;
-          if (p.x >= maxX) {
-            p.x = maxX;
+          if (p.x >= bounds.maxX) {
+            p.x = bounds.maxX;
             p.dir = -1;
             p.pauseUntil = now + 500;
-            setPose((prev) => ({ ...prev, state: "idle" }));
-          } else if (p.x <= minX) {
-            p.x = minX;
+            setPose((prev) =>
+              prev.state === "idle" ? prev : { ...prev, state: "idle" },
+            );
+          } else if (p.x <= bounds.minX) {
+            p.x = bounds.minX;
             p.dir = 1;
             p.pauseUntil = now + 500;
-            setPose((prev) => ({ ...prev, state: "idle" }));
+            setPose((prev) =>
+              prev.state === "idle" ? prev : { ...prev, state: "idle" },
+            );
           } else {
             frameTimer += dt * 1000;
             if (frameTimer >= 210) {
@@ -232,7 +246,10 @@ export function AboutSpidermanStage() {
     };
 
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
+    };
   }, [motionDisabled, inView]);
 
   const handleMouseEnter = useCallback(

@@ -92,9 +92,11 @@ function CloudLayerItem({
 function SatelliteIslandItem({
   sat,
   reducedMotion,
+  heroDepth,
 }: {
   sat: ArchipelagoSatelliteIsland;
   reducedMotion: boolean;
+  heroDepth?: number;
 }) {
   return (
     <div
@@ -102,6 +104,10 @@ function SatelliteIslandItem({
       style={{ left: `${sat.x}%`, top: `${sat.y}%` }}
       className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 aspect-square ${sat.sizeClass} ${sat.opacityClass}`}
     >
+      <div
+        data-hero-depth={heroDepth}
+        className="relative h-full w-full"
+      >
       <div
         style={
           reducedMotion
@@ -139,6 +145,7 @@ function SatelliteIslandItem({
           reducedMotion ? "opacity-30" : "animate-voxel-shadow"
         }`}
       />
+      </div>
     </div>
   );
 }
@@ -343,11 +350,12 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
         className="pointer-events-none absolute inset-0 z-10 transition-transform duration-260 ease-out"
         aria-hidden="true"
       >
-        {BACK_SATELLITES.map((sat) => (
+        {BACK_SATELLITES.map((sat, idx) => (
           <SatelliteIslandItem
             key={sat.id}
             sat={sat}
             reducedMotion={reducedMotion}
+            heroDepth={isHero ? -28 - (idx % 3) * 10 : undefined}
           />
         ))}
       </div>
@@ -427,9 +435,19 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
           })}
         </svg>
 
-        {ARCHIPELAGO_REALM_NODES.map((node) => {
+        {ARCHIPELAGO_REALM_NODES.map((node, idx) => {
           const isSelected = selectedId === node.sectionId;
           const isDiscovered = visitedSet.has(node.sectionId);
+          const heroDepth = isHero
+            ? node.sectionId === "home"
+              ? -8
+              : -16 - (idx % 3) * 10
+            : undefined;
+          const heroScale = isHero
+            ? node.sectionId === "home"
+              ? 0.99
+              : 0.95
+            : undefined;
 
           return (
             <button
@@ -447,6 +465,8 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
             >
               {/* Selection elevation & bounce wrapper */}
               <div
+                data-hero-depth={heroDepth}
+                data-hero-scale={heroScale}
                 className={`relative flex flex-col items-center ${
                   isSelected && !reducedMotion ? "animate-voxel-select" : ""
                 }`}
@@ -581,11 +601,12 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
         className="pointer-events-none absolute inset-0 z-30 transition-transform duration-180 ease-out"
         aria-hidden="true"
       >
-        {FRONT_SATELLITES.map((sat) => (
+        {FRONT_SATELLITES.map((sat, idx) => (
           <SatelliteIslandItem
             key={sat.id}
             sat={sat}
             reducedMotion={reducedMotion}
+            heroDepth={isHero ? -36 - (idx % 2) * 12 : undefined}
           />
         ))}
       </div>
