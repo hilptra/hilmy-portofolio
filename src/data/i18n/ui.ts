@@ -150,6 +150,20 @@ export interface UiDictionary {
     skillsLabel: string;
     verifiedDetailsLabel: string;
   };
+  sectionHeroes: {
+    antmanAria: string;
+    antmanHover: string;
+    antmanSpecial: string;
+    waspAria: string;
+    waspHover: string;
+    waspSpecial: string;
+    visionAria: string;
+    visionHover: string;
+    visionSpecial: string;
+    lokiAria: string;
+    lokiHover: string;
+    lokiSpecial: string;
+  };
   contact: {
     sectionTitle: string;
     emailLabel: string;
@@ -406,6 +420,20 @@ export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
       summaryLabel: "Summary",
       skillsLabel: "Skills",
       verifiedDetailsLabel: "Verified Details",
+    },
+    sectionHeroes: {
+      antmanAria: "Ant-Man — click or press Enter to trigger Quantum Shift",
+      antmanHover: "READY TO SHRINK!",
+      antmanSpecial: "QUANTUM SHIFT!",
+      waspAria: "Wasp — click or press Enter to trigger Wing Blast",
+      waspHover: "WINGS CHARGED!",
+      waspSpecial: "WING BLAST!",
+      visionAria: "Vision — click or press Enter to trigger Mind Stone Beam",
+      visionHover: "STONE CALIBRATED",
+      visionSpecial: "MIND STONE BEAM!",
+      lokiAria: "Loki — click or press Enter to trigger Illusion Trick",
+      lokiHover: "MISCHIEF AWAITS",
+      lokiSpecial: "ILLUSION TRICK!",
     },
     contact: {
       sectionTitle: "Have a project in mind?",
@@ -700,6 +728,20 @@ export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
       summaryLabel: "Ringkasan",
       skillsLabel: "Keahlian",
       verifiedDetailsLabel: "Detail Terverifikasi",
+    },
+    sectionHeroes: {
+      antmanAria: "Ant-Man — klik atau tekan Enter untuk mengaktifkan Quantum Shift",
+      antmanHover: "SIAP MENGECIL!",
+      antmanSpecial: "QUANTUM SHIFT!",
+      waspAria: "Wasp — klik atau tekan Enter untuk mengaktifkan Wing Blast",
+      waspHover: "SAYAP SIAP!",
+      waspSpecial: "WING BLAST!",
+      visionAria: "Vision — klik atau tekan Enter untuk mengaktifkan Mind Stone Beam",
+      visionHover: "BATU TERKALIBRASI",
+      visionSpecial: "MIND STONE BEAM!",
+      lokiAria: "Loki — klik atau tekan Enter untuk mengaktifkan Illusion Trick",
+      lokiHover: "TIPUAN MENANTI",
+      lokiSpecial: "ILLUSION TRICK!",
     },
     contact: {
       sectionTitle: "Punya proyek untuk dibahas?",

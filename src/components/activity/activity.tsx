@@ -5,6 +5,7 @@ import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { MilestoneCatalog } from "@/components/milestones/milestone-catalog";
 import { getActivityContent } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
+import { ActivityHeroesStage } from "./activity-heroes-stage";
 
 export function Activity() {
   const { locale, t } = useTranslations();
@@ -50,6 +51,8 @@ export function Activity() {
             {activity.eyebrow.toUpperCase()}
           </span>
         </div>
+
+        <ActivityHeroesStage />
 
         <MilestoneCatalog
           entries={activity.entries}
