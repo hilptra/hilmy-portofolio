@@ -204,6 +204,44 @@ export interface UiDictionary {
     collectArtifactTitle: (name: string, xp: number) => string;
     zoneAria: (code: string, title: string, discovered: boolean) => string;
   };
+  assistant: {
+    triggerAria: string;
+    triggerBadge: string;
+    dialogTitle: string;
+    dialogSubtitle: string;
+    closeAria: string;
+    minimizeAria: string;
+    statusReady: string;
+    statusThinking: string;
+    statusStreaming: string;
+    initialGreeting: string;
+    suggestedHeading: string;
+    suggestedPrompts: readonly {
+      readonly id: string;
+      readonly category: string;
+      readonly prompt: string;
+    }[];
+    inputLabel: string;
+    inputPlaceholder: string;
+    sendLabel: string;
+    stopLabel: string;
+    retryLabel: string;
+    jumpToLatest: string;
+    thinkingLabel: string;
+    completedAnnouncement: string;
+    sessionNotice: string;
+    userLabel: string;
+    npcLabel: string;
+    errorBadRequest: string;
+    errorRateLimit: (retryAfterSec?: number) => string;
+    errorUnavailable: string;
+    errorTimeout: string;
+    errorServer: string;
+    errorNetwork: string;
+    errorEmptyStream: string;
+    errorInterrupted: string;
+    errorTruncated: string;
+  };
 }
 
 export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
@@ -433,6 +471,72 @@ export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
       zoneAria: (code, title, discovered) =>
         `Zone ${code}: ${title} — ${discovered ? "Discovered" : "Undiscovered"}`,
     },
+    assistant: {
+      triggerAria: "Open Pixel Guide AI Companion chat",
+      triggerBadge: "ASK PIXEL",
+      dialogTitle: "PIXEL GUIDE",
+      dialogSubtitle: "Portfolio AI Companion",
+      closeAria: "Close AI Companion panel",
+      minimizeAria: "Minimize AI Companion panel",
+      statusReady: "Online",
+      statusThinking: "Thinking...",
+      statusStreaming: "Streaming...",
+      initialGreeting:
+        "Greetings, adventurer! I am Pixel Guide, Hilmy's portfolio companion. Ask me about his projects, tech stack, experience, or certifications.",
+      suggestedHeading: "SUGGESTED QUESTS",
+      suggestedPrompts: [
+        {
+          id: "about",
+          category: "About",
+          prompt: "Who is Hilmy Putra?",
+        },
+        {
+          id: "skills",
+          category: "Skills",
+          prompt: "What technologies does Hilmy use?",
+        },
+        {
+          id: "projects",
+          category: "Projects",
+          prompt: "Tell me about Gamevo Store.",
+        },
+        {
+          id: "experience",
+          category: "Experience",
+          prompt: "What is Hilmy's professional experience?",
+        },
+      ],
+      inputLabel: "Ask Pixel Guide a question",
+      inputPlaceholder: "Ask about Hilmy's projects, stack, or experience...",
+      sendLabel: "Send",
+      stopLabel: "Stop",
+      retryLabel: "Retry",
+      jumpToLatest: "Latest ↓",
+      thinkingLabel: "Pixel Guide is thinking...",
+      completedAnnouncement: "Pixel Guide finished responding.",
+      sessionNotice: "Session-only chat · Powered by Gemini",
+      userLabel: "YOU",
+      npcLabel: "PIXEL GUIDE",
+      errorBadRequest:
+        "That message could not be processed. Please check your input and try again.",
+      errorRateLimit: (retryAfterSec) =>
+        retryAfterSec
+          ? `Rate limit reached. Please wait ${retryAfterSec}s before asking again.`
+          : "Rate limit reached. Please wait a moment before asking again.",
+      errorUnavailable:
+        "Pixel Guide is temporarily unavailable. Please try again later.",
+      errorTimeout:
+        "The response took too long and timed out. Please try a shorter question.",
+      errorServer: "Something went wrong on the server. Please try again.",
+      errorNetwork:
+        "Connection interrupted. Please check your network and try again.",
+      errorEmptyStream:
+        "No response was received from Pixel Guide. Please try again.",
+      errorInterrupted:
+        "Response stream was interrupted before finishing. Please try again.",
+      errorTruncated:
+        "Pixel Guide's reply was cut short before finishing. Please try again or ask a more specific question.",
+    },
   },
   id: {
     common: {
@@ -660,6 +764,72 @@ export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
       collectArtifactTitle: (name, xp) => `${name} (+${xp} XP)`,
       zoneAria: (code, title, discovered) =>
         `Zona ${code}: ${title} — ${discovered ? "Ditemukan" : "Belum Ditemukan"}`,
+    },
+    assistant: {
+      triggerAria: "Buka obrolan Pemandu Pixel AI Companion",
+      triggerBadge: "TANYA PIXEL",
+      dialogTitle: "PEMANDU PIXEL",
+      dialogSubtitle: "AI Companion Portfolio",
+      closeAria: "Tutup panel AI Companion",
+      minimizeAria: "Perkecil panel AI Companion",
+      statusReady: "Siap",
+      statusThinking: "Berpikir...",
+      statusStreaming: "Menjawab...",
+      initialGreeting:
+        "Halo, petualang! Saya Pemandu Pixel, asisten portfolio Hilmy. Tanyakan tentang proyek, tech stack, pengalaman, atau sertifikasinya.",
+      suggestedHeading: "PERTANYAAN CEPAT",
+      suggestedPrompts: [
+        {
+          id: "about",
+          category: "Tentang",
+          prompt: "Siapa Hilmy Putra?",
+        },
+        {
+          id: "skills",
+          category: "Keahlian",
+          prompt: "Teknologi apa saja yang dikuasai Hilmy?",
+        },
+        {
+          id: "projects",
+          category: "Proyek",
+          prompt: "Ceritakan tentang proyek Gamevo Store.",
+        },
+        {
+          id: "experience",
+          category: "Pengalaman",
+          prompt: "Apa saja pengalaman kerja Hilmy?",
+        },
+      ],
+      inputLabel: "Tulis pertanyaan untuk Pemandu Pixel",
+      inputPlaceholder: "Tanyakan proyek, keahlian, atau pengalaman...",
+      sendLabel: "Kirim",
+      stopLabel: "Hentikan",
+      retryLabel: "Coba lagi",
+      jumpToLatest: "Terbaru ↓",
+      thinkingLabel: "Pemandu Pixel sedang berpikir...",
+      completedAnnouncement: "Pemandu Pixel selesai menjawab.",
+      sessionNotice: "Percakapan tidak disimpan setelah sesi berakhir.",
+      userLabel: "ANDA",
+      npcLabel: "PEMANDU PIXEL",
+      errorBadRequest:
+        "Pesan tidak dapat diproses. Periksa kembali pertanyaan Anda dan coba lagi.",
+      errorRateLimit: (retryAfterSec) =>
+        retryAfterSec
+          ? `Batas permintaan tercapai. Silakan tunggu ${retryAfterSec} detik sebelum bertanya lagi.`
+          : "Batas permintaan tercapai. Silakan tunggu sejenak sebelum bertanya lagi.",
+      errorUnavailable:
+        "Layanan Pemandu Pixel sedang tidak tersedia sementara. Silakan coba lagi nanti.",
+      errorTimeout:
+        "Waktu permintaan habis sebelum selesai. Silakan coba pertanyaan yang lebih ringkas.",
+      errorServer: "Terjadi kesalahan pada server. Silakan coba lagi.",
+      errorNetwork:
+        "Koneksi terputus. Periksa jaringan Anda dan coba lagi.",
+      errorEmptyStream:
+        "Tidak ada jawaban yang diterima dari Pemandu Pixel. Silakan coba lagi.",
+      errorInterrupted:
+        "Aliran jawaban terputus sebelum selesai. Silakan coba lagi.",
+      errorTruncated:
+        "Jawaban Pemandu Pixel terpotong sebelum selesai. Silakan coba lagi atau ajukan pertanyaan yang lebih spesifik.",
     },
   },
 };
