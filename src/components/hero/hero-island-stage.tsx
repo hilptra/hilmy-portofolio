@@ -10,8 +10,8 @@ import { useExplorationState } from "@/lib/rpg/exploration-store";
 import { useHeroMotion } from "./hero-npcs";
 
 /**
- * Relocated Hero controls bar (Hero Sprites modal trigger, Motion On/Off toggle,
- * and R3F READY status badge) rendered above the main Hero heading.
+ * Relocated Hero controls bar (Hero Sprites modal trigger and Motion On/Off toggle)
+ * rendered above the main Hero heading.
  */
 export function HeroControls() {
   const { motionPaused, toggleMotion } = useHeroMotion();
