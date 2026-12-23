@@ -3,107 +3,15 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
+import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
-
-type MageKey = "strange" | "witch";
-
-const MAGE_PALETTE: Record<string, string> = {
-  K: "#171B35", // outline
-  F: "#FFE8C8", // face / skin
-  G: "#E6DEC8", // silver temple / highlight
-  R: "#FF6B6B", // cloak / scarlet red
-  D: "#C92A2A", // deep crimson
-  B: "#2B4C8C", // strange tunic blue
-  Y: "#FFE66D", // eye of agamotto / gold
-  O: "#FFB84D", // eldritch orange
-  E: "#8CE99A", // time stone green
-  H: "#7C2D12", // witch hair auburn
-  P: "#F783AC", // chaos pink
-};
-
-const STRANGE_BASE = [
-  ".....KKKKKK.....",
-  "....KGGGGGGK....",
-  "...KGKKKKKKGK...",
-  "...KKFFFFFFKK...",
-  "...KKFKKKKFKK...",
-  "....KFFFFFFK....",
-  "..RRKKKYYKKKRR..",
-  ".RRDBBBYYBBBDRR.",
-  ".RDBBBBBBBBBBDR.",
-  ".R.BBBBYYBBBB.R.",
-  "....BBBBBBBB....",
-  "....KKBBBBKK....",
-  "....KK....KK....",
-  "....KK....KK....",
-  "...KKK....KKK...",
-  "................",
-] as const;
-
-const STRANGE_CAST = [
-  ".....KKKKKK.....",
-  "....KGGGGGGK....",
-  "...KGKKKKKKGK...",
-  "...KKFFFFFFKK...",
-  ".OO.KFKKKKFK.OO.",
-  "OYYOKFFFFFFKOYYO",
-  ".ORRRKKYYKKKRRO.",
-  ".RDBBBBEEBBBBD..",
-  ".R.BBBBBBBBBB.R.",
-  "....BBBYYBBB....",
-  "....BBBBBBBB....",
-  "....KKBBBBKK....",
-  "....KK....KK....",
-  "....KK....KK....",
-  "...KKK....KKK...",
-  "................",
-] as const;
-
-const WITCH_BASE = [
-  ".....KRRRRK.....",
-  "....KRKKKKRK....",
-  "...KRHHHHHHRK...",
-  "...KHFFFFFFHK...",
-  "...KHFKKKKFHK...",
-  "...KHHFFFFHHK...",
-  "....KKRRRRKK....",
-  "...DRRRRRRRRD...",
-  "..DDRRDDDDDRRD..",
-  "..DR.DDDDDD.RD..",
-  "....DDDDDDDD....",
-  "....KKDDDDKK....",
-  "....KK....KK....",
-  "....KK....KK....",
-  "...KKK....KKK...",
-  "................",
-] as const;
-
-const WITCH_CAST = [
-  ".....KRRRRK.....",
-  "....KRKKKKRK....",
-  "...KRHHHHHHRK...",
-  ".PP.KHFFFFHK.PP.",
-  "PRRPKFKKKKFKPRRP",
-  ".PRHHFFFFFFHHRP.",
-  "....KKRRRRKK....",
-  "...DRRRRRRRRD...",
-  "..DDRRDDDDDRRD..",
-  ".....DDDDDD.....",
-  "....DDDDDDDD....",
-  "....KKDDDDKK....",
-  "....KK....KK....",
-  "....KK....KK....",
-  "...KKK....KKK...",
-  "................",
-] as const;
 
 const STRANGE_SPARKS = [
   { id: "ss1", x: -24, y: -18, color: "bg-sunset-orange" },
@@ -120,69 +28,6 @@ const WITCH_ORBS = [
   { id: "wo4", x: 14, y: -28, color: "bg-coral-red" },
   { id: "wo5", x: 0, y: -32, color: "bg-warm-cream" },
 ] as const;
-
-function MagePixelSprite({
-  mage,
-  casting,
-  bobOffset = 0,
-  className = "w-14 h-14",
-}: {
-  mage: MageKey;
-  casting: boolean;
-  bobOffset?: number;
-  className?: string;
-}) {
-  const pixels = useMemo(() => {
-    const grid =
-      mage === "strange"
-        ? casting
-          ? STRANGE_CAST
-          : STRANGE_BASE
-        : casting
-          ? WITCH_CAST
-          : WITCH_BASE;
-
-    const rects: { x: number; y: number; fill: string }[] = [];
-    for (let y = 0; y < grid.length; y += 1) {
-      const row = grid[y];
-      if (!row) continue;
-      for (let x = 0; x < row.length; x += 1) {
-        const ch = row[x];
-        if (!ch || ch === ".") continue;
-        const fill = MAGE_PALETTE[ch];
-        if (fill) {
-          rects.push({ x, y, fill });
-        }
-      }
-    }
-    return rects;
-  }, [mage, casting]);
-
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-      className={className}
-      style={
-        bobOffset !== 0
-          ? { transform: `translateY(${bobOffset}px)` }
-          : undefined
-      }
-    >
-      {pixels.map((p) => (
-        <rect
-          key={`${p.x}-${p.y}`}
-          x={p.x}
-          y={p.y}
-          width={1}
-          height={1}
-          fill={p.fill}
-        />
-      ))}
-    </svg>
-  );
-}
 
 /**
  * Doctor Strange & Scarlet Witch patrolling along the top turquoise border
@@ -1076,10 +921,10 @@ export function PortalGuardians() {
               <rect x="18" y="8" width="5" height="2" fill="#FFB84D" />
               <rect x="18" y="10" width="3" height="2" fill="#8CE99A" />
             </svg>
-            <MagePixelSprite
-              mage="strange"
-              casting={strangeCast}
-              bobOffset={strangeFrame}
+            <PixelSprite
+              hero="strange"
+              state={strangeCast ? "special" : "walk"}
+              frame={strangeFrame}
               className="relative z-10 w-14 h-14"
             />
           </span>
@@ -1194,10 +1039,10 @@ export function PortalGuardians() {
               <rect x="18" y="7" width="6" height="2" fill="#F783AC" />
               <rect x="18" y="9" width="4" height="2" fill="#FF6B6B" />
             </svg>
-            <MagePixelSprite
-              mage="witch"
-              casting={witchCast}
-              bobOffset={witchFrame}
+            <PixelSprite
+              hero="witch"
+              state={witchCast ? "special" : "walk"}
+              frame={witchFrame}
               className="relative z-10 w-14 h-14"
             />
           </span>

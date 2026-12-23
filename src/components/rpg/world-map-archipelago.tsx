@@ -80,7 +80,6 @@ function CloudLayerItem({
           src={cloud.imageSrc}
           alt=""
           fill
-          unoptimized
           sizes="(max-width: 640px) 100px, 180px"
           className="archipelago-cloud object-contain select-none"
         />
@@ -125,7 +124,6 @@ function SatelliteIslandItem({
           src={sat.imageSrc}
           alt=""
           fill
-          unoptimized
           sizes="(max-width: 640px) 56px, 80px"
           className="archipelago-cloud object-contain select-none"
         />
@@ -520,7 +518,6 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
                       alt={node.imageAlt}
                       fill
                       priority={isHero && node.isPrimaryHub}
-                      unoptimized
                       sizes="(max-width: 640px) 110px, 180px"
                       className="object-contain select-none"
                     />

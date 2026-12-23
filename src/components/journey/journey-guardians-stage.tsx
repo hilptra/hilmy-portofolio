@@ -27,6 +27,7 @@ export function JourneyGuardiansStage() {
   const capBtnRef = useRef<HTMLButtonElement>(null);
   const capFlipRef = useRef<HTMLSpanElement>(null);
   const shieldRingRef = useRef<SVGSVGElement>(null);
+  const thrownShieldRef = useRef<SVGSVGElement>(null);
 
   // Black Panther refs
   const pantherPosRef = useRef<HTMLDivElement>(null);
@@ -52,10 +53,12 @@ export function JourneyGuardiansStage() {
     capDir: 1 as 1 | -1,
     capPauseUntil: 0,
     capHovered: false,
+    capFocused: false,
     pantherX: 220,
     pantherDir: -1 as 1 | -1,
     pantherPauseUntil: 0,
     pantherHovered: false,
+    pantherFocused: false,
   });
 
   const globalPaused = useGlobalMotionPaused();
@@ -148,6 +151,9 @@ export function JourneyGuardiansStage() {
     if (pantherSparksRef.current) {
       gsap.set(pantherSparksRef.current, { opacity: 0 });
     }
+    if (thrownShieldRef.current) {
+      gsap.set(thrownShieldRef.current, { opacity: 0, x: 0, y: 0, rotation: 0, scale: 0.7 });
+    }
   }, [motionDisabled]);
 
   useEffect(() => {
@@ -233,7 +239,7 @@ export function JourneyGuardiansStage() {
       const { capMin, capMax, pantherMin, pantherMax } = getBounds();
 
       // Captain America left-zone patrol
-      if (!capBusyRef.current && !p.capHovered) {
+      if (!capBusyRef.current && !p.capHovered && !p.capFocused) {
         if (now >= p.capPauseUntil) {
           p.capX += p.capDir * 40 * dt;
           if (p.capX >= capMax) {
@@ -262,7 +268,7 @@ export function JourneyGuardiansStage() {
       }
 
       // Black Panther right-zone patrol
-      if (!pantherBusyRef.current && !p.pantherHovered) {
+      if (!pantherBusyRef.current && !p.pantherHovered && !p.pantherFocused) {
         if (now >= p.pantherPauseUntil) {
           p.pantherX += p.pantherDir * 48 * dt;
           if (p.pantherX >= pantherMax) {
@@ -341,8 +347,29 @@ export function JourneyGuardiansStage() {
   );
 
   const handleCapMouseLeave = useCallback(() => {
-    patrolRef.current.capHovered = false;
-    if (!capBusyRef.current && !motionDisabled) {
+    const p = patrolRef.current;
+    p.capHovered = false;
+    if (!capBusyRef.current && !p.capFocused && !motionDisabled) {
+      setCapPose((prev) => ({ state: "walk", frame: prev.frame }));
+    }
+  }, [motionDisabled]);
+
+  const handleCapFocus = useCallback(
+    (event: React.FocusEvent<HTMLButtonElement>) => {
+      if (!event.currentTarget.matches(":focus-visible")) return;
+      patrolRef.current.capFocused = true;
+      if (!capBusyRef.current) {
+        setCapPose({ state: "idle", frame: 0 });
+        showCapBubble("ON YOUR LEFT!", 1100);
+      }
+    },
+    [showCapBubble],
+  );
+
+  const handleCapBlur = useCallback(() => {
+    const p = patrolRef.current;
+    p.capFocused = false;
+    if (!capBusyRef.current && !p.capHovered && !motionDisabled) {
       setCapPose((prev) => ({ state: "walk", frame: prev.frame }));
     }
   }, [motionDisabled]);
@@ -368,17 +395,38 @@ export function JourneyGuardiansStage() {
   );
 
   const handlePantherMouseLeave = useCallback(() => {
-    patrolRef.current.pantherHovered = false;
-    if (!pantherBusyRef.current && !motionDisabled) {
+    const p = patrolRef.current;
+    p.pantherHovered = false;
+    if (!pantherBusyRef.current && !p.pantherFocused && !motionDisabled) {
       setPantherPose((prev) => ({ state: "walk", frame: prev.frame }));
     }
   }, [motionDisabled]);
 
-  // Captain America click: rotating red-white-blue shield aura ring around him
+  const handlePantherFocus = useCallback(
+    (event: React.FocusEvent<HTMLButtonElement>) => {
+      if (!event.currentTarget.matches(":focus-visible")) return;
+      patrolRef.current.pantherFocused = true;
+      if (!pantherBusyRef.current) {
+        setPantherPose({ state: "idle", frame: 0 });
+        showPantherBubble("WAKANDA FOREVER!", 1100);
+      }
+    },
+    [showPantherBubble],
+  );
+
+  const handlePantherBlur = useCallback(() => {
+    const p = patrolRef.current;
+    p.pantherFocused = false;
+    if (!pantherBusyRef.current && !p.pantherHovered && !motionDisabled) {
+      setPantherPose((prev) => ({ state: "walk", frame: prev.frame }));
+    }
+  }, [motionDisabled]);
+
+  // Captain America click: shield aura ring + spinning vibranium shield throw & boomerang return
   const handleCapClick = useCallback(() => {
     if (capBusyRef.current) return;
 
-    showCapBubble("SHIELD UP!", 1700);
+    showCapBubble("SHIELD THROW!", 1700);
 
     if (motionDisabled) {
       setCapPose({ state: "special", frame: 0 });
@@ -394,7 +442,13 @@ export function JourneyGuardiansStage() {
 
     const capBtn = capBtnRef.current;
     const shieldRing = shieldRingRef.current;
+    const thrownShield = thrownShieldRef.current;
+    const stage = stageRef.current;
     if (!capBtn || !shieldRing) return;
+
+    const dir = patrolRef.current.capDir;
+    const maxThrow = stage ? Math.max(64, Math.min(130, stage.clientWidth * 0.28)) : 100;
+    const throwDx = dir * maxThrow;
 
     capBusyRef.current = true;
     capTlRef.current?.kill();
@@ -405,8 +459,20 @@ export function JourneyGuardiansStage() {
         capBusyRef.current = false;
         patrolRef.current.capPauseUntil = performance.now() + 250;
         gsap.set(shieldRing, { opacity: 0, scale: 0.7, rotation: 0 });
+        if (thrownShield) {
+          gsap.set(thrownShield, {
+            opacity: 0,
+            x: 0,
+            y: 0,
+            rotation: 0,
+            scale: 0.7,
+          });
+        }
         setCapPose({
-          state: patrolRef.current.capHovered ? "idle" : "walk",
+          state:
+            patrolRef.current.capHovered || patrolRef.current.capFocused
+              ? "idle"
+              : "walk",
           frame: 0,
         });
       },
@@ -420,32 +486,51 @@ export function JourneyGuardiansStage() {
       .fromTo(
         shieldRing,
         { opacity: 0, scale: 0.55, rotation: -30 },
-        { opacity: 1, scale: 1, rotation: 0, duration: 0.22, ease: "back.out(1.6)" },
+        { opacity: 0.9, scale: 0.95, rotation: 0, duration: 0.18, ease: "back.out(1.6)" },
         "<",
       )
       .to(shieldRing, {
-        rotation: 360,
-        duration: 1.15,
-        ease: "power1.inOut",
-      })
-      .to(
-        shieldRing,
-        {
-          scale: 1.12,
-          duration: 0.24,
-          repeat: 2,
-          yoyo: true,
-          ease: "sine.inOut",
-        },
-        "<0.1",
-      )
-      .to(shieldRing, {
         opacity: 0,
-        scale: 0.8,
-        duration: 0.22,
-        ease: "power2.in",
-      })
-      .to(capBtn, { y: 0, duration: 0.18, ease: "power2.out" }, "<");
+        scale: 1.15,
+        rotation: 120,
+        duration: 0.2,
+        ease: "power2.out",
+      });
+
+    if (thrownShield) {
+      tl.fromTo(
+        thrownShield,
+        { opacity: 0, x: dir * 6, y: 0, scale: 0.75, rotation: 0 },
+        {
+          opacity: 1,
+          x: throwDx,
+          y: -12,
+          scale: 1.05,
+          rotation: dir * 540,
+          duration: 0.42,
+          ease: "power2.out",
+        },
+        "-=0.14",
+      )
+        .to(thrownShield, {
+          x: throwDx + dir * 10,
+          y: -6,
+          rotation: dir * 720,
+          duration: 0.1,
+          ease: "sine.inOut",
+        })
+        .to(thrownShield, {
+          x: dir * 6,
+          y: 0,
+          scale: 0.85,
+          rotation: dir * 1260,
+          duration: 0.42,
+          ease: "power2.in",
+        })
+        .to(thrownShield, { opacity: 0, scale: 0.6, duration: 0.1 });
+    }
+
+    tl.to(capBtn, { y: 0, duration: 0.18, ease: "power2.out" }, "-=0.14");
   }, [motionDisabled, showCapBubble]);
 
   // Black Panther click: agile dash + vibranium purple kinetic wave & triple claw slash
@@ -496,7 +581,10 @@ export function JourneyGuardiansStage() {
         patrolRef.current.pantherPauseUntil = performance.now() + 250;
         gsap.set([slash, wave, sparks], { opacity: 0 });
         setPantherPose({
-          state: patrolRef.current.pantherHovered ? "idle" : "walk",
+          state:
+            patrolRef.current.pantherHovered || patrolRef.current.pantherFocused
+              ? "idle"
+              : "walk",
           frame: 0,
         });
       },
@@ -600,6 +688,8 @@ export function JourneyGuardiansStage() {
           type="button"
           onMouseEnter={handleCapMouseEnter}
           onMouseLeave={handleCapMouseLeave}
+          onFocus={handleCapFocus}
+          onBlur={handleCapBlur}
           onClick={handleCapClick}
           aria-label="Captain America patrolling Quest History — click to activate shield ring"
           className="pointer-events-auto relative flex items-end justify-center w-14 h-14 cursor-pointer bg-transparent border-0 p-0 transition-[filter] duration-150 hover:drop-shadow-[0_0_6px_rgba(255,230,109,0.7)] focus-visible:outline-2 focus-visible:outline-pixel-yellow focus-visible:outline-offset-2"
@@ -647,6 +737,23 @@ export function JourneyGuardiansStage() {
               className="w-14 h-14"
             />
           </span>
+
+          {/* Thrown Spinning Vibranium Shield */}
+          <svg
+            ref={thrownShieldRef}
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 w-7 h-7 opacity-0 drop-shadow-[0_0_8px_rgba(116,192,252,0.85)]"
+          >
+            <circle cx="12" cy="12" r="11" fill="#E11D48" stroke="#0D1024" strokeWidth="1.5" />
+            <circle cx="12" cy="12" r="8" fill="#FFF4DC" />
+            <circle cx="12" cy="12" r="5.5" fill="#E11D48" />
+            <circle cx="12" cy="12" r="3.4" fill="#2563EB" />
+            <path
+              d="M12 9.2l.75 1.85 1.95.15-1.5 1.25.48 1.9L12 13.3l-1.68 1.05.48-1.9-1.5-1.25 1.95-.15z"
+              fill="#FFF4DC"
+            />
+          </svg>
         </button>
       </div>
 
@@ -671,6 +778,8 @@ export function JourneyGuardiansStage() {
           type="button"
           onMouseEnter={handlePantherMouseEnter}
           onMouseLeave={handlePantherMouseLeave}
+          onFocus={handlePantherFocus}
+          onBlur={handlePantherBlur}
           onClick={handlePantherClick}
           aria-label="Black Panther patrolling Quest History — click for vibranium claw slash"
           className="pointer-events-auto relative flex items-end justify-center w-14 h-14 cursor-pointer bg-transparent border-0 p-0 transition-[filter] duration-150 hover:drop-shadow-[0_0_6px_rgba(177,151,252,0.85)] focus-visible:outline-2 focus-visible:outline-pixel-yellow focus-visible:outline-offset-2"

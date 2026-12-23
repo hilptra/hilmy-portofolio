@@ -12,6 +12,9 @@ export const navItems = [
 ] as const;
 
 export type SectionId = (typeof navItems)[number]["id"];
+export const RPG_REALM_IDS: readonly SectionId[] = navItems.map(
+  (item) => item.id,
+);
 
 export const headerNavItems = navItems;
 export type PageSectionId = SectionId;

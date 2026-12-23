@@ -4,6 +4,7 @@ import {
   Pixelify_Sans,
   Spline_Sans_Mono,
 } from "next/font/google";
+import { AssistantCompanion } from "@/components/assistant/assistant-companion";
 import { Footer } from "@/components/footer/footer";
 import { GlobalVoxelClouds } from "@/components/layout/global-voxel-clouds";
 import { FloatingIronMan } from "@/components/pixel-sprites/floating-iron-man";
@@ -84,6 +85,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </main>
             <Footer />
             <FloatingIronMan />
+            <AssistantCompanion />
           </RpgExplorationProvider>
         </div>
       </body>

@@ -5,6 +5,7 @@ import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { MilestoneCatalog } from "@/components/milestones/milestone-catalog";
 import { getCertificationContent } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
+import { CertificationHeroesStage } from "./certification-heroes-stage";
 
 export function Certification() {
   const { locale, t } = useTranslations();
@@ -50,6 +51,8 @@ export function Certification() {
             {certification.eyebrow.toUpperCase()}
           </span>
         </div>
+
+        <CertificationHeroesStage />
 
         <MilestoneCatalog
           entries={certification.entries}

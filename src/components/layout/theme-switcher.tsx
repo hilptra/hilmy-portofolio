@@ -40,8 +40,8 @@ export function ThemeSwitcher({
     <div
       role="group"
       aria-label={t.header.themeGroupAria}
-      className={`inline-flex items-center rounded-sm border-2 border-outline/80 p-0.5 shadow-[2px_2px_0_0_var(--rpg-shadow-color)] ${
-        isMobile ? "min-h-11 bg-deep-blue" : "min-h-11 bg-midnight-navy"
+      className={`inline-flex items-center gap-0.5 rounded-sm border border-outline-variant/80 p-0.5 ${
+        isMobile ? "min-h-11 bg-deep-blue" : "min-h-9 bg-midnight-navy"
       }`}
     >
       <button
@@ -49,14 +49,14 @@ export function ThemeSwitcher({
         onClick={() => handleSelect("dark")}
         aria-pressed={theme === "dark"}
         aria-label={t.header.switchToDarkAria}
-        className={`inline-flex items-center justify-center gap-1.5 rounded-xs font-label font-semibold cursor-pointer active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
+        className={`inline-flex items-center justify-center gap-1 rounded-xs font-label font-semibold cursor-pointer active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
           isMobile
-            ? "min-h-11 min-w-11 px-3 text-label-sm"
-            : "min-h-9 px-2.5 text-[11px]"
+            ? "min-h-10 min-w-11 px-3 text-label-sm"
+            : "min-h-7.5 px-2 text-[11px]"
         } ${transitionClass} ${
           theme === "dark"
-            ? "border border-lavender/75 bg-dark-indigo text-pixel-yellow shadow-[inset_0_1px_0_rgba(177,151,252,0.28)]"
-            : "border border-transparent text-on-surface-variant hover:bg-deep-blue/80 hover:text-warm-cream"
+            ? "bg-dark-indigo text-pixel-yellow"
+            : "text-on-surface-variant hover:text-warm-cream"
         }`}
       >
         <svg
@@ -73,24 +73,19 @@ export function ThemeSwitcher({
         <span>{t.header.themeDark}</span>
       </button>
 
-      <span
-        aria-hidden="true"
-        className="mx-0.5 h-4 w-px bg-outline-variant/80 select-none"
-      />
-
       <button
         type="button"
         onClick={() => handleSelect("pink")}
         aria-pressed={theme === "pink"}
         aria-label={t.header.switchToPinkAria}
-        className={`inline-flex items-center justify-center gap-1.5 rounded-xs font-label font-semibold cursor-pointer active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
+        className={`inline-flex items-center justify-center gap-1 rounded-xs font-label font-semibold cursor-pointer active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
           isMobile
-            ? "min-h-11 min-w-11 px-3 text-label-sm"
-            : "min-h-9 px-2.5 text-[11px]"
+            ? "min-h-10 min-w-11 px-3 text-label-sm"
+            : "min-h-7.5 px-2 text-[11px]"
         } ${transitionClass} ${
           theme === "pink"
-            ? "border border-turquoise/75 bg-pixel-yellow text-[#2b1625] shadow-[inset_0_1px_0_rgba(255,249,240,0.5)]"
-            : "border border-transparent text-on-surface-variant hover:bg-deep-blue/80 hover:text-warm-cream"
+            ? "bg-pixel-yellow text-[#2b1625]"
+            : "text-on-surface-variant hover:text-warm-cream"
         }`}
       >
         <svg
