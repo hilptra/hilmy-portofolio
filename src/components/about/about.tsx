@@ -7,6 +7,7 @@ import { getAboutContent } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { AboutCharacterCard } from "./about-character-card";
 import { AboutSpidermanStage } from "./about-spiderman-stage";
+import { PlayerProfileSheet } from "./player-profile-sheet";
 
 const principleBorders = [
   "border-sky-blue",
@@ -197,6 +198,8 @@ export function About() {
             </div>
           </div>
         </div>
+
+        <PlayerProfileSheet />
       </ScrollReveal>
 
       {/* Seamless Terrain Transition: Village Cobblestone Path into Tech Workshop */}

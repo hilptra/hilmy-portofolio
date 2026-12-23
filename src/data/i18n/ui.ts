@@ -61,6 +61,33 @@ export interface UiDictionary {
     biographyLabel: string;
     engineeringFocusLabel: string;
     ironManAria: string;
+    profile: {
+      sheetLabel: string;
+      classLabel: string;
+      statusLabel: string;
+      statusValue: string;
+      shortBio: string;
+      attributesHeading: string;
+      attributesBasis: string;
+      equippedHeading: string;
+      inspectHint: string;
+      verifiedInLabel: string;
+      toolsVerified: (count: number) => string;
+      attrFrontend: string;
+      attrBackend: string;
+      attrDatabase: string;
+      attrUiUx: string;
+      attrProblemSolving: string;
+      slotPrimary: string;
+      slotFramework: string;
+      slotInterface: string;
+      slotStyling: string;
+      slotBackend: string;
+      slotServer: string;
+      slotDatabase: string;
+      slotGraphics: string;
+      slotMotion: string;
+    };
   };
   expertise: {
     sectionTitle: string;
@@ -238,6 +265,34 @@ export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
       biographyLabel: "ADVENTURER BIOGRAPHY",
       engineeringFocusLabel: "ENGINEERING FOCUS",
       ironManAria: "Iron Man hovering companion — click to interact",
+      profile: {
+        sheetLabel: "CHARACTER PROFILE",
+        classLabel: "CLASS",
+        statusLabel: "STATUS",
+        statusValue: "Information Systems Student · Active Builder",
+        shortBio:
+          "Building full-stack web applications with strict TypeScript, Laravel APIs, and relational databases.",
+        attributesHeading: "CHARACTER ATTRIBUTES",
+        attributesBasis: "Count reflects verified tools in stack",
+        equippedHeading: "EQUIPPED TECHNOLOGY",
+        inspectHint: "Hover, focus, or tap any attribute or item to inspect",
+        verifiedInLabel: "VERIFIED IN",
+        toolsVerified: (count) => `${count} verified`,
+        attrFrontend: "Frontend Development",
+        attrBackend: "Backend Development",
+        attrDatabase: "Database & Data Management",
+        attrUiUx: "UI/UX & Interface Implementation",
+        attrProblemSolving: "Problem Solving",
+        slotPrimary: "PRIMARY",
+        slotFramework: "FRAMEWORK",
+        slotInterface: "UI CORE",
+        slotStyling: "STYLING",
+        slotBackend: "BACKEND",
+        slotServer: "SERVER",
+        slotDatabase: "DATA VAULT",
+        slotGraphics: "3D ENGINE",
+        slotMotion: "MOTION",
+      },
     },
     expertise: {
       sectionTitle: "Developer Inventory",
@@ -432,6 +487,34 @@ export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
       biographyLabel: "BIOGRAFI PETUALANG",
       engineeringFocusLabel: "FOKUS REKAYASA",
       ironManAria: "Pendamping melayang Iron Man — klik untuk berinteraksi",
+      profile: {
+        sheetLabel: "PROFIL KARAKTER",
+        classLabel: "KELAS",
+        statusLabel: "STATUS",
+        statusValue: "Mahasiswa Sistem Informasi · Aktif Membangun",
+        shortBio:
+          "Membangun aplikasi web full-stack dengan TypeScript ketat, API Laravel, dan basis data relasional.",
+        attributesHeading: "ATRIBUT KARAKTER",
+        attributesBasis: "Jumlah merujuk pada teknologi terverifikasi di stack",
+        equippedHeading: "TEKNOLOGI TERPASANG",
+        inspectHint: "Arahkan, fokuskan, atau ketuk atribut/item untuk detail",
+        verifiedInLabel: "TERVERIFIKASI DI",
+        toolsVerified: (count) => `${count} terverifikasi`,
+        attrFrontend: "Frontend Development",
+        attrBackend: "Backend Development",
+        attrDatabase: "Database & Data Management",
+        attrUiUx: "UI/UX & Interface Implementation",
+        attrProblemSolving: "Problem Solving",
+        slotPrimary: "UTAMA",
+        slotFramework: "FRAMEWORK",
+        slotInterface: "INTI UI",
+        slotStyling: "STYLING",
+        slotBackend: "BACKEND",
+        slotServer: "SERVER",
+        slotDatabase: "BASIS DATA",
+        slotGraphics: "MESIN 3D",
+        slotMotion: "GERAK",
+      },
     },
     expertise: {
       sectionTitle: "Inventaris Developer",

@@ -18,6 +18,7 @@ interface AboutCharacterCardProps {
 
 export function AboutCharacterCard({
   roleValue,
+  educationValue,
   explorationValue,
 }: AboutCharacterCardProps) {
   const { locale, t } = useTranslations();
@@ -217,7 +218,7 @@ export function AboutCharacterCard({
             {t.about.educationHeading}
           </span>
           <p className="font-body text-body-sm text-warm-cream">
-            Bachelor of Information Systems · Universitas Bina Sarana Informatika (September 2023–Present · GPA 3.68/4.00)
+            {educationValue}
           </p>
         </div>
         <CollectiblePickup id="arc-reactor" className="shrink-0" />
