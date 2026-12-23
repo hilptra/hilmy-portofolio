@@ -1,0 +1,309 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "@/lib/i18n/use-translations";
+import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
+import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+import type { JourneyEntry, JourneyType } from "@/data/journey";
+
+interface JourneyTimelineProps {
+  entries: readonly JourneyEntry[];
+}
+
+const questTheme: Record<
+  JourneyType,
+  {
+    cardBorder: string;
+    badgeBg: string;
+    badgeLabel: string;
+    orgText: string;
+    tagBorder: string;
+    connectorBg: string;
+  }
+> = {
+  Experience: {
+    cardBorder: "border-meadow-green/80 hover:border-meadow-green",
+    badgeBg: "bg-meadow-green text-midnight-navy",
+    badgeLabel: "ACTIVE QUEST",
+    orgText: "text-on-surface-variant",
+    tagBorder: "border-meadow-green/60 text-meadow-green",
+    connectorBg: "bg-meadow-green/70",
+  },
+  Education: {
+    cardBorder: "border-sunset-orange/80 hover:border-sunset-orange",
+    badgeBg: "bg-pixel-yellow text-midnight-navy",
+    badgeLabel: "MAIN CAMPAIGN",
+    orgText: "text-sky-blue",
+    tagBorder: "border-sunset-orange/60 text-sunset-orange",
+    connectorBg: "bg-sunset-orange/70",
+  },
+  Exploration: {
+    cardBorder: "border-turquoise/80 hover:border-turquoise",
+    badgeBg: "bg-turquoise text-midnight-navy",
+    badgeLabel: "SIDE QUEST",
+    orgText: "text-lavender",
+    tagBorder: "border-lavender/60 text-lavender",
+    connectorBg: "bg-turquoise/70",
+  },
+};
+
+const TRIGGER_VIEWPORT_RATIO = 0.6;
+
+export function JourneyTimeline({ entries }: JourneyTimelineProps) {
+  const [selectedId, setSelectedId] = useState<string>(entries[0]?.id ?? "");
+  const timelineRef = useRef<HTMLDivElement>(null);
+  const lineRef = useRef<HTMLDivElement>(null);
+  const nodeRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const motionPaused = useGlobalMotionPaused();
+  const { t } = useTranslations();
+
+  useEffect(() => {
+    const timeline = timelineRef.current;
+    const line = lineRef.current;
+    if (!timeline || !line) return;
+
+    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
+    let rafId: number | null = null;
+
+    const syncNodes = (
+      triggerY: number,
+      progress: number,
+      instantFill: boolean,
+    ) => {
+      if (instantFill) {
+        for (const node of nodeRefs.current) {
+          if (node) node.dataset.state = "completed";
+        }
+        return;
+      }
+
+      let lastPassedIdx = -1;
+      const centers: number[] = [];
+
+      for (let i = 0; i < entries.length; i++) {
+        const node = nodeRefs.current[i];
+        if (!node) {
+          centers.push(Infinity);
+          continue;
+        }
+        const rect = node.getBoundingClientRect();
+        const centerY = rect.top + rect.height / 2;
+        centers.push(centerY);
+        if (centerY <= triggerY) {
+          lastPassedIdx = i;
+        }
+      }
+
+      for (let i = 0; i < entries.length; i++) {
+        const node = nodeRefs.current[i];
+        if (!node) continue;
+        if (progress >= 0.995 || i < lastPassedIdx) {
+          node.dataset.state = "completed";
+        } else if (i === lastPassedIdx) {
+          node.dataset.state = "active";
+        } else {
+          node.dataset.state = "upcoming";
+        }
+      }
+    };
+
+    const updateProgress = () => {
+      rafId = null;
+
+      if (motionPaused || !mq.matches) {
+        line.style.transform = "scaleY(1)";
+        syncNodes(0, 1, true);
+        return;
+      }
+
+      const rect = timeline.getBoundingClientRect();
+      const total = rect.height;
+      if (total <= 0) {
+        line.style.transform = "scaleY(0)";
+        syncNodes(0, 0, false);
+        return;
+      }
+
+      const triggerY = window.innerHeight * TRIGGER_VIEWPORT_RATIO;
+      const raw = (triggerY - rect.top) / total;
+      const progress = Math.min(1, Math.max(0, raw));
+      line.style.transform = `scaleY(${progress.toFixed(4)})`;
+      syncNodes(triggerY, progress, false);
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateProgress);
+    };
+
+    scheduleUpdate();
+
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
+    mq.addEventListener("change", scheduleUpdate);
+
+    let resizeObserver: ResizeObserver | null = null;
+    if ("ResizeObserver" in window) {
+      resizeObserver = new ResizeObserver(scheduleUpdate);
+      resizeObserver.observe(timeline);
+    }
+
+    return () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+      resizeObserver?.disconnect();
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+      mq.removeEventListener("change", scheduleUpdate);
+    };
+  }, [entries.length, motionPaused]);
+
+  const transitionClass = motionPaused
+    ? "transition-none"
+    : "transition-colors duration-150";
+
+  return (
+    <div
+      ref={timelineRef}
+      data-scrub-group
+      data-scrub-preset="timeline"
+      data-scrub-end="center 56%"
+      className="relative flex flex-col gap-gutter-lg"
+    >
+      {/* Continuous Vertical Progress Rail (left on mobile, center on tablet/desktop) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-3 md:left-1/2 md:-translate-x-1/2 top-0 bottom-0 w-1 rounded-xs bg-outline-variant/80"
+      >
+        <div
+          ref={lineRef}
+          id="quest-timeline-line"
+          style={{ transform: "scaleY(0)" }}
+          className="h-full w-full rounded-xs bg-turquoise origin-top"
+        />
+      </div>
+
+      {entries.map((entry, idx) => {
+        const theme = questTheme[entry.type];
+        const isExpanded = selectedId === entry.id;
+        const isLeft = idx % 2 === 0;
+
+        return (
+          <div
+            key={entry.id}
+            data-scrub-item
+            className="grid grid-cols-[28px_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_48px_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_56px_minmax(0,1fr)] items-start gap-x-3 md:gap-x-0"
+          >
+            {/* Timeline Node & Horizontal Connector */}
+            <div className="relative col-start-1 md:col-start-2 md:row-start-1 flex items-center justify-center pt-5">
+              {/* Mobile horizontal connector (node -> right card) */}
+              <span
+                aria-hidden="true"
+                className={`md:hidden absolute left-1/2 top-6.75 h-0.5 w-6 ${theme.connectorBg}`}
+              />
+              {/* Tablet/Desktop horizontal connector (node -> left or right card) */}
+              <span
+                aria-hidden="true"
+                className={`hidden md:block absolute top-6.75 h-0.5 w-6 lg:w-7 ${theme.connectorBg} ${
+                  isLeft ? "right-1/2" : "left-1/2"
+                }`}
+              />
+
+              <span
+                ref={(el) => {
+                  nodeRefs.current[idx] = el;
+                }}
+                data-state="upcoming"
+                aria-hidden="true"
+                className={`relative z-10 flex size-4 rounded-xs border-2 ${transitionClass} data-[state=upcoming]:bg-deep-blue data-[state=upcoming]:border-outline-variant data-[state=active]:bg-pixel-yellow data-[state=active]:border-warm-cream data-[state=active]:shadow-[0_0_0_3px_var(--glow-candy)] data-[state=completed]:bg-turquoise data-[state=completed]:border-warm-cream`}
+              />
+            </div>
+
+            {/* Compact Quest Card (alternating left/right on md+, right on mobile) */}
+            <article
+              className={`col-start-2 md:row-start-1 ${
+                isLeft ? "md:col-start-1" : "md:col-start-3"
+              } rounded bg-deep-blue border-2 ${theme.cardBorder} rpg-shadow p-4 sm:p-5 flex flex-col gap-3 ${transitionClass}`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-label text-label-sm text-pixel-yellow">
+                    #{entry.index}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-xs font-label text-[11px] font-semibold ${
+                      entry.featured
+                        ? theme.badgeBg
+                        : "bg-deep-blue border border-turquoise/70 text-turquoise"
+                    }`}
+                  >
+                    {entry.status}
+                  </span>
+                </div>
+
+                <span className="font-label text-label-sm text-on-surface-variant tabular-nums">
+                  {entry.period ?? entry.status}
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <span className={`font-label text-label-sm ${theme.orgText}`}>
+                  {entry.organization}
+                </span>
+                <h3 className="font-headline text-headline-lg font-semibold text-warm-cream">
+                  {entry.title}
+                </h3>
+                <p className="font-body text-body-sm sm:text-body-md text-on-surface-variant text-pretty">
+                  {entry.description}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-outline-variant/70">
+                <div className="flex flex-wrap gap-1.5">
+                  <span
+                    className={`px-2 py-0.5 rounded-xs bg-dark-teal border font-label text-[11px] ${theme.tagBorder}`}
+                  >
+                    {entry.type}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-xs bg-dark-teal border border-sky-blue/60 font-label text-[11px] text-sky-blue">
+                    {entry.status}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  onClick={() =>
+                    setSelectedId((prev) => (prev === entry.id ? "" : entry.id))
+                  }
+                  className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1 rounded-sm bg-midnight-navy text-warm-cream border border-outline-variant hover:border-pixel-yellow font-label text-label-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
+                >
+                  <span>{isExpanded ? t.journey.hideLog : t.journey.inspectLog}</span>
+                  <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>
+                </button>
+              </div>
+
+              {isExpanded && (
+                <ul className="border-t border-outline-variant pt-2.5 flex flex-col gap-1.5">
+                  {entry.details.map((detail) => (
+                    <li
+                      key={detail}
+                      className="flex items-start gap-2 font-body text-body-sm text-on-surface-variant"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="mt-2 w-1.5 h-1.5 shrink-0 bg-turquoise"
+                      />
+                      <span>{detail}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </article>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

@@ -1,0 +1,180 @@
+"use client";
+
+import Image from "next/image";
+import { ScrollReveal } from "@/components/motion/scroll-reveal";
+import { getContactContent } from "@/data/i18n/content";
+import { useTranslations } from "@/lib/i18n/use-translations";
+import { CopyEmailButton } from "./copy-email-button";
+import { PortalCta } from "./portal-cta";
+import { PortalGuardians } from "./portal-guardians";
+import { PortalStage } from "./portal-stage";
+
+const channelThemes: Record<string, { border: string; iconColor: string }> = {
+  LinkedIn: {
+    border: "border-sky-blue",
+    iconColor: "text-sky-blue",
+  },
+  GitHub: {
+    border: "border-meadow-green",
+    iconColor: "text-meadow-green",
+  },
+  Instagram: {
+    border: "border-candy-pink",
+    iconColor: "text-candy-pink",
+  },
+};
+
+export function Contact() {
+  const { locale, t } = useTranslations();
+  const contactContent = getContactContent(locale);
+  const mainChannels = contactContent.channels.filter(
+    (channel) => channel.label === "LinkedIn" || channel.label === "GitHub",
+  );
+  const extraChannels = contactContent.channels.filter(
+    (channel) => channel.label !== "LinkedIn" && channel.label !== "GitHub",
+  );
+
+  return (
+    <section
+      id="contact"
+      aria-labelledby="contact-title"
+      className="relative overflow-hidden bg-midnight-navy"
+    >
+      <ScrollReveal className="relative">
+      {/* Integrated Portal Sanctuary Pixel-Art Backdrop, Stars & Floating Rune Crystals */}
+      <div
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+        aria-hidden="true"
+      >
+        <Image
+          src="/images/contact-portal-bg.png"
+          alt=""
+          fill
+          unoptimized
+          sizes="100vw"
+          className="pixel-env-bg"
+        />
+        <div className="absolute inset-0 env-scrim-contact" />
+        <div className="absolute inset-0">
+          <span className="absolute top-12 left-[12%] w-1.5 h-1.5 bg-turquoise/80 animate-star-twinkle" />
+          <span className="absolute top-24 right-[16%] w-2 h-2 bg-lavender/80 animate-star-twinkle" />
+          <span className="absolute bottom-16 left-[24%] w-1.5 h-1.5 bg-pixel-yellow/80 animate-star-twinkle" />
+        </div>
+        <div data-parallax="20" className="absolute inset-0">
+          <div className="hidden md:block absolute top-16 left-8 w-3 h-5 bg-turquoise/75 border border-warm-cream/40 animate-particle-bob" />
+          <div className="hidden md:block absolute bottom-20 right-10 w-3 h-5 bg-lavender/75 border border-warm-cream/40 animate-particle-bob" />
+        </div>
+      </div>
+
+      <div className="relative z-10 container-page section-space">
+        <div
+          data-scrub="scale"
+          data-scrub-end="top 58%"
+          className="relative island-base"
+        >
+          <PortalGuardians />
+          <div className="rounded bg-dark-teal border-2 border-turquoise rpg-shadow-lg overflow-hidden grid grid-cols-12 items-stretch">
+            {/* 3D R3F Warp Portal Stage (5 cols) with CSS fallback */}
+            <PortalStage />
+
+            {/* Contact Info & Action Cards (7 cols) */}
+            <div className="col-span-12 lg:col-span-7 p-6 sm:p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+              <div className="flex flex-col gap-gutter-sm">
+                <h2
+                  id="contact-title"
+                  className="font-display text-display-lg text-warm-cream"
+                >
+                  {t.contact.sectionTitle}
+                </h2>
+                <p className="font-body text-body-lg text-on-surface-variant">
+                  {contactContent.supportingCopy}
+                </p>
+              </div>
+
+              <div
+                data-scrub-group
+                data-scrub-preset="portal-channels"
+                data-scrub-end="top 58%"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md"
+              >
+                <a
+                  data-scrub-item
+                  href={contactContent.primaryEmail.href}
+                  aria-label={t.contact.sendEmailAria(
+                    contactContent.primaryEmail.value,
+                  )}
+                  className="sm:col-span-2 lg:col-span-1 rounded-sm bg-deep-blue border-2 border-pixel-yellow hover:bg-surface-container-high p-gutter-md flex flex-col gap-1 transition-colors duration-120"
+                >
+                  <span className="font-label text-label-sm text-pixel-yellow">
+                    {t.contact.emailLabel}
+                  </span>
+                  <span className="font-body text-body-sm text-warm-cream wrap-break-word">
+                    {contactContent.primaryEmail.value}
+                  </span>
+                </a>
+
+                {mainChannels.map((channel) => {
+                  const theme = channelThemes[channel.label] ?? {
+                    border: "border-turquoise",
+                    iconColor: "text-turquoise",
+                  };
+                  return (
+                    <a
+                      key={channel.label}
+                      data-scrub-item
+                      href={channel.href}
+                      target={channel.external ? "_blank" : undefined}
+                      rel={channel.external ? "noopener noreferrer" : undefined}
+                      aria-label={t.contact.channelAria(
+                        channel.label,
+                        channel.value,
+                        channel.external,
+                      )}
+                      className={`rounded-sm bg-deep-blue border-2 ${theme.border} hover:bg-surface-container-high p-gutter-md flex flex-col gap-1 transition-colors duration-120`}
+                    >
+                      <span
+                        className={`font-label text-label-sm ${theme.iconColor} uppercase`}
+                      >
+                        {channel.label}
+                      </span>
+                      <span className="font-body text-body-sm text-warm-cream">
+                        {channel.value} ↗
+                      </span>
+                    </a>
+                  );
+                })}
+              </div>
+
+              <div className="pt-gutter-sm flex flex-wrap items-center gap-gutter-md">
+                <PortalCta href={contactContent.primaryEmail.href} />
+
+                <CopyEmailButton email={contactContent.primaryEmail.value} />
+
+                {extraChannels.map((channel) => (
+                  <a
+                    key={channel.label}
+                    href={channel.href}
+                    target={channel.external ? "_blank" : undefined}
+                    rel={channel.external ? "noopener noreferrer" : undefined}
+                    aria-label={t.contact.channelAria(
+                      channel.label,
+                      channel.value,
+                      channel.external,
+                    )}
+                    className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-sm bg-deep-blue border border-candy-pink/70 hover:border-candy-pink font-label text-label-sm text-candy-pink transition-colors duration-120"
+                  >
+                    <span>
+                      {channel.label}: {channel.value}
+                    </span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      </ScrollReveal>
+    </section>
+  );
+}
