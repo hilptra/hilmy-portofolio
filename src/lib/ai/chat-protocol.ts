@@ -9,7 +9,7 @@ export type AiChatStreamEvent =
   | { readonly type: "done" }
   | {
       readonly type: "error";
-      readonly code: "TIMEOUT" | "PROVIDER_ERROR";
+      readonly code: "TIMEOUT" | "TRUNCATED" | "PROVIDER_ERROR";
       readonly message: string;
     };
 

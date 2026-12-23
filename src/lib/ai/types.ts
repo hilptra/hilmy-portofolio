@@ -14,22 +14,36 @@ export interface AiChatRequest {
   readonly maxOutputTokens?: number;
 }
 
+export interface AiStreamMetadata {
+  readonly finishReason?: string;
+  readonly outputTokens?: number;
+  readonly thoughtsTokens?: number;
+}
+
 export interface AiStreamChunk {
   readonly delta: string;
   readonly done: boolean;
+  readonly metadata?: AiStreamMetadata;
 }
 
 export type AiProviderErrorCode =
   | "MISSING_API_KEY"
   | "PROVIDER_ERROR"
+  | "TRUNCATED"
   | "ABORTED";
 
 export class AiProviderError extends Error {
   readonly code: AiProviderErrorCode;
+  readonly metadata?: AiStreamMetadata;
 
-  constructor(code: AiProviderErrorCode, message: string) {
+  constructor(
+    code: AiProviderErrorCode,
+    message: string,
+    metadata?: AiStreamMetadata,
+  ) {
     super(message);
     this.name = "AiProviderError";
     this.code = code;
+    this.metadata = metadata;
   }
 }

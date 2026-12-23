@@ -67,12 +67,15 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const sessionId = extractValidSessionId(request);
+  const rateLimitStart = Date.now();
+  let rateLimitMs = 0;
 
   try {
     const rateDecision = await enforceAssistantRateLimit({
       ip: clientIp,
       sessionId,
     });
+    rateLimitMs = Date.now() - rateLimitStart;
 
     if (!rateDecision.allowed) {
       return Response.json(
@@ -87,15 +90,21 @@ export async function POST(request: Request): Promise<Response> {
       );
     }
   } catch (error) {
-    if (
-      error instanceof RateLimitConfigError ||
-      error instanceof RateLimitUnavailableError
-    ) {
+    if (error instanceof RateLimitConfigError) {
+      console.error("[assistant/chat] 503:", { code: "RATE_LIMIT_CONFIG_ERROR" });
       return Response.json(
         { error: "AI assistant is temporarily unavailable." },
         { status: 503, headers: { "Cache-Control": "no-store" } },
       );
     }
+    if (error instanceof RateLimitUnavailableError) {
+      console.error("[assistant/chat] 503:", { code: "RATE_LIMIT_UNAVAILABLE" });
+      return Response.json(
+        { error: "AI assistant is temporarily unavailable." },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    console.error("[assistant/chat] 500:", { code: "RATE_LIMIT_UNEXPECTED_ERROR" });
     return Response.json(
       { error: "Unexpected internal server error." },
       { status: 500, headers: { "Cache-Control": "no-store" } },
@@ -144,9 +153,12 @@ export async function POST(request: Request): Promise<Response> {
     )
     [Symbol.asyncIterator]();
 
+  const streamStart = Date.now();
+  let firstChunkMs = 0;
   let firstResult: IteratorResult<AiStreamChunk>;
   try {
     firstResult = await iterator.next();
+    firstChunkMs = Date.now() - streamStart;
   } catch (error) {
     cleanupControls();
     await iterator.return?.().catch(() => {});
@@ -162,6 +174,7 @@ export async function POST(request: Request): Promise<Response> {
     }
     if (error instanceof AiProviderError) {
       if (error.code === "MISSING_API_KEY" || error.code === "PROVIDER_ERROR") {
+        console.error("[assistant/chat] 503:", { code: error.code });
         return Response.json(
           { error: "AI assistant is temporarily unavailable." },
           { status: 503 },
@@ -171,6 +184,7 @@ export async function POST(request: Request): Promise<Response> {
         return new Response(null, { status: 499 });
       }
     }
+    console.error("[assistant/chat] 500:", { code: "UNEXPECTED_STREAM_ERROR" });
     return Response.json(
       { error: "Unexpected internal server error." },
       { status: 500 },
@@ -187,20 +201,49 @@ export async function POST(request: Request): Promise<Response> {
         controller.enqueue(encoder.encode(serializeStreamEvent(event)));
       };
 
+      let outputChars = 0;
+      let finishReason: string | undefined;
+      let outputTokens: number | undefined;
+      let thoughtsTokens: number | undefined;
+
       try {
         let current = firstResult;
         while (!current.done) {
           if (abortController.signal.aborted) {
+            console.info("[assistant/chat] stream:", {
+              rateLimitMs,
+              firstChunkMs,
+              totalStreamMs: Date.now() - streamStart,
+              outputChars,
+              endStatus: abortReason === "timeout" ? "timeout" : "abort",
+            });
             break;
           }
 
           const chunk = current.value;
           if (chunk.delta.length > 0) {
+            outputChars += chunk.delta.length;
             enqueueEvent({ type: "delta", delta: chunk.delta });
+          }
+
+          if (chunk.metadata) {
+            finishReason = chunk.metadata.finishReason ?? finishReason;
+            outputTokens = chunk.metadata.outputTokens ?? outputTokens;
+            thoughtsTokens = chunk.metadata.thoughtsTokens ?? thoughtsTokens;
           }
 
           if (chunk.done) {
             enqueueEvent({ type: "done" });
+            console.info("[assistant/chat] stream:", {
+              rateLimitMs,
+              firstChunkMs,
+              totalStreamMs: Date.now() - streamStart,
+              outputChars,
+              finishReason: finishReason ?? "STOP",
+              outputTokens,
+              thoughtsTokens,
+              endStatus: "normal",
+            });
             return;
           }
 
@@ -209,15 +252,82 @@ export async function POST(request: Request): Promise<Response> {
 
         if (!abortController.signal.aborted) {
           enqueueEvent({ type: "done" });
+          console.info("[assistant/chat] stream:", {
+            rateLimitMs,
+            firstChunkMs,
+            totalStreamMs: Date.now() - streamStart,
+            outputChars,
+            finishReason: finishReason ?? "STOP",
+            outputTokens,
+            thoughtsTokens,
+            endStatus: "normal",
+          });
         }
-      } catch {
+      } catch (streamError) {
         if (abortReason === "timeout") {
+          console.error("[assistant/chat] mid-stream:", {
+            code: "TIMEOUT",
+            rateLimitMs,
+            firstChunkMs,
+            totalStreamMs: Date.now() - streamStart,
+            outputChars,
+            endStatus: "timeout",
+          });
           enqueueEvent({
             type: "error",
             code: "TIMEOUT",
             message: "AI assistant request timed out.",
           });
-        } else if (abortReason !== "client") {
+        } else if (abortReason === "client") {
+          console.info("[assistant/chat] mid-stream:", {
+            code: "CLIENT_ABORT",
+            rateLimitMs,
+            firstChunkMs,
+            totalStreamMs: Date.now() - streamStart,
+            outputChars,
+            endStatus: "abort",
+          });
+        } else if (
+          streamError instanceof AiProviderError &&
+          streamError.code === "TRUNCATED"
+        ) {
+          console.warn("[assistant/chat] mid-stream:", {
+            code: "TRUNCATED",
+            rateLimitMs,
+            firstChunkMs,
+            totalStreamMs: Date.now() - streamStart,
+            outputChars,
+            finishReason: streamError.metadata?.finishReason ?? "MAX_TOKENS",
+            outputTokens: streamError.metadata?.outputTokens,
+            thoughtsTokens: streamError.metadata?.thoughtsTokens,
+            endStatus: "truncated",
+          });
+          enqueueEvent({
+            type: "error",
+            code: "TRUNCATED",
+            message:
+              "AI assistant response reached the output limit before finishing.",
+          });
+        } else {
+          const code =
+            streamError instanceof AiProviderError
+              ? streamError.code
+              : "PROVIDER_ERROR";
+          const meta =
+            streamError instanceof AiProviderError
+              ? streamError.metadata
+              : undefined;
+          console.error("[assistant/chat] mid-stream:", {
+            code,
+            rateLimitMs,
+            firstChunkMs,
+            totalStreamMs: Date.now() - streamStart,
+            outputChars,
+            finishReason: meta?.finishReason,
+            outputTokens: meta?.outputTokens,
+            thoughtsTokens: meta?.thoughtsTokens,
+            endStatus: "provider_error",
+          });
           enqueueEvent({
             type: "error",
             code: "PROVIDER_ERROR",
