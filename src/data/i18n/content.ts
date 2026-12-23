@@ -760,6 +760,18 @@ const QUESTS_ID: Record<
     title: "Sejarawan Quest",
     description: "Telusuri Forest Trail untuk riwayat pengalaman.",
   },
+  "activity-enthusiast": {
+    title: "Penggiat Aktivitas",
+    description: "Jelajahi aktivitas, organisasi, dan riset di Lantern Plaza.",
+  },
+  "knowledge-keeper": {
+    title: "Penjaga Pengetahuan",
+    description: "Telusuri sertifikasi dan pencapaian di Crystal Archive.",
+  },
+  "portal-messenger": {
+    title: "Utusan Portal",
+    description: "Kunjungi Warp Portal dan temukan jalur kontak yang tersedia.",
+  },
   "full-journey": {
     title: "Perjalanan Penuh",
     description: "Temukan seluruh delapan realm di portfolio ini.",

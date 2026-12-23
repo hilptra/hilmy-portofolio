@@ -25,6 +25,9 @@ export type QuestId =
   | "skill-explorer"
   | "project-hunter"
   | "quest-historian"
+  | "activity-enthusiast"
+  | "knowledge-keeper"
+  | "portal-messenger"
   | "full-journey";
 
 export type AchievementId = "realm-explorer";
@@ -142,6 +145,27 @@ export const RPG_QUESTS: readonly RpgQuest[] = [
     description: "Walk the Forest Trail through experience milestones.",
     requiredSections: ["journey"],
     xpReward: 50,
+  },
+  {
+    id: "activity-enthusiast",
+    title: "Activity Enthusiast",
+    description: "Explore the developer's activities in Lantern Plaza.",
+    requiredSections: ["activity"],
+    xpReward: 25,
+  },
+  {
+    id: "knowledge-keeper",
+    title: "Knowledge Keeper",
+    description: "Explore certifications and achievements in Crystal Archive.",
+    requiredSections: ["certification"],
+    xpReward: 25,
+  },
+  {
+    id: "portal-messenger",
+    title: "Portal Messenger",
+    description: "Visit Warp Portal and discover available contact methods.",
+    requiredSections: ["contact"],
+    xpReward: 25,
   },
   {
     id: "full-journey",
