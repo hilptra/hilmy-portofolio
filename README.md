@@ -1,36 +1,189 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hilmy Putra — Pixel RPG Portfolio
+
+An interactive personal portfolio built with Next.js, React, TypeScript, and Tailwind CSS, inspired by retro RPG games and pixel-art environments.
+
+The portfolio presents my background, technical skills, projects, professional journey, activities, and certifications through an interactive RPG-inspired experience.
+
+## Overview
+
+This project combines a personal developer portfolio with a pixel-art RPG-inspired interface. Visitors can explore different sections as realms, interact with characters, discover projects, and track exploration progress.
+
+The experience is designed with two visual themes:
+
+- **Midnight Fantasy** — a dark fantasy-inspired environment.
+- **Pastel Candy Fantasy** — a bright, soft, pastel-inspired environment.
+
+## Features
+
+- **Interactive RPG Environment** — Eight explorable sections presented as themed realms.
+- **Dual Theme System** — Switch between Dark and Pink themes with persistent preferences.
+- **Voxel World Map** — Interactive archipelago navigation connecting the portfolio sections.
+- **RPG Exploration System** — Exploration progress, quests, XP, collectibles, and achievements.
+- **Pixel Art Characters** — Interactive characters with section-specific animations and effects.
+- **Project Showcase** — Dedicated presentation of selected development projects.
+- **Responsive Layout** — Designed for desktop, tablet, and mobile screens.
+- **Accessibility Support** — Keyboard navigation, focus indicators, and reduced-motion support.
+- **Scroll Interactions** — Animated transitions and interactive navigation.
+- **Contact Portal** — Contact links and social profiles presented through an RPG-inspired interface.
+
+## Portfolio Sections
+
+| Section | Realm | Description |
+|---|---|---|
+| Home | Developer Sanctuary | Introduction and interactive world overview |
+| About | Lore Village | Personal background and education |
+| Expertise | Arcane Workshop | Technical skills and technology exploration |
+| Projects | Project Archipelago | Selected development projects |
+| Journey | Forest Trail | Professional and organizational experience |
+| Activity | Lantern Plaza | Activities, volunteering, and research |
+| Certification | Crystal Archive | Professional learning and certifications |
+| Contact | Warp Portal | Contact information and social links |
+
+## Tech Stack
+
+### Core
+
+- [Next.js](https://nextjs.org/) — React framework
+- [React](https://react.dev/) — UI library
+- [TypeScript](https://www.typescriptlang.org/) — Static typing
+- [Tailwind CSS](https://tailwindcss.com/) — Styling
+
+### Animation & Interaction
+
+- [GSAP](https://gsap.com/) — Animation and scroll interactions
+- **CSS Animations** — Character movements and environmental effects
+- **SVG** — Pixel-art rendering and visual effects
+
+### Development Tools
+
+- [pnpm](https://pnpm.io/) — Package manager
+- [ESLint](https://eslint.org/) — Code linting
+- **Git & GitHub** — Version control
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+Make sure you have installed:
+
+- Node.js 24 or compatible version
+- pnpm 12 or compatible version
+- Git
+
+### Installation
+
+Clone the repository:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/hilptra/hilmy-portofolio.git
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Navigate to the project directory:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+cd hilmy-portofolio
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Install dependencies:
 
-## Learn More
+```bash
+pnpm install
+```
 
-To learn more about Next.js, take a look at the following resources:
+Start the development server:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+pnpm dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-## Deploy on Vercel
+## Available Scripts
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Command | Description |
+|---|---|
+| `pnpm dev` | Start the development server |
+| `pnpm build` | Build the production application |
+| `pnpm start` | Start the production server |
+| `pnpm lint` | Run ESLint |
+| `pnpm exec tsc --noEmit` | Run TypeScript type checking |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Project Structure
+
+```text
+hilmy-portofolio/
+├── public/
+│   └── images/
+│       └── voxel-assets/
+├── src/
+│   ├── app/
+│   ├── components/
+│   ├── data/
+│   └── lib/
+├── AGENTS.md
+├── package.json
+├── pnpm-lock.yaml
+├── next.config.ts
+└── tsconfig.json
+```
+
+- `src/app/` — Application routes, layouts, and global styles.
+- `src/components/` — Reusable UI components and interactive sections.
+- `src/data/` — Portfolio content, character data, and configuration.
+- `src/lib/` — Shared utilities, state management, and application logic.
+- `public/images/` — Static visual assets.
+
+## Featured Projects
+
+Some projects presented in this portfolio:
+
+- **Gamevo Store** — Game top-up platform. ([Live Website](https://gamevo-store.vercel.app/))
+- **City Library** — Library information and catalog application. ([Live Website](https://hilmy.alwaysdata.net/?source=hilmy-portfolio))
+- **Pakelagi** — Preloved fashion catalog platform. ([Live Website](https://pakelagi.vercel.app/))
+- **Personal Portfolio** — This interactive Pixel RPG portfolio.
+
+## Development & Quality Checks
+
+The project uses the following checks before release:
+
+```bash
+pnpm lint
+pnpm exec tsc --noEmit
+git diff --check
+pnpm build
+```
+
+## Deployment
+
+The application is designed for production deployment with [Vercel](https://vercel.com/).
+
+A production build can be generated using:
+
+```bash
+pnpm build
+```
+
+For local production testing:
+
+```bash
+pnpm start
+```
+
+## About Me
+
+**Hilmy Putra** — Full-Stack Developer
+
+Information Systems student at Universitas Bina Sarana Informatika, interested in building web and mobile applications.
+
+- GitHub: [@hilptra](https://github.com/hilptra)
+- LinkedIn: [Hilmy Putra](https://www.linkedin.com/in/hilmy-putra/)
+- Instagram: [@hilmyyptra](https://www.instagram.com/hilmyyptra/)
+- Email: [hilmyp70@gmail.com](mailto:hilmyp70@gmail.com)
+
+## License
+
+This repository contains personal portfolio code and assets. Unless explicitly stated otherwise, the original project assets and design materials are not licensed for redistribution or commercial reuse.
+
+---
+
+Built with curiosity, creativity, and a little RPG adventure.
