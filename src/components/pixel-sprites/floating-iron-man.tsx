@@ -32,6 +32,37 @@ function getJetParticleColors(): readonly string[] {
   return DARK_JET_PARTICLE_COLORS;
 }
 
+const IDLE_PARTICLE_SLOTS = [0, 1, 2, 3, 4, 5] as const;
+const BURST_PARTICLE_SLOTS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
+
+function triggerPooledParticle(
+  dot: HTMLSpanElement | null,
+  color: string,
+  leftPx: number,
+  bottomPx: number,
+  dx: number,
+  dy: number,
+  durationMs: number,
+) {
+  if (!dot) return;
+  dot.style.backgroundColor = color;
+  dot.style.left = `${leftPx}px`;
+  dot.style.bottom = `${bottomPx}px`;
+
+  if (typeof dot.animate === "function") {
+    dot.animate(
+      [
+        { opacity: 1, transform: "translate3d(0px, 0px, 0) scale(1)" },
+        {
+          opacity: 0,
+          transform: `translate3d(${dx.toFixed(0)}px, ${dy.toFixed(0)}px, 0) scale(0.35)`,
+        },
+      ],
+      { duration: durationMs, easing: "ease-out", fill: "forwards" },
+    );
+  }
+}
+
 /**
  * Floating Iron Man viewport companion anchored to the right side of the
  * screen. Hovers smoothly along with scroll (zero React re-renders per frame)
@@ -42,48 +73,57 @@ export function FloatingIronMan() {
   const { t } = useTranslations();
   const btnRef = useRef<HTMLButtonElement>(null);
   const flyRef = useRef<HTMLSpanElement>(null);
+  const idlePoolRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const burstPoolRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const idlePoolCursorRef = useRef(0);
   const phaseRef = useRef<FlightPhase>("idle");
   const motionPausedRef = useRef(motionPaused);
   const prefersReducedRef = useRef(false);
   const tweenRef = useRef<gsap.core.Timeline | null>(null);
   const pollRafRef = useRef<number | null>(null);
   const safetyTimerRef = useRef<number | null>(null);
-  const particleTimersRef = useRef<Set<number>>(new Set());
 
   const [phase, setPhase] = useState<FlightPhase>("idle");
   const [hovered, setHovered] = useState(false);
 
   useEffect(() => {
-    motionPausedRef.current = motionPaused;
-    if (motionPaused && flyRef.current && phaseRef.current === "idle") {
-      flyRef.current.style.transform =
-        "translate3d(0px, 0px, 0px) rotate(0deg)";
-    }
-  }, [motionPaused]);
-
-  useEffect(() => {
     const flyEl = flyRef.current;
     if (!flyEl) return;
+
+    motionPausedRef.current = motionPaused;
 
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     prefersReducedRef.current = mq.matches;
 
-    const onMqChange = (event: MediaQueryListEvent) => {
-      prefersReducedRef.current = event.matches;
-      if (event.matches && phaseRef.current === "idle") {
+    let rafId = 0;
+    let lastSparkTime = 0;
+
+    const stopLoop = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const resetIdleTransform = () => {
+      if (phaseRef.current === "idle") {
         flyEl.style.transform = "translate3d(0px, 0px, 0px) rotate(0deg)";
       }
     };
-    mq.addEventListener("change", onMqChange);
 
-    let rafId = 0;
-    let lastSparkTime = 0;
+    const shouldRun = () =>
+      !motionPausedRef.current &&
+      !prefersReducedRef.current &&
+      !document.hidden;
+
     const tick = (now: number) => {
-      if (
-        !motionPausedRef.current &&
-        !prefersReducedRef.current &&
-        phaseRef.current === "idle"
-      ) {
+      rafId = 0;
+      if (!shouldRun()) {
+        resetIdleTransform();
+        return;
+      }
+
+      if (phaseRef.current === "idle") {
         const t = now / 1000;
         const swayX = Math.sin(t * 0.95) * 6;
         const hoverY = Math.sin(t * 2.3) * 5;
@@ -91,32 +131,23 @@ export function FloatingIronMan() {
 
         flyEl.style.transform = `translate3d(${swayX.toFixed(1)}px, ${hoverY.toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg)`;
 
-        if (!document.hidden && now - lastSparkTime >= 180) {
+        if (now - lastSparkTime >= 180) {
           lastSparkTime = now;
           const legOffsets = [18, 36];
+          const colors = getJetParticleColors();
           for (let i = 0; i < legOffsets.length; i += 1) {
-            const dot = document.createElement("span");
-            dot.className = "npc-particle w-1.5 h-1.5 rounded-xs";
-            const colors = getJetParticleColors();
-            dot.style.backgroundColor =
-              colors[Math.floor(Math.random() * colors.length)];
-            dot.style.left = `${(legOffsets[i] ?? 26) + (Math.random() - 0.5) * 6}px`;
-            dot.style.bottom = "0px";
-            dot.style.setProperty(
-              "--px-dx",
-              `${((Math.random() - 0.5) * 14).toFixed(0)}px`,
+            const slotIdx = idlePoolCursorRef.current % IDLE_PARTICLE_SLOTS.length;
+            idlePoolCursorRef.current += 1;
+            const dot = idlePoolRefs.current[slotIdx] ?? null;
+            triggerPooledParticle(
+              dot,
+              colors[Math.floor(Math.random() * colors.length)],
+              (legOffsets[i] ?? 26) + (Math.random() - 0.5) * 6,
+              0,
+              (Math.random() - 0.5) * 14,
+              16 + Math.random() * 14,
+              520,
             );
-            dot.style.setProperty(
-              "--px-dy",
-              `${(16 + Math.random() * 14).toFixed(0)}px`,
-            );
-            flyEl.appendChild(dot);
-
-            const tid = window.setTimeout(() => {
-              particleTimersRef.current.delete(tid);
-              dot.remove();
-            }, 520);
-            particleTimersRef.current.add(tid);
           }
         }
       }
@@ -124,20 +155,48 @@ export function FloatingIronMan() {
       rafId = window.requestAnimationFrame(tick);
     };
 
-    rafId = window.requestAnimationFrame(tick);
+    const startLoop = () => {
+      if (rafId !== 0 || !shouldRun()) return;
+      rafId = window.requestAnimationFrame(tick);
+    };
 
-    const particleTimers = particleTimersRef.current;
+    const syncLifecycle = () => {
+      if (shouldRun()) {
+        startLoop();
+      } else {
+        stopLoop();
+        resetIdleTransform();
+      }
+    };
+
+    const onMqChange = (event: MediaQueryListEvent) => {
+      prefersReducedRef.current = event.matches;
+      syncLifecycle();
+    };
+
+    const onVisibilityChange = () => {
+      syncLifecycle();
+    };
+
+    mq.addEventListener("change", onMqChange);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    syncLifecycle();
+
     return () => {
-      window.cancelAnimationFrame(rafId);
+      stopLoop();
+      mq.removeEventListener("change", onMqChange);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [motionPaused]);
+
+  useEffect(() => {
+    return () => {
       if (pollRafRef.current !== null) {
         window.cancelAnimationFrame(pollRafRef.current);
       }
       if (safetyTimerRef.current !== null) {
         window.clearTimeout(safetyTimerRef.current);
       }
-      particleTimers.forEach((tid) => window.clearTimeout(tid));
-      particleTimers.clear();
-      mq.removeEventListener("change", onMqChange);
       tweenRef.current?.kill();
     };
   }, []);
@@ -154,30 +213,18 @@ export function FloatingIronMan() {
   }
 
   function spawnJetParticles() {
-    const btn = btnRef.current;
-    if (!btn) return;
-    for (let i = 0; i < 8; i += 1) {
-      const dot = document.createElement("span");
-      dot.className = "npc-particle w-2 h-2 rounded-xs";
-      const colors = getJetParticleColors();
-      dot.style.backgroundColor = colors[i % colors.length];
-      dot.style.left = `${22 + (i % 2) * 18 + (Math.random() - 0.5) * 8}px`;
-      dot.style.bottom = "8px";
-      dot.style.setProperty(
-        "--px-dx",
-        `${((Math.random() - 0.5) * 28).toFixed(0)}px`,
+    const colors = getJetParticleColors();
+    for (let i = 0; i < BURST_PARTICLE_SLOTS.length; i += 1) {
+      const dot = burstPoolRefs.current[i] ?? null;
+      triggerPooledParticle(
+        dot,
+        colors[i % colors.length],
+        22 + (i % 2) * 18 + (Math.random() - 0.5) * 8,
+        8,
+        (Math.random() - 0.5) * 28,
+        24 + Math.random() * 26,
+        540,
       );
-      dot.style.setProperty(
-        "--px-dy",
-        `${(24 + Math.random() * 26).toFixed(0)}px`,
-      );
-      btn.appendChild(dot);
-
-      const tid = window.setTimeout(() => {
-        particleTimersRef.current.delete(tid);
-        dot.remove();
-      }, 540);
-      particleTimersRef.current.add(tid);
     }
   }
 
@@ -351,12 +398,35 @@ export function FloatingIronMan() {
         {t.common.backToTopBadge}
       </span>
 
+      {/* Reusable launch burst particle pool */}
+      {BURST_PARTICLE_SLOTS.map((slot) => (
+        <span
+          key={`burst-${slot}`}
+          ref={(el) => {
+            burstPoolRefs.current[slot] = el;
+          }}
+          aria-hidden="true"
+          className="pointer-events-none absolute w-2 h-2 rounded-xs opacity-0"
+        />
+      ))}
+
       <span
         ref={flyRef}
         className={`relative inline-flex flex-col items-center transition-[filter] duration-150 ${
           isLaunching ? "ironman-aura-launch" : "ironman-aura-idle"
         }`}
       >
+        {/* Reusable idle jet particle pool */}
+        {IDLE_PARTICLE_SLOTS.map((slot) => (
+          <span
+            key={`idle-${slot}`}
+            ref={(el) => {
+              idlePoolRefs.current[slot] = el;
+            }}
+            aria-hidden="true"
+            className="pointer-events-none absolute w-1.5 h-1.5 rounded-xs opacity-0"
+          />
+        ))}
         <PixelSprite
           hero="ironman"
           state={spriteState}
