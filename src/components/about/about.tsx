@@ -125,8 +125,8 @@ export function About() {
                   key={paragraph}
                   className={
                     idx === 0
-                      ? "font-body text-body-lg text-warm-cream text-pretty"
-                      : "font-body text-body-md text-on-surface-variant text-pretty"
+                      ? "font-body text-body-lg leading-relaxed text-warm-cream text-pretty"
+                      : "font-body text-body-md leading-relaxed text-on-surface-variant text-pretty"
                   }
                 >
                   {paragraph}

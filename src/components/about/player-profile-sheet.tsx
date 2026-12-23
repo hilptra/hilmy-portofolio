@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useMemo, useState } from "react";
 import {
   getAboutContent,
@@ -179,35 +178,21 @@ export function PlayerProfileSheet() {
     >
       {/* Profile Identity Header */}
       <header className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-outline-variant">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="relative w-12 h-12 rounded-sm overflow-hidden border-2 border-pixel-yellow bg-midnight-navy shrink-0">
-            <Image
-              src="/images/about-character-portrait.png"
-              alt="Hilmy Putra pixel-art avatar"
-              width={48}
-              height={48}
-              className="w-full h-full object-cover"
-            />
-          </div>
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-label text-label-sm text-pixel-yellow">
-                {t.about.profile.sheetLabel}
-              </span>
-              <span className="px-2 py-0.5 rounded-xs bg-midnight-navy border border-sky-blue/60 font-label text-label-sm text-sky-blue">
-                {t.about.profile.classLabel}: {about.sidebar.roleValue}
-              </span>
-            </div>
+        <div className="flex flex-col gap-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
             <h3
               id="player-profile-title"
-              className="font-display text-display-md text-warm-cream truncate"
+              className="font-label text-label-md text-pixel-yellow"
             >
-              Hilmy Putra
+              {t.about.profile.sheetLabel}
             </h3>
-            <p className="font-body text-body-sm text-on-surface-variant text-pretty">
-              {t.about.profile.shortBio}
-            </p>
+            <span className="px-2 py-0.5 rounded-xs bg-midnight-navy border border-sky-blue/60 font-label text-label-sm text-sky-blue">
+              {t.about.profile.classLabel}: {about.sidebar.roleValue}
+            </span>
           </div>
+          <p className="font-body text-body-sm text-on-surface-variant leading-relaxed text-pretty">
+            {t.about.profile.shortBio}
+          </p>
         </div>
 
         <div className="flex flex-col items-start sm:items-end gap-0.5 px-3 py-2 rounded-sm bg-midnight-navy/90 border border-meadow-green/60">
@@ -224,11 +209,11 @@ export function PlayerProfileSheet() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Character Attributes (5 cols) */}
         <div className="lg:col-span-5 flex flex-col gap-2.5">
-          <div className="flex items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h4 className="font-label text-label-md text-sunset-orange">
               {t.about.profile.attributesHeading}
             </h4>
-            <span className="font-body text-xs text-on-surface-variant/85">
+            <span className="font-body text-xs text-on-surface-variant">
               {t.about.profile.attributesBasis}
             </span>
           </div>
@@ -289,11 +274,11 @@ export function PlayerProfileSheet() {
 
         {/* Equipped Technology Slots (7 cols) */}
         <div className="lg:col-span-7 flex flex-col gap-2.5">
-          <div className="flex items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h4 className="font-label text-label-md text-turquoise">
               {t.about.profile.equippedHeading}
             </h4>
-            <span className="font-body text-xs text-on-surface-variant/85">
+            <span className="font-body text-xs text-on-surface-variant">
               {t.about.profile.inspectHint}
             </span>
           </div>
@@ -325,7 +310,7 @@ export function PlayerProfileSheet() {
                       : "bg-midnight-navy/60 border-outline-variant hover:border-turquoise"
                   }`}
                 >
-                  <span className="font-label text-[10px] tracking-wider text-sky-blue">
+                  <span className="font-label text-label-sm tracking-wide text-sky-blue">
                     {item.slotLabel}
                   </span>
                   <span className="font-headline text-body-sm font-semibold text-warm-cream truncate">
