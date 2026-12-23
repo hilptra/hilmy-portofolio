@@ -348,7 +348,7 @@ export function SiteHeader() {
   }, [open]);
 
   useEffect(() => {
-    const query = window.matchMedia("(min-width: 1024px)");
+    const query = window.matchMedia("(min-width: 1280px)");
     const onChange = (event: MediaQueryListEvent) => {
       if (event.matches) setOpen(false);
     };
@@ -369,11 +369,12 @@ export function SiteHeader() {
           : "border-turquoise/35 bg-midnight-navy/75 backdrop-blur-sm"
       }`}
     >
-      <div className="container-page flex h-16 items-center justify-between gap-gutter-md">
+      <div className="mx-auto flex h-16 w-full max-w-340 items-center justify-between gap-4 px-4 sm:px-6">
+        {/* Left — Brand */}
         <a
           href="#home"
           onClick={() => lockSection("home")}
-          className="group inline-flex shrink-0 items-center gap-gutter-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
+          className="group inline-flex shrink-0 items-center gap-gutter-sm rounded-sm xl:mr-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
         >
           <span
             aria-hidden="true"
@@ -390,28 +391,28 @@ export function SiteHeader() {
           </span>
         </a>
 
+        {/* Center — Primary Navigation */}
         <nav
           aria-label={t.header.primaryNavAria}
-          className="hidden items-center gap-gutter-xs lg:flex"
+          className="hidden items-center gap-1 2xl:gap-2 xl:flex"
         >
           {headerNavItems.map((item) => {
             const isActive = active === item.id;
-            const isContactCta = item.id === "contact";
+            const isContact = item.id === "contact";
 
             let stateClass =
-              "border border-transparent text-on-surface-variant hover:border-outline-variant/80 hover:bg-dark-teal/80 hover:text-warm-cream after:bg-turquoise/80 after:opacity-0 after:scale-x-75 hover:after:opacity-100 hover:after:scale-x-100";
-            if (isContactCta) {
-              stateClass = isActive
-                ? "border border-warm-cream bg-pixel-yellow text-midnight-navy shadow-[2px_2px_0_0_var(--rpg-shadow-color)] after:bg-midnight-navy after:opacity-100 after:scale-x-100"
-                : "border border-warm-cream bg-turquoise text-midnight-navy hover:bg-pixel-yellow after:bg-midnight-navy after:opacity-0 hover:after:opacity-100 after:scale-x-75 hover:after:scale-x-100";
-            } else if (isActive) {
+              "text-on-surface-variant hover:text-warm-cream after:bg-turquoise/80 after:opacity-0 after:scale-x-75 hover:after:opacity-100 hover:after:scale-x-100";
+            if (isActive) {
               stateClass =
-                "border border-turquoise/85 bg-dark-teal/95 text-pixel-yellow after:bg-pixel-yellow after:opacity-100 after:scale-x-100";
+                "text-pixel-yellow font-semibold after:bg-pixel-yellow after:opacity-100 after:scale-x-100";
+            } else if (isContact) {
+              stateClass =
+                "text-turquoise hover:text-pixel-yellow after:bg-pixel-yellow after:opacity-0 hover:after:opacity-100 after:scale-x-75 hover:after:scale-x-100";
             }
 
             const motionClass = motionPaused
               ? "transition-none after:transition-none"
-              : "transition-[color,background-color,border-color,box-shadow] duration-150 after:transition-[opacity,transform] after:duration-150";
+              : "transition-colors duration-150 after:transition-[opacity,transform] after:duration-150";
 
             return (
               <a
@@ -419,7 +420,7 @@ export function SiteHeader() {
                 href={`#${item.id}`}
                 aria-current={isActive ? "location" : undefined}
                 onClick={() => lockSection(item.id)}
-                className={`relative rounded-sm px-2.5 xl:px-3 py-1.5 font-label text-label-md font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise after:pointer-events-none after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:origin-center ${motionClass} ${stateClass}`}
+                className={`relative rounded-xs px-2.5 2xl:px-3 py-1.5 font-label text-label-md font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise after:pointer-events-none after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:origin-center ${motionClass} ${stateClass}`}
               >
                 {t.header.navLabels[item.id]}
               </a>
@@ -427,24 +428,25 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <div className="flex items-center gap-gutter-sm">
+        {/* Right — Utility Controls */}
+        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5 xl:ml-4">
           {/* Desktop Theme Switcher */}
-          <div className="hidden lg:inline-flex">
+          <div className="hidden xl:inline-flex">
             <ThemeSwitcher variant="desktop" />
           </div>
 
-          {/* Desktop Language Switcher: EN | ID */}
+          {/* Desktop Language Switcher: EN / ID */}
           <div
             role="group"
             aria-label={t.header.languageGroupAria}
-            className="hidden lg:inline-flex min-h-11 items-center rounded-sm border border-turquoise/60 bg-midnight-navy p-0.5"
+            className="hidden xl:inline-flex min-h-9 items-center gap-0.5 rounded-sm border border-outline-variant/80 bg-midnight-navy p-0.5"
           >
             <button
               type="button"
               onClick={() => setLocale("en")}
               aria-pressed={locale === "en"}
               aria-label={t.header.switchToEnAria}
-              className={`inline-flex min-h-9 items-center justify-center rounded-xs px-2 font-label text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+              className={`inline-flex min-h-7.5 items-center justify-center rounded-xs px-2 font-label text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
                 motionPaused ? "transition-none" : "transition-colors duration-120"
               } ${
                 locale === "en"
@@ -454,15 +456,12 @@ export function SiteHeader() {
             >
               EN
             </button>
-            <span aria-hidden="true" className="text-outline-variant text-[10px] select-none px-0.5">
-              |
-            </span>
             <button
               type="button"
               onClick={() => setLocale("id")}
               aria-pressed={locale === "id"}
               aria-label={t.header.switchToIdAria}
-              className={`inline-flex min-h-9 items-center justify-center rounded-xs px-2 font-label text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+              className={`inline-flex min-h-7.5 items-center justify-center rounded-xs px-2 font-label text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
                 motionPaused ? "transition-none" : "transition-colors duration-120"
               } ${
                 locale === "id"
@@ -481,7 +480,7 @@ export function SiteHeader() {
               openWorldMap();
             }}
             aria-label={t.header.worldMapButtonAria(discoveredCount, totalLocations)}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-pixel-yellow/75 bg-midnight-navy px-2 sm:px-3 font-label text-label-sm font-semibold text-pixel-yellow hover:bg-pixel-yellow hover:text-midnight-navy cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
+            className={`inline-flex min-h-11 xl:min-h-9 items-center gap-1.5 rounded-sm border border-pixel-yellow/75 bg-midnight-navy px-2 sm:px-2.5 font-label text-label-sm font-semibold text-pixel-yellow hover:bg-pixel-yellow hover:text-midnight-navy cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
               motionPaused ? "transition-none" : "transition-colors duration-120"
             }`}
           >
@@ -489,7 +488,7 @@ export function SiteHeader() {
               aria-hidden="true"
               viewBox="0 0 16 16"
               shapeRendering="crispEdges"
-              className="size-4 shrink-0"
+              className="size-3.5 shrink-0"
               fill="none"
             >
               <path
@@ -517,7 +516,7 @@ export function SiteHeader() {
             aria-expanded={open}
             aria-controls="mobile-menu"
             onClick={() => setOpen((value) => !value)}
-            className="flex size-11 cursor-pointer items-center justify-center rounded-sm border-2 border-turquoise bg-dark-teal text-warm-cream rpg-shadow rpg-btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise lg:hidden"
+            className="flex size-11 cursor-pointer items-center justify-center rounded-sm border-2 border-turquoise bg-dark-teal text-warm-cream rpg-shadow rpg-btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise xl:hidden"
           >
             <svg
               aria-hidden="true"
@@ -550,11 +549,11 @@ export function SiteHeader() {
         />
       </div>
 
-      {/* Mobile HUD drawer */}
+      {/* Mobile & Tablet HUD drawer */}
       <div
         id="mobile-menu"
         aria-hidden={!open}
-        className={`absolute inset-x-0 top-full z-40 grid border-b-2 bg-midnight-navy/98 backdrop-blur-md shadow-[0_8px_24px_var(--header-shadow-color)] lg:hidden ${
+        className={`absolute inset-x-0 top-full z-40 grid border-b-2 bg-midnight-navy/98 backdrop-blur-md shadow-[0_8px_24px_var(--header-shadow-color)] xl:hidden ${
           motionPaused
             ? "transition-none"
             : "transition-[grid-template-rows,opacity,visibility] duration-150 ease-out"
