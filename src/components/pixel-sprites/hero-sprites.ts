@@ -424,22 +424,3 @@ export function getSpriteYShift(
   if (state === "jump") return -1.2;
   return 0;
 }
-
-/**
- * Resolves the 16x16 pixel rects for a hero sprite, matching the Stitch
- * `buildSpriteSvg` frame offset rules for idle, walk, jump, and special.
- */
-export function getSpritePixels(
-  heroKey: HeroSpriteKey,
-  state: HeroSpriteState = "idle",
-  frame = 0,
-): SpritePixel[] {
-  const basePixels = getStaticSpritePixels(heroKey, state === "special");
-  const yShift = getSpriteYShift(state, frame);
-
-  return basePixels.map((pixel) => ({
-    x: pixel.x,
-    y: (pixel.y + yShift).toFixed(2),
-    fill: pixel.fill,
-  }));
-}

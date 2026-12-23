@@ -74,7 +74,7 @@ export function Contact() {
         >
           <PortalGuardians />
           <div className="rounded bg-dark-teal border-2 border-turquoise rpg-shadow-lg overflow-hidden grid grid-cols-12 items-stretch">
-            {/* 3D R3F Warp Portal Stage (5 cols) with CSS fallback */}
+            {/* Pixel Warp Portal Stage (5 cols) */}
             <PortalStage />
 
             {/* Contact Info & Action Cards (7 cols) */}
