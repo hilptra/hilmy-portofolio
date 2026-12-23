@@ -440,6 +440,150 @@ html[data-theme="pink"] .text-pixel-yellow {
   color: #b43b79;
 }
 
+/* Pink Theme CTA hierarchy & hover/active/focus polish (Cherry Blossom & Fairy Lavender) */
+html[data-theme="pink"] [data-hero-cta] a[href="#work"] {
+  background-color: var(--candy-cherry);
+  color: #2b1625;
+  border-color: var(--candy-cherry-deep);
+}
+
+html[data-theme="pink"] [data-hero-cta] a[href="#work"]:hover {
+  background-color: var(--candy-cherry-light);
+  color: #2b1625;
+  border-color: var(--candy-cherry-deep);
+}
+
+html[data-theme="pink"] [data-hero-cta] a[href="#work"]:active {
+  background-color: var(--primary-hover);
+  color: #2b1625;
+}
+
+html[data-theme="pink"] #portal-cta-btn {
+  background-color: var(--candy-cherry);
+  color: #2b1625;
+  border-color: var(--candy-cherry-deep);
+}
+
+html[data-theme="pink"] #portal-cta-btn:hover {
+  background-color: var(--candy-lavender-soft);
+  color: var(--text-primary);
+  border-color: var(--candy-lavender-deep);
+}
+
+html[data-theme="pink"] #portal-cta-btn:active {
+  background-color: var(--candy-cherry-light);
+  color: #2b1625;
+}
+
+html[data-theme="pink"] #contact button.hover\:bg-pixel-yellow:hover {
+  background-color: var(--candy-cherry-soft);
+  color: var(--text-primary);
+  border-color: var(--candy-cherry-deep);
+}
+
+html[data-theme="pink"] #contact button.hover\:bg-pixel-yellow:active {
+  background-color: var(--candy-cherry-light);
+  color: #2b1625;
+}
+
+/* Phase 10.27.9 — Theme-aware Navbar Progress, Quest Progress & Iron Man Flame */
+.navbar-scroll-track {
+  background-color: var(--midnight-navy);
+}
+
+.navbar-scroll-fill {
+  background-color: var(--turquoise);
+}
+
+html[data-theme="pink"] .navbar-scroll-track {
+  background-color: var(--candy-cherry-soft);
+}
+
+html[data-theme="pink"] .navbar-scroll-fill {
+  background-color: var(--candy-cherry);
+  box-shadow: 0 0 8px rgba(236, 112, 174, 0.55);
+}
+
+.quest-progress-track {
+  background-color: var(--midnight-navy);
+  border-color: var(--outline-variant);
+}
+
+.quest-progress-fill {
+  background-color: var(--pixel-yellow);
+}
+
+html[data-theme="pink"] .quest-progress-track {
+  background-color: var(--candy-cherry-soft);
+  border-color: var(--rpg-shadow-color);
+}
+
+html[data-theme="pink"] .quest-progress-fill {
+  background-image: linear-gradient(90deg, #ec70ae, #f48fbd);
+  box-shadow: 0 0 8px rgba(236, 112, 174, 0.45);
+}
+
+html[data-theme="pink"] #quest-timeline-line {
+  background-color: var(--candy-cherry);
+  box-shadow: 0 0 8px rgba(236, 112, 174, 0.45);
+}
+
+html[data-theme="pink"] #journey [data-state="completed"] {
+  background-color: var(--candy-cherry);
+}
+
+.ironman-aura-launch {
+  filter: drop-shadow(0 0 14px rgba(56, 217, 197, 0.95));
+}
+
+.ironman-aura-idle:hover {
+  filter: drop-shadow(0 0 8px rgba(56, 217, 197, 0.85));
+}
+
+.ironman-flame-core {
+  background-color: #fff4dc;
+}
+
+.ironman-flame-jet {
+  background-color: #38d9c5;
+  box-shadow: 0 0 8px #38d9c5;
+}
+
+.ironman-flame-trail {
+  background-image: linear-gradient(
+    to bottom,
+    #74c0fc,
+    rgba(56, 217, 197, 0.7),
+    transparent
+  );
+}
+
+html[data-theme="pink"] .ironman-aura-launch {
+  filter: drop-shadow(0 0 14px rgba(236, 112, 174, 0.95));
+}
+
+html[data-theme="pink"] .ironman-aura-idle:hover {
+  filter: drop-shadow(0 0 8px rgba(236, 112, 174, 0.85));
+}
+
+html[data-theme="pink"] .ironman-flame-core {
+  background-color: #fff9f0;
+}
+
+html[data-theme="pink"] .ironman-flame-jet {
+  background-color: #ec70ae;
+  box-shadow: 0 0 10px rgba(236, 112, 174, 0.85);
+}
+
+html[data-theme="pink"] .ironman-flame-trail {
+  background-image: linear-gradient(
+    to bottom,
+    #f48fbd,
+    rgba(236, 112, 174, 0.75),
+    transparent
+  );
+}
+
 html[data-theme="pink"] .bg-warm-cream {
   background-color: var(--candy-cherry-soft);
   color: var(--text-primary);

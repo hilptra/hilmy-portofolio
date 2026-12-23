@@ -540,13 +540,13 @@ export function SiteHeader() {
 
       {/* World scroll progress bar */}
       <div
-        className="h-1 w-full overflow-hidden bg-midnight-navy"
+        className="navbar-scroll-track h-1 w-full overflow-hidden"
         aria-hidden="true"
       >
         <div
           ref={progressRef}
           style={{ transform: "scaleX(0)" }}
-          className="h-full w-full origin-left bg-turquoise"
+          className="navbar-scroll-fill h-full w-full origin-left"
         />
       </div>
 

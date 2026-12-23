@@ -160,7 +160,7 @@ const WorldMapContent = memo(function WorldMapContent({
         </div>
 
         <div
-          className="h-2.5 w-full overflow-hidden rounded-xs bg-midnight-navy border border-outline-variant"
+          className="quest-progress-track h-2.5 w-full overflow-hidden rounded-xs border"
           role="progressbar"
           aria-label={t.rpg.xpProgressAria}
           aria-valuenow={snapshot.xp}
@@ -169,7 +169,7 @@ const WorldMapContent = memo(function WorldMapContent({
         >
           <div
             style={{ width: `${xpPercent}%` }}
-            className={`h-full bg-pixel-yellow ${
+            className={`quest-progress-fill h-full ${
               animatePanel ? "transition-[width] duration-300" : "transition-none"
             }`}
           />

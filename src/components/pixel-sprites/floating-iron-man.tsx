@@ -8,7 +8,29 @@ import { gsap } from "@/lib/motion/gsap";
 
 type FlightPhase = "idle" | "launching" | "landing";
 
-const JET_PARTICLE_COLORS = ["#FFF4DC", "#38D9C5", "#74C0FC", "#FFE66D"] as const;
+const DARK_JET_PARTICLE_COLORS = [
+  "#FFF4DC",
+  "#38D9C5",
+  "#74C0FC",
+  "#FFE66D",
+] as const;
+
+const PINK_JET_PARTICLE_COLORS = [
+  "#FFF9F0",
+  "#EC70AE",
+  "#F48FBD",
+  "#FFD6E8",
+] as const;
+
+function getJetParticleColors(): readonly string[] {
+  if (
+    typeof document !== "undefined" &&
+    document.documentElement.dataset.theme === "pink"
+  ) {
+    return PINK_JET_PARTICLE_COLORS;
+  }
+  return DARK_JET_PARTICLE_COLORS;
+}
 
 /**
  * Floating Iron Man viewport companion anchored to the right side of the
@@ -75,10 +97,9 @@ export function FloatingIronMan() {
           for (let i = 0; i < legOffsets.length; i += 1) {
             const dot = document.createElement("span");
             dot.className = "npc-particle w-1.5 h-1.5 rounded-xs";
+            const colors = getJetParticleColors();
             dot.style.backgroundColor =
-              JET_PARTICLE_COLORS[
-                Math.floor(Math.random() * JET_PARTICLE_COLORS.length)
-              ];
+              colors[Math.floor(Math.random() * colors.length)];
             dot.style.left = `${(legOffsets[i] ?? 26) + (Math.random() - 0.5) * 6}px`;
             dot.style.bottom = "0px";
             dot.style.setProperty(
@@ -138,8 +159,8 @@ export function FloatingIronMan() {
     for (let i = 0; i < 8; i += 1) {
       const dot = document.createElement("span");
       dot.className = "npc-particle w-2 h-2 rounded-xs";
-      dot.style.backgroundColor =
-        JET_PARTICLE_COLORS[i % JET_PARTICLE_COLORS.length];
+      const colors = getJetParticleColors();
+      dot.style.backgroundColor = colors[i % colors.length];
       dot.style.left = `${22 + (i % 2) * 18 + (Math.random() - 0.5) * 8}px`;
       dot.style.bottom = "8px";
       dot.style.setProperty(
@@ -333,9 +354,7 @@ export function FloatingIronMan() {
       <span
         ref={flyRef}
         className={`relative inline-flex flex-col items-center transition-[filter] duration-150 ${
-          isLaunching
-            ? "drop-shadow-[0_0_14px_rgba(56,217,197,0.95)]"
-            : "hover:drop-shadow-[0_0_8px_rgba(56,217,197,0.85)]"
+          isLaunching ? "ironman-aura-launch" : "ironman-aura-idle"
         }`}
       >
         <PixelSprite
@@ -345,7 +364,7 @@ export function FloatingIronMan() {
           className="w-14 h-14 sm:w-16 sm:h-16 drop-shadow-[0_3px_0_var(--rpg-shadow-color)]"
         />
 
-        {/* Blue Repulsor Jet Ignition & Vertical Rocket Trail */}
+        {/* Repulsor Jet Ignition & Vertical Rocket Trail */}
         {!motionPaused && (
           <span
             aria-hidden="true"
@@ -353,32 +372,32 @@ export function FloatingIronMan() {
           >
             <span className="flex flex-col items-center">
               <span
-                className={`bg-warm-cream ${
+                className={`ironman-flame-core ${
                   isLaunching ? "w-2.5 h-2" : "w-2 h-1.5"
                 }`}
               />
               <span
-                className={`bg-turquoise shadow-[0_0_8px_#38D9C5] ${
+                className={`ironman-flame-jet ${
                   isLaunching ? "w-2 h-7" : "w-1.5 h-2"
                 }`}
               />
               {isLaunching && (
-                <span className="w-1 h-14 bg-linear-to-b from-sky-blue via-turquoise/70 to-transparent" />
+                <span className="ironman-flame-trail w-1 h-14" />
               )}
             </span>
             <span className="flex flex-col items-center">
               <span
-                className={`bg-warm-cream ${
+                className={`ironman-flame-core ${
                   isLaunching ? "w-2.5 h-2" : "w-2 h-1.5"
                 }`}
               />
               <span
-                className={`bg-turquoise shadow-[0_0_8px_#38D9C5] ${
+                className={`ironman-flame-jet ${
                   isLaunching ? "w-2 h-7" : "h-2 w-1.5"
                 }`}
               />
               {isLaunching && (
-                <span className="w-1 h-14 bg-linear-to-b from-sky-blue via-turquoise/70 to-transparent" />
+                <span className="ironman-flame-trail w-1 h-14" />
               )}
             </span>
           </span>
