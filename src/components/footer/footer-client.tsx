@@ -32,7 +32,7 @@ export function FooterClient({ year }: FooterClientProps) {
 
           <nav
             aria-label={t.footer.navAria}
-            className="flex w-full lg:w-auto lg:shrink-0 max-w-full flex-nowrap items-center gap-3 xl:gap-gutter-md overflow-x-auto lg:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex w-full lg:w-auto lg:shrink-0 max-w-full flex-nowrap items-center gap-3 xl:gap-gutter-md overflow-x-auto lg:overflow-visible scrollbar-none [&::-webkit-scrollbar]:hidden"
           >
             {footerLinks.map((item) => (
               <a
