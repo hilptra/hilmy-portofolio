@@ -11,10 +11,30 @@ import {
   type AiChatRequest,
   type AiStreamChunk,
   type AiStreamMetadata,
+  type AiTranslatedItem,
+  type AiTranslationRequest,
 } from "../types";
 
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 const DEFAULT_MAX_OUTPUT_TOKENS = 1024;
+const DEFAULT_TRANSLATE_MAX_OUTPUT_TOKENS = 2048;
+
+function buildTranslationSystemInstruction(
+  targetLocale: AiTranslationRequest["targetLocale"],
+): string {
+  const targetName =
+    targetLocale === "id" ? "natural Bahasa Indonesia" : "natural English";
+
+  return [
+    `You are a precise translator for a developer portfolio chat UI. Translate each item's "content" into ${targetName}.`,
+    "Strict rules:",
+    "1. Return ONLY a JSON array of objects with exact shape [{\"id\": string, \"content\": string}].",
+    "2. Preserve exact array length, order, and each item's \"id\".",
+    "3. Never summarize, omit, merge, answer questions, or invent new facts.",
+    "4. Preserve URLs, email addresses, code snippets, markdown formatting, product/brand names, framework names, and proper nouns.",
+    "5. Keep technical identifiers untranslated where appropriate.",
+  ].join("\n");
+}
 
 function resolveGeminiConfig(): { apiKey: string; model: string } {
   const apiKey = process.env.GEMINI_API_KEY?.trim() ?? "";
@@ -155,6 +175,120 @@ export class GeminiChatProvider implements AiChatProvider {
       throw new AiProviderError(
         "PROVIDER_ERROR",
         "AI provider failed to generate a response.",
+      );
+    }
+  }
+
+  async translateMessages(
+    request: AiTranslationRequest,
+    signal?: AbortSignal,
+  ): Promise<readonly AiTranslatedItem[]> {
+    if (signal?.aborted) {
+      throw new AiProviderError("ABORTED", "Request aborted.");
+    }
+
+    const { apiKey, model } = resolveGeminiConfig();
+    const ai = new GoogleGenAI({ apiKey });
+
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: [
+          {
+            role: "user",
+            parts: [
+              {
+                text: JSON.stringify(
+                  request.items.map((item) => ({
+                    id: item.id,
+                    role: item.role,
+                    content: item.content,
+                  })),
+                ),
+              },
+            ],
+          },
+        ],
+        config: {
+          systemInstruction: buildTranslationSystemInstruction(
+            request.targetLocale,
+          ),
+          maxOutputTokens: DEFAULT_TRANSLATE_MAX_OUTPUT_TOKENS,
+          temperature: 0.1,
+          responseMimeType: "application/json",
+          thinkingConfig: {
+            thinkingLevel: ThinkingLevel.LOW,
+          },
+          abortSignal: signal,
+        },
+      });
+
+      if (signal?.aborted) {
+        throw new AiProviderError("ABORTED", "Request aborted.");
+      }
+
+      const rawText = response.text?.trim() ?? "";
+      if (!rawText) {
+        throw new AiProviderError(
+          "PROVIDER_ERROR",
+          "Empty translation response from AI provider.",
+        );
+      }
+
+      const parsed: unknown = JSON.parse(rawText);
+      if (!Array.isArray(parsed) || parsed.length !== request.items.length) {
+        throw new AiProviderError(
+          "PROVIDER_ERROR",
+          "Translation response structure mismatch.",
+        );
+      }
+
+      const translated: AiTranslatedItem[] = [];
+      for (let i = 0; i < request.items.length; i += 1) {
+        const expected = request.items[i];
+        const candidate = parsed[i];
+        if (
+          !candidate ||
+          typeof candidate !== "object" ||
+          Array.isArray(candidate)
+        ) {
+          throw new AiProviderError(
+            "PROVIDER_ERROR",
+            "Malformed translated item.",
+          );
+        }
+        const record = candidate as Record<string, unknown>;
+        if (
+          record.id !== expected.id ||
+          typeof record.content !== "string" ||
+          record.content.trim().length === 0
+        ) {
+          throw new AiProviderError(
+            "PROVIDER_ERROR",
+            "Translated item ID or content mismatch.",
+          );
+        }
+        translated.push({
+          id: expected.id,
+          content: record.content.trim(),
+        });
+      }
+
+      return translated;
+    } catch (error) {
+      if (error instanceof AiProviderError) {
+        throw error;
+      }
+      if (isAbortError(error, signal)) {
+        throw new AiProviderError("ABORTED", "Request aborted.");
+      }
+      console.error(
+        "[ai/gemini] translate failed:",
+        extractSafeProviderCategory(error),
+      );
+      throw new AiProviderError(
+        "PROVIDER_ERROR",
+        "AI provider failed to translate messages.",
       );
     }
   }

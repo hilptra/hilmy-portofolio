@@ -5,7 +5,10 @@ import {
   MAX_CHAT_MESSAGES,
   MAX_USER_MESSAGE_LENGTH,
 } from "./chat-protocol";
-import type { AiChatMessage } from "./types";
+import type { AiChatMessage, AiTranslationItem } from "./types";
+
+export const MAX_TRANSLATE_BODY_BYTES = 24 * 1024;
+const MAX_TRANSLATE_ID_LENGTH = 64;
 
 export interface ValidatedChatPayload {
   readonly messages: readonly AiChatMessage[];
@@ -129,6 +132,130 @@ export function validateChatRequest(rawBody: string): ChatValidationResult {
     data: {
       messages,
       locale,
+    },
+  };
+}
+
+export interface ValidatedTranslationPayload {
+  readonly items: readonly AiTranslationItem[];
+  readonly targetLocale: Locale;
+}
+
+export type TranslationValidationResult =
+  | { readonly ok: true; readonly data: ValidatedTranslationPayload }
+  | { readonly ok: false; readonly error: string };
+
+const ALLOWED_TRANSLATE_TOP_KEYS = new Set(["items", "targetLocale"]);
+const ALLOWED_TRANSLATE_ITEM_KEYS = new Set(["id", "role", "content"]);
+
+/**
+ * Validates raw JSON batch translation payloads server-side.
+ * Rejects oversized bodies, unknown keys, invalid locales, and malformed items.
+ */
+export function validateTranslationRequest(
+  rawBody: string,
+): TranslationValidationResult {
+  if (Buffer.byteLength(rawBody, "utf8") > MAX_TRANSLATE_BODY_BYTES) {
+    return { ok: false, error: "Request body exceeds the 24 KB limit." };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawBody);
+  } catch {
+    return { ok: false, error: "Malformed JSON payload." };
+  }
+
+  if (!isPlainObject(parsed)) {
+    return { ok: false, error: "Request body must be a JSON object." };
+  }
+
+  for (const key of Object.keys(parsed)) {
+    if (!ALLOWED_TRANSLATE_TOP_KEYS.has(key)) {
+      return { ok: false, error: `Unsupported field: ${key}.` };
+    }
+  }
+
+  const targetLocale = parsed.targetLocale;
+  if (targetLocale !== "en" && targetLocale !== "id") {
+    return {
+      ok: false,
+      error: "Unsupported targetLocale. Expected 'en' or 'id'.",
+    };
+  }
+
+  const rawItems = parsed.items;
+  if (!Array.isArray(rawItems) || rawItems.length === 0) {
+    return { ok: false, error: "Items must be a non-empty array." };
+  }
+
+  if (rawItems.length > MAX_CHAT_MESSAGES) {
+    return {
+      ok: false,
+      error: `Items array exceeds maximum of ${MAX_CHAT_MESSAGES} items.`,
+    };
+  }
+
+  const items: AiTranslationItem[] = [];
+  const seenIds = new Set<string>();
+
+  for (let i = 0; i < rawItems.length; i += 1) {
+    const entry = rawItems[i];
+    if (!isPlainObject(entry)) {
+      return { ok: false, error: `Item at index ${i} must be an object.` };
+    }
+
+    for (const key of Object.keys(entry)) {
+      if (!ALLOWED_TRANSLATE_ITEM_KEYS.has(key)) {
+        return {
+          ok: false,
+          error: `Unsupported item field '${key}' at index ${i}.`,
+        };
+      }
+    }
+
+    const id = entry.id;
+    const role = entry.role;
+    const content = entry.content;
+
+    if (
+      typeof id !== "string" ||
+      id.trim().length === 0 ||
+      id.length > MAX_TRANSLATE_ID_LENGTH ||
+      seenIds.has(id)
+    ) {
+      return { ok: false, error: `Invalid or duplicate id at index ${i}.` };
+    }
+    seenIds.add(id);
+
+    if (role !== "user" && role !== "assistant") {
+      return { ok: false, error: `Invalid role at item index ${i}.` };
+    }
+
+    if (typeof content !== "string" || content.trim().length === 0) {
+      return {
+        ok: false,
+        error: `Item content at index ${i} must be a non-empty string.`,
+      };
+    }
+
+    const maxLen =
+      role === "user" ? MAX_USER_MESSAGE_LENGTH : MAX_ASSISTANT_MESSAGE_LENGTH;
+    if (content.length > maxLen) {
+      return {
+        ok: false,
+        error: `Item content at index ${i} exceeds ${maxLen} characters.`,
+      };
+    }
+
+    items.push({ id, role, content: content.trim() });
+  }
+
+  return {
+    ok: true,
+    data: {
+      items,
+      targetLocale,
     },
   };
 }
