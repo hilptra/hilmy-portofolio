@@ -89,7 +89,7 @@ const TechInventoryCard = memo(function TechInventoryCard({
       data-scrub-item
       aria-pressed={isSelected}
       onClick={() => onSelect(tech)}
-      className={`skill-slot text-left rounded bg-dark-teal border-2 rpg-shadow px-2.5 py-2 min-h-12 flex items-center gap-2.5 cursor-pointer transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+      className={`skill-slot snap-start sm:snap-none text-left rounded bg-dark-teal border-2 rpg-shadow px-2.5 py-1.5 sm:py-2 min-h-11 sm:min-h-12 flex items-center gap-2 sm:gap-2.5 cursor-pointer transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
         isSelected
           ? "border-pixel-yellow bg-surface-container-high"
           : borderClass
@@ -220,10 +220,10 @@ export function TechExplorer({
       {/* Header + Compact Category Filter Chips */}
       <div
         data-scrub="up"
-        className="flex flex-col gap-gutter-md mb-gutter-md"
+        className="flex flex-col gap-2 sm:gap-gutter-md mb-2.5 sm:mb-gutter-md"
       >
-        <div className="flex flex-wrap items-end justify-between gap-gutter-md">
-          <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-midnight-navy/85 border border-sky-blue/40 rpg-shadow">
+        <div className="flex flex-wrap items-end justify-between gap-2 sm:gap-gutter-md">
+          <div className="inline-flex flex-col gap-gutter-xs px-3 py-1.5 sm:px-gutter-md sm:py-gutter-sm rounded bg-midnight-navy/85 border border-sky-blue/40 rpg-shadow">
             <h2
               id="expertise-title"
               className="font-display text-display-lg text-warm-cream"
@@ -232,7 +232,7 @@ export function TechExplorer({
             </h2>
           </div>
 
-          <p className="font-body text-body-md text-on-surface-variant max-w-prose">
+          <p className="hidden sm:block font-body text-body-md text-on-surface-variant max-w-prose">
             {activeCategory ? activeCategory.description : allDescription}
           </p>
         </div>
@@ -240,14 +240,14 @@ export function TechExplorer({
         <div
           role="tablist"
           aria-label={t.expertise.categoryTablistAria}
-          className="flex flex-wrap items-center gap-1.5 p-1.5 rounded bg-dark-teal border-2 border-turquoise/50"
+          className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto sm:overflow-visible p-1 sm:p-1.5 rounded bg-dark-teal border-2 border-turquoise/50 [&::-webkit-scrollbar]:hidden"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeFilter === "all"}
             onClick={() => handleFilterSelect("all")}
-            className={`min-h-10 px-2.5 py-1 rounded-sm border font-label text-label-sm transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+            className={`shrink-0 whitespace-nowrap min-h-9 sm:min-h-10 px-2.5 py-1 rounded-sm border font-label text-label-sm transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
               activeFilter === "all"
                 ? "border-pixel-yellow bg-pixel-yellow text-midnight-navy font-semibold"
                 : "border-outline-variant/40 bg-midnight-navy/40 text-on-surface-variant hover:text-warm-cream"
@@ -266,7 +266,7 @@ export function TechExplorer({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => handleFilterSelect(category.id)}
-                className={`min-h-10 px-2.5 py-1 rounded-sm border font-label text-label-sm transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+                className={`shrink-0 whitespace-nowrap min-h-9 sm:min-h-10 px-2.5 py-1 rounded-sm border font-label text-label-sm transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
                   isActive
                     ? "border-pixel-yellow bg-pixel-yellow text-midnight-navy font-semibold"
                     : `border-outline-variant/40 bg-midnight-navy/40 ${style.tabText} hover:text-warm-cream`
@@ -279,12 +279,12 @@ export function TechExplorer({
         </div>
       </div>
 
-      <div className="grid grid-cols-12 gap-gutter-lg items-start">
-        {/* Compact Workshop Tool Pegboard & Inventory Rack (8 cols) */}
+      <div className="grid grid-cols-12 gap-2.5 sm:gap-gutter-lg items-start">
+        {/* Compact Workshop Tool Pegboard & Inventory Rack (4-row horizontal scroll on mobile, multi-col grid on sm+) */}
         <div
           data-scrub-group
           data-scrub-preset="pegboard"
-          className="col-span-12 lg:col-span-8 p-gutter-sm sm:p-gutter-md rounded bg-deep-blue/80 workshop-pegboard border-2 border-outline-variant rpg-shadow-lg grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2.5"
+          className="col-span-12 lg:col-span-8 p-2 sm:p-gutter-md rounded bg-deep-blue/80 workshop-pegboard border-2 border-outline-variant rpg-shadow-lg grid grid-rows-4 grid-flow-col auto-cols-[minmax(9.25rem,44%)] overflow-x-auto snap-x snap-mandatory sm:grid-rows-none sm:grid-flow-row sm:auto-cols-auto sm:overflow-visible sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-1.5 sm:gap-2.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-turquoise/50"
         >
           {visibleTechnologies.map((tech) => (
             <TechInventoryCard
