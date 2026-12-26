@@ -4,9 +4,16 @@ import { useSyncExternalStore } from "react";
 
 export type Locale = "en" | "id";
 
+export type LocaleSeoEntry = {
+  title: string;
+  description: string;
+};
+
+export type LocaleMetadataMap = Record<Locale, LocaleSeoEntry>;
+
 export const LOCALE_STORAGE_KEY = "hilmy_portfolio_locale_v1";
 
-const SEO_METADATA: Record<Locale, { title: string; description: string }> = {
+const DEFAULT_SEO_METADATA: LocaleMetadataMap = {
   en: {
     title: "Hilmy Putra — Full-Stack Developer",
     description:
@@ -20,6 +27,7 @@ const SEO_METADATA: Record<Locale, { title: string; description: string }> = {
 };
 
 let currentLocale: Locale = "en";
+let activeRouteMetadata: LocaleMetadataMap | null = null;
 let isHydrated = false;
 const listeners = new Set<() => void>();
 
@@ -45,7 +53,7 @@ function getServerSnapshot(): Locale {
 function syncDocumentMetadata(locale: Locale) {
   if (typeof document === "undefined") return;
   document.documentElement.lang = locale;
-  const meta = SEO_METADATA[locale];
+  const meta = (activeRouteMetadata ?? DEFAULT_SEO_METADATA)[locale];
   document.title = meta.title;
   const descriptionTag = document.querySelector<HTMLMetaElement>(
     'meta[name="description"]',
@@ -79,6 +87,23 @@ function parseLocale(raw: string | null): Locale | null {
 }
 
 /**
+ * Allows a route (such as /professional) to register localized metadata
+ * so client-side locale switches update document title/description accurately
+ * without reverting to RPG defaults. Returns a cleanup callback.
+ */
+export function setRouteSeoMetadata(
+  metadata: LocaleMetadataMap | null,
+): () => void {
+  activeRouteMetadata = metadata;
+  syncDocumentMetadata(currentLocale);
+  return () => {
+    if (activeRouteMetadata === metadata) {
+      activeRouteMetadata = null;
+    }
+  };
+}
+
+/**
  * Hydrates persisted language preference on the client after mount without
  * causing SSR hydration mismatches, and syncs across browser tabs.
  */
@@ -96,8 +121,8 @@ export function hydrateLocaleStore(): () => void {
     } catch {
       // Ignore storage access errors in restricted browser contexts.
     }
-    syncDocumentMetadata(currentLocale);
   }
+  syncDocumentMetadata(currentLocale);
 
   const onStorage = (event: StorageEvent) => {
     if (event.key !== LOCALE_STORAGE_KEY) return;

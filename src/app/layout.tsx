@@ -1,16 +1,10 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import {
   Instrument_Sans,
   Pixelify_Sans,
   Spline_Sans_Mono,
 } from "next/font/google";
-import { AssistantCompanion } from "@/components/assistant/assistant-companion";
-import { Footer } from "@/components/footer/footer";
-import { GlobalVoxelClouds } from "@/components/layout/global-voxel-clouds";
-import { FloatingIronMan } from "@/components/pixel-sprites/floating-iron-man";
 import { SkipToContentLink } from "@/components/layout/skip-link";
-import { RpgExplorationProvider } from "@/components/rpg/rpg-exploration-provider";
-import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
 const pixelifySans = Pixelify_Sans({
@@ -55,10 +49,6 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = {
-  themeColor: "#171B35",
-};
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -66,28 +56,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${pixelifySans.variable} ${instrumentSans.variable} ${splineSansMono.variable} h-full antialiased`}
     >
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              'try{if(localStorage.getItem("hilmy_portfolio_theme_v1")==="pink"){document.documentElement.dataset.theme="pink"}}catch{}',
-          }}
-        />
-      </head>
-      <body className="min-h-full flex flex-col bg-deep-blue text-warm-cream font-body">
+      <body className="min-h-full flex flex-col">
         <SkipToContentLink />
-        <div className="flex min-h-full flex-1 flex-col pixel-grid-bg">
-          <RpgExplorationProvider>
-            <GlobalVoxelClouds />
-            <SiteHeader />
-            <main id="main" className="flex flex-1 flex-col">
-              {children}
-            </main>
-            <Footer />
-            <FloatingIronMan />
-            <AssistantCompanion />
-          </RpgExplorationProvider>
-        </div>
+        {children}
       </body>
     </html>
   );
