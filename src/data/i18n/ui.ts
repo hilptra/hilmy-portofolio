@@ -29,6 +29,9 @@ export interface UiDictionary {
     themePink: string;
     switchToDarkAria: string;
     switchToPinkAria: string;
+    proModeDesktop: string;
+    proModeMobile: string;
+    switchToProAria: string;
     worldMapButtonAria: (discovered: number, total: number) => string;
     navLabels: {
       home: string;
@@ -217,6 +220,16 @@ export interface UiDictionary {
     collectArtifactAria: (name: string, xp: number) => string;
     collectArtifactTitle: (name: string, xp: number) => string;
     zoneAria: (code: string, title: string, discovered: boolean) => string;
+    currentLocationBadge: string;
+    currentRealmPrefix: string;
+    enteringRealmLabel: string;
+    realmGuardiansLabel: string;
+    selectedRealmHeading: string;
+    warpToRealm: string;
+    openWorldMapShort: string;
+    closeLandmarkAria: string;
+    landmarkAria: (code: string, name: string) => string;
+    realmPositionAria: (code: string, name: string) => string;
   };
   assistant: {
     triggerAria: string;
@@ -291,6 +304,9 @@ export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
       themePink: "Pink",
       switchToDarkAria: "Switch to Dark Pixel RPG theme",
       switchToPinkAria: "Switch to Pink Light theme",
+      proModeDesktop: "Pro Mode",
+      proModeMobile: "Professional Mode",
+      switchToProAria: "Switch to Professional portfolio mode",
       worldMapButtonAria: (discovered, total) =>
         `Open World Map (${discovered} of ${total} realms discovered)`,
       navLabels: {
@@ -501,6 +517,18 @@ export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
       collectArtifactTitle: (name, xp) => `${name} (+${xp} XP)`,
       zoneAria: (code, title, discovered) =>
         `Zone ${code}: ${title} — ${discovered ? "Discovered" : "Undiscovered"}`,
+      currentLocationBadge: "HERE",
+      currentRealmPrefix: "REALM",
+      enteringRealmLabel: "ENTERING REALM",
+      realmGuardiansLabel: "GUARDIANS",
+      selectedRealmHeading: "SELECTED REALM",
+      warpToRealm: "Warp to Realm →",
+      openWorldMapShort: "World Map",
+      closeLandmarkAria: "Close landmark details",
+      landmarkAria: (code, name) =>
+        `Realm ${code}: ${name} — inspect landmark details`,
+      realmPositionAria: (code, name) =>
+        `Current realm ${code}: ${name} — open World Map`,
     },
     assistant: {
       triggerAria: "Open Pixel Guide AI Companion chat",
@@ -602,6 +630,9 @@ export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
       themePink: "Pink",
       switchToDarkAria: "Ganti ke tema Dark Pixel RPG",
       switchToPinkAria: "Ganti ke tema Pink Light",
+      proModeDesktop: "Mode Pro",
+      proModeMobile: "Mode Profesional",
+      switchToProAria: "Beralih ke mode portfolio Profesional",
       worldMapButtonAria: (discovered, total) =>
         `Buka Peta Dunia (${discovered} dari ${total} realm ditemukan)`,
       navLabels: {
@@ -813,6 +844,18 @@ export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
       collectArtifactTitle: (name, xp) => `${name} (+${xp} XP)`,
       zoneAria: (code, title, discovered) =>
         `Zona ${code}: ${title} — ${discovered ? "Ditemukan" : "Belum Ditemukan"}`,
+      currentLocationBadge: "LOKASI",
+      currentRealmPrefix: "REALM",
+      enteringRealmLabel: "MEMASUKI REALM",
+      realmGuardiansLabel: "PENJAGA",
+      selectedRealmHeading: "REALM TERPILIH",
+      warpToRealm: "Menuju Realm →",
+      openWorldMapShort: "Peta Dunia",
+      closeLandmarkAria: "Tutup info landmark",
+      landmarkAria: (code, name) =>
+        `Realm ${code}: ${name} — lihat detail landmark`,
+      realmPositionAria: (code, name) =>
+        `Realm saat ini ${code}: ${name} — buka Peta Dunia`,
     },
     assistant: {
       triggerAria: "Buka obrolan Pemandu Pixel AI Companion",

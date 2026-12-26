@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRpgExploration } from "@/components/rpg/rpg-exploration-provider";
 import { WorldMapArchipelago } from "@/components/rpg/world-map-archipelago";
 
 const SpriteSheetModal = dynamic(
@@ -14,7 +15,6 @@ const SpriteSheetModal = dynamic(
 import type { SectionId } from "@/data/navigation";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
-import { useExplorationState } from "@/lib/rpg/exploration-store";
 import { useHeroMotion } from "./hero-npcs";
 
 /**
@@ -104,7 +104,7 @@ export function HeroControls() {
  */
 export function HeroIslandStage() {
   const { motionPaused } = useHeroMotion();
-  const snapshot = useExplorationState();
+  const { snapshot, activeSection, lockRealm } = useRpgExploration();
 
   const [selectedId, setSelectedId] = useState<SectionId | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -133,6 +133,7 @@ export function HeroIslandStage() {
     const targetEl = document.getElementById(sectionId);
     if (!targetEl) return;
 
+    lockRealm(sectionId);
     targetEl.scrollIntoView({
       behavior: motionDisabled ? "auto" : "smooth",
       block: "start",
@@ -163,6 +164,7 @@ export function HeroIslandStage() {
         <WorldMapArchipelago
           variant="hero"
           selectedId={selectedId}
+          currentRealmId={activeSection}
           visitedSet={visitedSet}
           reducedMotion={motionDisabled}
           onSelect={handleSelectRealm}

@@ -56,10 +56,10 @@ export function Expertise() {
       </div>
       </ScrollReveal>
 
-      {/* Seamless Terrain Transition: Workshop Threshold into Adventure Path */}
+      {/* Seamless Terrain Transition: Workshop Threshold into Project Archipelago */}
       <div className="pointer-events-none relative z-10 w-full" aria-hidden="true">
         <div className="h-3 w-full pixel-grass-ledge border-t-2 border-midnight-navy" />
-        <div className="h-6 w-full bg-dark-teal/95 flex items-start justify-between px-6 sm:px-16">
+        <div className="h-6 w-full bg-midnight-navy/95 flex items-start justify-between px-6 sm:px-16">
           <div className="flex gap-2 -mt-2">
             <span className="w-3 h-4 bg-meadow-green border border-midnight-navy" />
             <span className="w-2 h-3 bg-pixel-yellow border border-midnight-navy" />

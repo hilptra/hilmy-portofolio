@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
+import { RealmLandmarkBadge } from "@/components/rpg/realm-landmark-badge";
 import { getJourneyEntries } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { JourneyGuardiansStage } from "./journey-guardians-stage";
@@ -17,6 +18,7 @@ export function Journey() {
       aria-labelledby="journey-title"
       className="relative overflow-hidden bg-dark-teal"
     >
+      <ScrollReveal className="relative">
       {/* Integrated Forest Pixel-Art Backdrop & Pine Silhouettes */}
       <div
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
@@ -31,7 +33,10 @@ export function Journey() {
           className="pixel-env-bg"
         />
         <div className="absolute inset-0 env-scrim-quests" />
-        <div className="absolute inset-x-0 bottom-0 container-page flex items-end justify-between opacity-50">
+        <div
+          data-parallax="14"
+          className="absolute inset-x-0 bottom-0 container-page flex items-end justify-between opacity-50"
+        >
           <div className="hidden md:flex items-end gap-2">
             <div className="w-4 h-12 bg-meadow-green border border-midnight-navy" />
             <div className="w-5 h-16 bg-turquoise border border-midnight-navy" />
@@ -45,18 +50,21 @@ export function Journey() {
         </div>
       </div>
 
-      <ScrollReveal className="relative z-10 container-page section-space">
+      <div className="relative z-10 container-page section-space">
         <div
           data-scrub="up"
           className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-xl"
         >
-          <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-midnight-navy/85 border border-sunset-orange/40 rpg-shadow">
-            <h2
-              id="journey-title"
-              className="font-display text-display-lg text-warm-cream"
-            >
-              {t.journey.sectionTitle}
-            </h2>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-midnight-navy/85 border border-sunset-orange/40 rpg-shadow">
+              <h2
+                id="journey-title"
+                className="font-display text-display-lg text-warm-cream"
+              >
+                {t.journey.sectionTitle}
+              </h2>
+            </div>
+            <RealmLandmarkBadge sectionId="journey" accent="sunset-orange" />
           </div>
 
           <span className="px-2.5 py-1 rounded-xs bg-deep-blue border border-meadow-green/60 font-label text-label-sm text-meadow-green">
@@ -67,6 +75,7 @@ export function Journey() {
         <JourneyGuardiansStage />
 
         <JourneyTimeline entries={entries} />
+      </div>
       </ScrollReveal>
 
       {/* Seamless Terrain Transition: Cliffside Overlook & Sky-Bridge Pier */}

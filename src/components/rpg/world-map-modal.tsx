@@ -22,6 +22,7 @@ import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 import { useExplorationState } from "@/lib/rpg/exploration-store";
+import { useRpgExploration } from "./rpg-exploration-provider";
 import { CollectibleIcon } from "./collectible-icon";
 import { WorldMapArchipelago } from "./world-map-archipelago";
 
@@ -34,11 +35,15 @@ interface WorldMapModalProps {
 const WorldMapContent = memo(function WorldMapContent({
   onClose,
   onResetProgress,
+  onWarpToRealm,
+  activeSection,
   animatePanel,
   reducedMotion,
 }: {
   onClose: () => void;
   onResetProgress: () => void;
+  onWarpToRealm: (sectionId: SectionId) => void;
+  activeSection: SectionId;
   animatePanel: boolean;
   reducedMotion: boolean;
 }) {
@@ -51,7 +56,7 @@ const WorldMapContent = memo(function WorldMapContent({
     () => getHiddenCollectibles(locale),
     [locale],
   );
-  const [selectedId, setSelectedId] = useState<SectionId>("home");
+  const [selectedId, setSelectedId] = useState<SectionId>(activeSection);
   const [osReducedMotion, setOsReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -103,6 +108,12 @@ const WorldMapContent = memo(function WorldMapContent({
   }, [snapshot, hiddenCollectibles]);
 
   const totalLocations = worldLocations.length;
+  const selectedLocation =
+    worldLocations.find((loc) => loc.id === selectedId) ?? worldLocations[0];
+  const selectedIsDiscovered = selectedLocation
+    ? visitedSet.has(selectedLocation.id)
+    : false;
+  const selectedIsCurrent = selectedLocation?.id === activeSection;
 
   return (
     <div
@@ -190,13 +201,66 @@ const WorldMapContent = memo(function WorldMapContent({
           </span>
         </div>
 
-        <div className="mx-auto w-full max-w-3xl">
+        <div className="mx-auto w-full max-w-3xl flex flex-col gap-3">
           <WorldMapArchipelago
             selectedId={selectedId}
+            currentRealmId={activeSection}
             visitedSet={visitedSet}
             reducedMotion={effectiveReducedMotion}
             onSelect={setSelectedId}
           />
+
+          {selectedLocation && (
+            <div className="rounded-sm border border-turquoise/60 bg-deep-blue/90 p-3 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="min-w-0 flex flex-col gap-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-label text-[11px] font-semibold uppercase text-pixel-yellow">
+                    {t.rpg.selectedRealmHeading} · {selectedLocation.code}
+                  </span>
+                  <span className="font-headline text-body-md font-bold text-warm-cream">
+                    {selectedLocation.name}
+                  </span>
+                  <span className="rounded-xs border border-outline-variant bg-midnight-navy px-1.5 py-0.5 font-label text-[10px] text-sky-blue">
+                    {selectedLocation.sectionLabel}
+                  </span>
+                  {selectedIsCurrent && (
+                    <span className="rounded-xs bg-pixel-yellow px-1.5 py-0.5 font-label text-[10px] font-bold text-midnight-navy">
+                      {t.rpg.currentLocationBadge}
+                    </span>
+                  )}
+                  <span
+                    className={`rounded-xs px-1.5 py-0.5 font-label text-[10px] font-semibold ${
+                      selectedIsDiscovered
+                        ? "bg-meadow-green/20 text-meadow-green border border-meadow-green/50"
+                        : "bg-midnight-navy text-on-surface-variant border border-outline-variant"
+                    }`}
+                  >
+                    {selectedIsDiscovered
+                      ? t.rpg.discoveredStatus
+                      : t.rpg.lockedStatus}
+                  </span>
+                </div>
+
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  {selectedLocation.description}
+                </p>
+
+                <span className="font-label text-[11px] text-turquoise">
+                  {t.rpg.realmGuardiansLabel}: {selectedLocation.guardians}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onWarpToRealm(selectedLocation.id)}
+                className={`inline-flex min-h-11 shrink-0 items-center justify-center rounded-sm border-2 border-warm-cream bg-pixel-yellow px-3.5 py-2 font-label text-label-sm font-semibold text-midnight-navy rpg-shadow rpg-btn-press hover:bg-sunset-orange cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
+                  animatePanel ? "transition-colors duration-120" : "transition-none"
+                }`}
+              >
+                {t.rpg.warpToRealm}
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
@@ -402,9 +466,15 @@ export const WorldMapModal = memo(function WorldMapModal({
   onResetProgress,
 }: WorldMapModalProps) {
   const globalMotionPaused = useGlobalMotionPaused();
+  const { activeSection, lockRealm } = useRpgExploration();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const pendingScrollTargetRef = useRef<SectionId | null>(null);
+
+  function handleWarpToRealm(sectionId: SectionId) {
+    pendingScrollTargetRef.current = sectionId;
+    onClose();
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -450,7 +520,10 @@ export const WorldMapModal = memo(function WorldMapModal({
     if (targetId) {
       const targetEl = document.getElementById(targetId);
       if (targetEl) {
-        const motionAllowed = window.matchMedia(MOTION_ALLOWED_QUERY).matches;
+        lockRealm(targetId);
+        const motionAllowed =
+          !globalMotionPaused &&
+          window.matchMedia(MOTION_ALLOWED_QUERY).matches;
         targetEl.scrollIntoView({
           behavior: motionAllowed ? "smooth" : "auto",
           block: "start",
@@ -495,6 +568,8 @@ export const WorldMapModal = memo(function WorldMapModal({
         <WorldMapContent
           onClose={onClose}
           onResetProgress={onResetProgress}
+          onWarpToRealm={handleWarpToRealm}
+          activeSection={activeSection}
           animatePanel={!globalMotionPaused}
           reducedMotion={globalMotionPaused}
         />

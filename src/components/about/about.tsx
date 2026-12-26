@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { CollectiblePickup } from "@/components/rpg/collectible-pickup";
+import { RealmLandmarkBadge } from "@/components/rpg/realm-landmark-badge";
 import { getAboutContent } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { AboutCharacterCard } from "./about-character-card";
@@ -31,6 +32,7 @@ export function About() {
       aria-labelledby="about-title"
       className="relative overflow-hidden bg-dark-teal"
     >
+      <ScrollReveal className="relative">
       {/* Integrated Village Pixel-Art Backdrop, Architecture & Pine Horizon */}
       <div
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
@@ -45,7 +47,7 @@ export function About() {
           className="pixel-env-bg"
         />
         <div className="absolute inset-0 env-scrim-about" />
-        <div className="container-page pt-6 flex items-end justify-between opacity-55">
+        <div data-parallax="14" className="container-page pt-6 flex items-end justify-between opacity-55">
           {/* Pixel Village Cottage Silhouette (Left) */}
           <div className="hidden md:flex items-end gap-3">
             <div className="w-4 h-10 bg-meadow-green/60 border border-midnight-navy" />
@@ -68,18 +70,21 @@ export function About() {
         </div>
       </div>
 
-      <ScrollReveal className="relative z-10 container-page py-10 sm:py-12 lg:py-11">
+      <div className="relative z-10 container-page py-10 sm:py-12 lg:py-11">
         <div
           data-scrub="up"
           className="flex flex-wrap items-center justify-between gap-gutter-md mb-5 lg:mb-6"
         >
-          <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-1.5 rounded bg-midnight-navy/85 border border-turquoise/40 rpg-shadow">
-            <h2
-              id="about-title"
-              className="font-display text-display-lg text-warm-cream"
-            >
-              {t.about.sectionTitle}
-            </h2>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-1.5 rounded bg-midnight-navy/85 border border-turquoise/40 rpg-shadow">
+              <h2
+                id="about-title"
+                className="font-display text-display-lg text-warm-cream"
+              >
+                {t.about.sectionTitle}
+              </h2>
+            </div>
+            <RealmLandmarkBadge sectionId="about" accent="turquoise" />
           </div>
 
           <CollectiblePickup id="spider-token" />
@@ -205,6 +210,7 @@ export function About() {
         </div>
 
         <PlayerProfileSheet />
+      </div>
       </ScrollReveal>
 
       {/* Seamless Terrain Transition: Village Cobblestone Path into Tech Workshop */}

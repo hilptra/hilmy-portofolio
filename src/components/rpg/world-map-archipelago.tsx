@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { memo, useEffect, useRef, type MouseEvent } from "react";
+import { memo, useEffect, useMemo, useRef, type MouseEvent } from "react";
+import { getArchipelagoRealmNodes } from "@/data/i18n/content";
 import type { SectionId } from "@/data/navigation";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import {
@@ -16,6 +17,7 @@ import {
 
 interface WorldMapArchipelagoProps {
   selectedId: SectionId | null;
+  currentRealmId?: SectionId | null;
   visitedSet: ReadonlySet<SectionId>;
   reducedMotion: boolean;
   variant?: "modal" | "hero";
@@ -157,13 +159,18 @@ function SatelliteIslandItem({
  */
 export const WorldMapArchipelago = memo(function WorldMapArchipelago({
   selectedId,
+  currentRealmId = null,
   visitedSet,
   reducedMotion,
   variant = "modal",
   onSelect,
 }: WorldMapArchipelagoProps) {
-  const { t } = useTranslations();
+  const { locale, t } = useTranslations();
   const isHero = variant === "hero";
+  const realmNodes = useMemo(
+    () => getArchipelagoRealmNodes(locale),
+    [locale],
+  );
 
   const containerRef = useRef<HTMLDivElement>(null);
   const cloudsBackRef = useRef<HTMLDivElement>(null);
@@ -372,7 +379,10 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
             const fromVisited = visitedSet.has(fromId);
             const toVisited = visitedSet.has(toId);
             const bothVisited = fromVisited && toVisited;
-            const eitherVisited = fromVisited || toVisited;
+            const touchesCurrent =
+              currentRealmId !== null &&
+              (fromId === currentRealmId || toId === currentRealmId);
+            const eitherVisited = fromVisited || toVisited || touchesCurrent;
             const dx = to.x - from.x;
             const dy = to.y - from.y;
             const dist = Math.hypot(dx, dy);
@@ -391,9 +401,17 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
                   y1={y1}
                   x2={x2}
                   y2={y2}
-                  stroke={bothVisited ? "#38D9C5" : "#68749E"}
-                  strokeOpacity={bothVisited ? 0.42 : 0.24}
-                  strokeWidth="0.4"
+                  stroke={
+                    touchesCurrent
+                      ? "#FFE66D"
+                      : bothVisited
+                        ? "#38D9C5"
+                        : "#68749E"
+                  }
+                  strokeOpacity={
+                    touchesCurrent ? 0.55 : bothVisited ? 0.42 : 0.24
+                  }
+                  strokeWidth={touchesCurrent ? "0.5" : "0.4"}
                   strokeDasharray="1.4 1.4"
                 />
                 {eitherVisited && (
@@ -402,9 +420,19 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
                     y1={y1}
                     x2={x2}
                     y2={y2}
-                    stroke={bothVisited ? "#38D9C5" : "#FFE66D"}
-                    strokeOpacity={bothVisited ? 0.72 : 0.34}
-                    strokeWidth={bothVisited ? "0.55" : "0.4"}
+                    stroke={
+                      touchesCurrent
+                        ? "#FFE66D"
+                        : bothVisited
+                          ? "#38D9C5"
+                          : "#FFE66D"
+                    }
+                    strokeOpacity={
+                      touchesCurrent ? 0.86 : bothVisited ? 0.72 : 0.34
+                    }
+                    strokeWidth={
+                      touchesCurrent || bothVisited ? "0.55" : "0.4"
+                    }
                     strokeDasharray="2.5 5.5"
                     className={reducedMotion ? "" : "animate-voxel-energy"}
                   />
@@ -413,24 +441,34 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
             );
           })}
 
-          {ARCHIPELAGO_REALM_NODES.map((node) => {
+          {realmNodes.map((node) => {
             const discovered = visitedSet.has(node.sectionId);
             const selected = selectedId === node.sectionId;
+            const current = currentRealmId === node.sectionId;
             return (
               <circle
                 key={`node-dot-${node.sectionId}`}
                 cx={node.x}
                 cy={node.y}
-                r={selected ? 1.05 : discovered ? 0.8 : 0.55}
-                fill={selected ? "#FFE66D" : discovered ? "#38D9C5" : "#68749E"}
-                fillOpacity={selected ? 0.9 : discovered ? 0.72 : 0.4}
+                r={selected || current ? 1.05 : discovered ? 0.8 : 0.55}
+                fill={
+                  selected || current
+                    ? "#FFE66D"
+                    : discovered
+                      ? "#38D9C5"
+                      : "#68749E"
+                }
+                fillOpacity={
+                  selected || current ? 0.9 : discovered ? 0.72 : 0.4
+                }
               />
             );
           })}
         </svg>
 
-        {ARCHIPELAGO_REALM_NODES.map((node, idx) => {
+        {realmNodes.map((node, idx) => {
           const isSelected = selectedId === node.sectionId;
+          const isCurrentRealm = currentRealmId === node.sectionId;
           const isDiscovered = visitedSet.has(node.sectionId);
           const heroDepth = isHero
             ? node.sectionId === "home"
@@ -451,10 +489,11 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
               onMouseMove={handleIslandMouseMove}
               onMouseLeave={handleIslandMouseLeave}
               aria-pressed={isSelected}
+              aria-current={isCurrentRealm ? "location" : undefined}
               aria-label={t.rpg.zoneAria(node.code, node.title, isDiscovered)}
               style={{ left: `${node.x}%`, top: `${node.y}%` }}
               className={`group pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 flex min-h-11 min-w-11 flex-col items-center justify-center rounded-sm p-1 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
-                isSelected ? "z-30" : "z-20"
+                isSelected || isCurrentRealm ? "z-30" : "z-20"
               }`}
             >
               {/* Selection elevation & bounce wrapper */}
@@ -569,22 +608,35 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
                   className={`-mt-3 sm:-mt-3.5 inline-flex items-center gap-1 rounded-xs border px-1.5 py-0.5 font-label text-[10px] sm:text-[11px] font-semibold leading-none whitespace-nowrap rpg-shadow transition-colors duration-120 ${
                     isSelected
                       ? "border-pixel-yellow bg-midnight-navy text-pixel-yellow ring-1 ring-pixel-yellow/60"
-                      : isDiscovered
-                        ? "border-turquoise bg-deep-blue text-warm-cream group-hover:border-pixel-yellow group-focus-visible:border-pixel-yellow"
-                        : "border-outline bg-midnight-navy text-warm-cream/90 group-hover:border-sky-blue group-focus-visible:border-sky-blue"
+                      : isCurrentRealm
+                        ? "border-pixel-yellow/80 bg-deep-blue text-warm-cream ring-1 ring-turquoise/60"
+                        : isDiscovered
+                          ? "border-turquoise bg-deep-blue text-warm-cream group-hover:border-pixel-yellow group-focus-visible:border-pixel-yellow"
+                          : "border-outline bg-midnight-navy text-warm-cream/90 group-hover:border-sky-blue group-focus-visible:border-sky-blue"
                   }`}
                 >
                   {isSelected && <span aria-hidden="true">★</span>}
+                  {!isSelected && isCurrentRealm && (
+                    <span
+                      aria-hidden="true"
+                      className="inline-block size-1.5 rounded-full bg-pixel-yellow"
+                    />
+                  )}
                   <span>{node.code}</span>
                   <span
                     className={
-                      isSelected
+                      isSelected || isCurrentRealm
                         ? "inline"
                         : "inline max-w-20.5 truncate sm:max-w-none"
                     }
                   >
                     {node.title}
                   </span>
+                  {isCurrentRealm && !isHero && (
+                    <span className="rounded-xs bg-pixel-yellow px-1 py-px text-[8px] font-bold uppercase text-midnight-navy">
+                      {t.rpg.currentLocationBadge}
+                    </span>
+                  )}
                   {isDiscovered && (
                     <span
                       aria-hidden="true"

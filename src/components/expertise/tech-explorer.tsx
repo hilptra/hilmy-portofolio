@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { LivingNpc } from "@/components/pixel-sprites/living-npc";
+import { RealmLandmarkBadge } from "@/components/rpg/realm-landmark-badge";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { isGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/motion/gsap";
@@ -223,13 +224,20 @@ export function TechExplorer({
         className="flex flex-col gap-2 sm:gap-gutter-md mb-2.5 sm:mb-gutter-md"
       >
         <div className="flex flex-wrap items-end justify-between gap-2 sm:gap-gutter-md">
-          <div className="inline-flex flex-col gap-gutter-xs px-3 py-1.5 sm:px-gutter-md sm:py-gutter-sm rounded bg-midnight-navy/85 border border-sky-blue/40 rpg-shadow">
-            <h2
-              id="expertise-title"
-              className="font-display text-display-lg text-warm-cream"
-            >
-              {t.expertise.sectionTitle}
-            </h2>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex flex-col gap-gutter-xs px-3 py-1.5 sm:px-gutter-md sm:py-gutter-sm rounded bg-midnight-navy/85 border border-sky-blue/40 rpg-shadow">
+              <h2
+                id="expertise-title"
+                className="font-display text-display-lg text-warm-cream"
+              >
+                {t.expertise.sectionTitle}
+              </h2>
+            </div>
+            <RealmLandmarkBadge
+              sectionId="expertise"
+              accent="sky-blue"
+              className="hidden sm:inline-flex"
+            />
           </div>
 
           <p className="hidden sm:block font-body text-body-md text-on-surface-variant max-w-prose">

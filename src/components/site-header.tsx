@@ -1,183 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { useRpgExploration } from "@/components/rpg/rpg-exploration-provider";
-import { headerNavItems, type PageSectionId } from "@/data/navigation";
-import { WORLD_LOCATIONS } from "@/data/rpg-exploration";
+import { headerNavItems } from "@/data/navigation";
+import { getWorldLocations } from "@/data/i18n/content";
 import { setLocale } from "@/lib/i18n/locale-store";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 
-const SCROLL_IDLE_RELEASE_MS = 140;
-const SCROLL_LOCK_MAX_MS = 1400;
-const SCROLL_KEYS = new Set([
-  "ArrowDown",
-  "ArrowUp",
-  "PageDown",
-  "PageUp",
-  "Home",
-  "End",
-  " ",
-  "Spacebar",
-]);
-
-function isSectionId(value: string): value is PageSectionId {
-  return headerNavItems.some((item) => item.id === value);
-}
-
-function isReducedMotionActive(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function isNearPageBottom(): boolean {
-  return (
-    window.scrollY + window.innerHeight >=
-    document.documentElement.scrollHeight - 24
-  );
-}
-
-function pickMostVisibleSection(
-  visible: Set<PageSectionId>,
-): PageSectionId | null {
-  if (visible.size === 0) return null;
-  if (visible.size === 1) {
-    const only = visible.values().next().value;
-    return only ?? null;
-  }
-
-  // Match the IntersectionObserver band (-20% top, -55% bottom) to pick the
-  // section occupying the largest share of the band rather than array order.
-  const bandTop = window.innerHeight * 0.2;
-  const bandBottom = window.innerHeight * 0.45;
-  let bestId: PageSectionId | null = null;
-  let bestOverlap = -1;
-
-  for (const item of headerNavItems) {
-    if (!visible.has(item.id)) continue;
-    const el = document.getElementById(item.id);
-    if (!el) continue;
-    const rect = el.getBoundingClientRect();
-    const overlap = Math.max(
-      0,
-      Math.min(rect.bottom, bandBottom) - Math.max(rect.top, bandTop),
-    );
-    if (overlap > bestOverlap) {
-      bestOverlap = overlap;
-      bestId = item.id;
-    }
-  }
-
-  return bestId;
-}
-
 /**
- * Tracks the active section via IntersectionObserver + passive bottom-of-page
- * check (for Contact on tall viewports), while locking active state during
- * programmatic smooth scrolling and updating the 4px HUD scroll bar via ref.
+ * Updates the 4px HUD scroll bar via ref and tracks sticky header elevation
+ * without maintaining a duplicate IntersectionObserver.
  */
-function useWorldHud(progressRef: React.RefObject<HTMLDivElement | null>): {
-  active: PageSectionId | null;
-  scrolled: boolean;
-  lockSection: (id: PageSectionId) => void;
-} {
-  const [active, setActive] = useState<PageSectionId | null>("home");
+function useWorldScrollProgress(
+  progressRef: React.RefObject<HTMLDivElement | null>,
+): boolean {
   const [scrolled, setScrolled] = useState(false);
-  const lockedTargetRef = useRef<{ id: PageSectionId } | null>(null);
-  const startLockRef = useRef<(id: PageSectionId) => void>(() => {});
-
-  const lockSection = useCallback((id: PageSectionId) => {
-    startLockRef.current(id);
-  }, []);
 
   useEffect(() => {
-    const visible = new Set<PageSectionId>();
-    let idleTimer: number | null = null;
-    let maxTimer: number | null = null;
-
-    const clearLockTimers = () => {
-      if (idleTimer !== null) {
-        window.clearTimeout(idleTimer);
-        idleTimer = null;
-      }
-      if (maxTimer !== null) {
-        window.clearTimeout(maxTimer);
-        maxTimer = null;
-      }
-    };
-
-    const syncActiveFromVisible = () => {
-      if (isNearPageBottom()) {
-        setActive((prev) => (prev === "contact" ? prev : "contact"));
-        return;
-      }
-      const next = pickMostVisibleSection(visible);
-      if (next) {
-        setActive((prev) => (prev === next ? prev : next));
-      }
-    };
-
-    const releaseLock = (shouldSync: boolean) => {
-      if (!lockedTargetRef.current) {
-        clearLockTimers();
-        return;
-      }
-      lockedTargetRef.current = null;
-      clearLockTimers();
-      if (shouldSync) {
-        syncActiveFromVisible();
-      }
-    };
-
-    const scheduleIdleRelease = () => {
-      if (idleTimer !== null) {
-        window.clearTimeout(idleTimer);
-      }
-      idleTimer = window.setTimeout(() => {
-        releaseLock(true);
-      }, SCROLL_IDLE_RELEASE_MS);
-    };
-
-    const startLock = (id: PageSectionId) => {
-      setActive((prev) => (prev === id ? prev : id));
-
-      if (isReducedMotionActive()) {
-        lockedTargetRef.current = null;
-        clearLockTimers();
-        return;
-      }
-
-      lockedTargetRef.current = { id };
-      clearLockTimers();
-      // Start idle timer immediately so clicking the already-settled target
-      // (where no scroll event fires) releases cleanly.
-      scheduleIdleRelease();
-      maxTimer = window.setTimeout(() => {
-        releaseLock(true);
-      }, SCROLL_LOCK_MAX_MS);
-    };
-
-    startLockRef.current = startLock;
-
-    const syncFromHash = (fromHashChange: boolean) => {
-      const hash = window.location.hash.slice(1);
-      if (hash === "") {
-        if (fromHashChange) {
-          startLock("home");
-        } else {
-          setActive("home");
-        }
-        return;
-      }
-      if (isSectionId(hash)) {
-        if (fromHashChange) {
-          startLock(hash);
-        } else {
-          setActive(hash);
-        }
-      }
-    };
-
     const updateScrollUi = () => {
       const bar = progressRef.current;
       if (bar) {
@@ -193,99 +35,8 @@ function useWorldHud(progressRef: React.RefObject<HTMLDivElement | null>): {
       setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
     };
 
-    const frame = window.requestAnimationFrame(() => {
-      syncFromHash(false);
-      updateScrollUi();
-    });
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const id = entry.target.id;
-          if (!isSectionId(id)) continue;
-          if (entry.isIntersecting) {
-            visible.add(id);
-          } else {
-            visible.delete(id);
-          }
-        }
-
-        if (lockedTargetRef.current) return;
-
-        const next = pickMostVisibleSection(visible);
-        if (next) {
-          setActive((prev) => (prev === next ? prev : next));
-        }
-      },
-      {
-        rootMargin: "-20% 0px -55% 0px",
-        threshold: 0,
-      },
-    );
-
-    for (const item of headerNavItems) {
-      const section = document.getElementById(item.id);
-      if (section) observer.observe(section);
-    }
-
-    const onScroll = () => {
-      updateScrollUi();
-      if (lockedTargetRef.current) {
-        scheduleIdleRelease();
-        return;
-      }
-      if (isNearPageBottom()) {
-        setActive((prev) => (prev === "contact" ? prev : "contact"));
-      }
-    };
-
-    const onScrollEnd = () => {
-      if (lockedTargetRef.current) {
-        releaseLock(true);
-      }
-    };
-
-    const onManualTakeover = () => {
-      if (lockedTargetRef.current) {
-        releaseLock(true);
-      }
-    };
-
-    const onKeyScroll = (event: KeyboardEvent) => {
-      if (!lockedTargetRef.current) return;
-      if (!SCROLL_KEYS.has(event.key)) return;
-      const target = event.target as HTMLElement | null;
-      if (target) {
-        const tag = target.tagName;
-        if (
-          tag === "INPUT" ||
-          tag === "TEXTAREA" ||
-          tag === "SELECT" ||
-          target.isContentEditable
-        ) {
-          return;
-        }
-        // Pressing Enter/Space on a link or button activates it rather than scrolling.
-        if (
-          (event.key === " " || event.key === "Spacebar") &&
-          (tag === "A" ||
-            tag === "BUTTON" ||
-            target.getAttribute("role") === "button")
-        ) {
-          return;
-        }
-      }
-      releaseLock(true);
-    };
-
-    const onHashChange = () => syncFromHash(true);
-
-    window.addEventListener("hashchange", onHashChange);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("scrollend", onScrollEnd, { passive: true });
-    window.addEventListener("wheel", onManualTakeover, { passive: true });
-    window.addEventListener("touchstart", onManualTakeover, { passive: true });
-    window.addEventListener("keydown", onKeyScroll);
+    const frame = window.requestAnimationFrame(updateScrollUi);
+    window.addEventListener("scroll", updateScrollUi, { passive: true });
     window.addEventListener("resize", updateScrollUi, { passive: true });
 
     let resizeObserver: ResizeObserver | null = null;
@@ -296,22 +47,13 @@ function useWorldHud(progressRef: React.RefObject<HTMLDivElement | null>): {
 
     return () => {
       window.cancelAnimationFrame(frame);
-      clearLockTimers();
-      lockedTargetRef.current = null;
-      startLockRef.current = () => {};
-      observer.disconnect();
       resizeObserver?.disconnect();
-      window.removeEventListener("hashchange", onHashChange);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("scrollend", onScrollEnd);
-      window.removeEventListener("wheel", onManualTakeover);
-      window.removeEventListener("touchstart", onManualTakeover);
-      window.removeEventListener("keydown", onKeyScroll);
+      window.removeEventListener("scroll", updateScrollUi);
       window.removeEventListener("resize", updateScrollUi);
     };
   }, [progressRef]);
 
-  return { active, scrolled, lockSection };
+  return scrolled;
 }
 
 export function SiteHeader() {
@@ -319,12 +61,18 @@ export function SiteHeader() {
   const progressRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const { active, scrolled, lockSection } = useWorldHud(progressRef);
+  const scrolled = useWorldScrollProgress(progressRef);
   const motionPaused = useGlobalMotionPaused();
   const { locale, t } = useTranslations();
-  const { snapshot, openWorldMap } = useRpgExploration();
+  const { snapshot, activeSection, openWorldMap, lockRealm } =
+    useRpgExploration();
+  const active = activeSection;
+  const lockSection = lockRealm;
   const discoveredCount = snapshot.visitedSections.length;
-  const totalLocations = WORLD_LOCATIONS.length;
+  const worldLocations = getWorldLocations(locale);
+  const totalLocations = worldLocations.length;
+  const activeRealmLocation =
+    worldLocations.find((loc) => loc.id === activeSection) ?? worldLocations[0];
 
   useEffect(() => {
     if (!open) return;
@@ -428,6 +176,25 @@ export function SiteHeader() {
           })}
         </nav>
 
+        {/* Center — Tablet Active Realm Indicator */}
+        {activeRealmLocation && (
+          <button
+            type="button"
+            onClick={openWorldMap}
+            aria-label={t.rpg.realmPositionAria(
+              activeRealmLocation.code,
+              activeRealmLocation.name,
+            )}
+            className={`hidden md:inline-flex xl:hidden min-h-9 items-center gap-2 rounded-xs border border-outline-variant/80 bg-deep-blue/90 px-2.5 py-1 font-label text-label-sm text-warm-cream hover:border-turquoise cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
+              motionPaused ? "transition-none" : "transition-colors duration-120"
+            }`}
+          >
+            <span aria-hidden="true" className="size-1.5 bg-pixel-yellow shrink-0" />
+            <span className="text-turquoise">{activeRealmLocation.code}</span>
+            <span className="truncate max-w-44">{activeRealmLocation.name}</span>
+          </button>
+        )}
+
         {/* Right — Utility Controls */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-2.5 xl:ml-4">
           {/* Desktop Theme Switcher */}
@@ -472,6 +239,17 @@ export function SiteHeader() {
               ID
             </button>
           </div>
+
+          <Link
+            href="/professional"
+            aria-label={t.header.switchToProAria}
+            className={`hidden xl:inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-turquoise/65 bg-midnight-navy px-2.5 font-label text-[11px] font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
+              motionPaused ? "transition-none" : "transition-colors duration-120"
+            }`}
+          >
+            <span>{t.header.proModeDesktop}</span>
+            <span aria-hidden="true">↗</span>
+          </Link>
 
           <button
             type="button"
@@ -629,9 +407,27 @@ export function SiteHeader() {
               </div>
             </div>
 
+            <div className="flex items-center justify-between gap-3 pb-gutter-sm border-b border-outline-variant/60">
+              <span className="font-label text-label-sm text-turquoise uppercase">
+                {t.header.proModeDesktop}
+              </span>
+              <Link
+                href="/professional"
+                onClick={() => setOpen(false)}
+                aria-label={t.header.switchToProAria}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-turquoise/70 bg-deep-blue px-3 font-label text-label-sm font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+                  motionPaused ? "transition-none" : "transition-colors duration-120"
+                }`}
+              >
+                <span>{t.header.proModeMobile}</span>
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+
             <ul className="flex flex-col gap-gutter-xs">
               {headerNavItems.map((item) => {
                 const isActive = active === item.id;
+                const realmInfo = worldLocations.find((loc) => loc.id === item.id);
                 return (
                   <li key={item.id}>
                     <a
@@ -641,7 +437,7 @@ export function SiteHeader() {
                         lockSection(item.id);
                         setOpen(false);
                       }}
-                      className={`flex min-h-12 items-center justify-between rounded-sm border px-4 font-label text-label-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
+                      className={`flex min-h-12 items-center justify-between gap-2 rounded-sm border px-4 font-label text-label-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
                         motionPaused ? "transition-none" : "transition-colors duration-120"
                       } ${
                         isActive
@@ -649,11 +445,23 @@ export function SiteHeader() {
                           : "border-transparent text-on-surface-variant hover:border-outline-variant/80 hover:bg-dark-teal hover:text-warm-cream"
                       }`}
                     >
-                      <span>{t.header.navLabels[item.id]}</span>
+                      <span className="flex items-center gap-2 min-w-0">
+                        {realmInfo && (
+                          <span className="text-[10px] text-turquoise/85 tabular-nums">
+                            {realmInfo.code}
+                          </span>
+                        )}
+                        <span>{t.header.navLabels[item.id]}</span>
+                        {realmInfo && (
+                          <span className="text-[11px] font-normal text-on-surface-variant truncate">
+                            · {realmInfo.name}
+                          </span>
+                        )}
+                      </span>
                       {isActive && (
                         <span
                           aria-hidden="true"
-                          className="size-2 bg-pixel-yellow"
+                          className="size-2 bg-pixel-yellow shrink-0"
                         />
                       )}
                     </a>

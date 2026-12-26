@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { CollectiblePickup } from "@/components/rpg/collectible-pickup";
+import { RealmLandmarkBadge } from "@/components/rpg/realm-landmark-badge";
 import { getProjects } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { ProjectShowcase } from "./project-showcase";
@@ -49,13 +50,16 @@ export function SelectedWorks() {
           data-scrub="up"
           className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-xl"
         >
-          <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-midnight-navy/85 border border-pixel-yellow/40 rpg-shadow">
-            <h2
-              id="work-title"
-              className="font-display text-display-lg text-warm-cream"
-            >
-              {t.projects.sectionTitle}
-            </h2>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-midnight-navy/85 border border-pixel-yellow/40 rpg-shadow">
+              <h2
+                id="work-title"
+                className="font-display text-display-lg text-warm-cream"
+              >
+                {t.projects.sectionTitle}
+              </h2>
+            </div>
+            <RealmLandmarkBadge sectionId="work" accent="pixel-yellow" />
           </div>
 
           <CollectiblePickup id="mjolnir-fragment" />

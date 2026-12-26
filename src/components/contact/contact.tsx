@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
+import { RealmLandmarkBadge } from "@/components/rpg/realm-landmark-badge";
 import { getContactContent } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { CopyEmailButton } from "./copy-email-button";
@@ -80,6 +81,9 @@ export function Contact() {
             {/* Contact Info & Action Cards (7 cols) */}
             <div className="col-span-12 lg:col-span-7 p-6 sm:p-gutter-xl flex flex-col justify-between gap-gutter-lg">
               <div className="flex flex-col gap-gutter-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <RealmLandmarkBadge sectionId="contact" accent="turquoise" />
+                </div>
                 <h2
                   id="contact-title"
                   className="font-display text-display-lg text-warm-cream"
@@ -175,6 +179,16 @@ export function Contact() {
         </div>
       </div>
       </ScrollReveal>
+
+      {/* Grounded Portal Bedrock Threshold into Footer */}
+      <div className="pointer-events-none relative z-10 w-full" aria-hidden="true">
+        <div className="h-3 w-full pixel-cobble-path border-t-2 border-midnight-navy" />
+        <div className="h-4 w-full bg-midnight-navy flex items-start justify-between px-6 sm:px-16">
+          <span className="w-3 h-2.5 bg-turquoise/75 border border-midnight-navy -mt-1.5" />
+          <span className="w-3 h-2.5 bg-lavender/75 border border-midnight-navy -mt-1.5" />
+          <span className="w-3 h-2.5 bg-pixel-yellow/75 border border-midnight-navy -mt-1.5" />
+        </div>
+      </div>
     </section>
   );
 }

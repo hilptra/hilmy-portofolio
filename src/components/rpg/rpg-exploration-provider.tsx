@@ -13,7 +13,11 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { getHiddenCollectibles, getRpgQuests } from "@/data/i18n/content";
+import {
+  getHiddenCollectibles,
+  getRpgQuests,
+  getWorldLocations,
+} from "@/data/i18n/content";
 import { navItems, type SectionId } from "@/data/navigation";
 import type { HiddenCollectible, RpgQuest } from "@/data/rpg-exploration";
 import { hydrateLocaleStore } from "@/lib/i18n/locale-store";
@@ -39,9 +43,11 @@ const WorldMapModal = dynamic(
 
 interface RpgExplorationContextValue {
   snapshot: ExplorationState;
+  activeSection: SectionId;
   mapOpen: boolean;
   openWorldMap: () => void;
   closeWorldMap: () => void;
+  lockRealm: (sectionId: SectionId) => void;
   resetProgress: () => void;
 }
 
@@ -79,12 +85,56 @@ export function useRpgExploration(): RpgExplorationContextValue {
 }
 
 const VALID_SECTION_SET = new Set<string>(navItems.map((item) => item.id));
+const REALM_BANNER_MS = 1900;
+const SCROLL_IDLE_RELEASE_MS = 140;
+const SCROLL_LOCK_MAX_MS = 1400;
+const SCROLL_KEYS = new Set([
+  "ArrowDown",
+  "ArrowUp",
+  "PageDown",
+  "PageUp",
+  "Home",
+  "End",
+  " ",
+  "Spacebar",
+]);
+
+function pickMostVisibleSection(visible: ReadonlySet<SectionId>): SectionId | null {
+  if (visible.size === 0) return null;
+  if (visible.size === 1) {
+    return visible.values().next().value ?? null;
+  }
+
+  const bandTop = window.innerHeight * 0.2;
+  const bandBottom = window.innerHeight * 0.5;
+  let bestId: SectionId | null = null;
+  let bestOverlap = -1;
+
+  for (const item of navItems) {
+    if (!visible.has(item.id)) continue;
+    const el = document.getElementById(item.id);
+    if (!el) continue;
+    const rect = el.getBoundingClientRect();
+    const overlap = Math.max(
+      0,
+      Math.min(rect.bottom, bandBottom) - Math.max(rect.top, bandTop),
+    );
+    if (overlap > bestOverlap) {
+      bestOverlap = overlap;
+      bestId = item.id;
+    }
+  }
+
+  return bestId;
+}
 
 export function RpgExplorationProvider({ children }: { children: ReactNode }) {
   const snapshot = useExplorationState();
   const globalMotionPaused = useGlobalMotionPaused();
   const { locale, t } = useTranslations();
 
+  const [activeSection, setActiveSection] = useState<SectionId>("home");
+  const [enteringRealm, setEnteringRealm] = useState<SectionId | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
   const [hasOpenedMap, setHasOpenedMap] = useState(false);
   const [toasts, setToasts] = useState<ExplorationToastItem[]>([]);
@@ -96,6 +146,12 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
   );
 
   const motionReducedRef = useRef(false);
+  const mapOpenRef = useRef(false);
+  const hasObservedRef = useRef(false);
+  const prevRealmRef = useRef<SectionId>("home");
+  const realmBannerTimerRef = useRef<number | null>(null);
+  const lockedRealmRef = useRef<{ id: SectionId } | null>(null);
+  const startLockRef = useRef<(id: SectionId) => void>(() => {});
   const nextKeyRef = useRef(1);
   const timersMapRef = useRef<
     Map<number, { stay?: number; exit?: number }>
@@ -106,6 +162,10 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     motionReducedRef.current = motionReduced;
   }, [motionReduced]);
+
+  useEffect(() => {
+    mapOpenRef.current = mapOpen;
+  }, [mapOpen]);
 
   useEffect(() => {
     const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
@@ -209,6 +269,37 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
     }
   }, [toasts, motionReduced, clearToastTimers, startToastExit]);
 
+  // Track active realm transitions cleanly after initial mount
+  useEffect(() => {
+    if (!hasObservedRef.current) {
+      prevRealmRef.current = activeSection;
+      return;
+    }
+    if (prevRealmRef.current === activeSection) return;
+    prevRealmRef.current = activeSection;
+
+    if (realmBannerTimerRef.current !== null) {
+      window.clearTimeout(realmBannerTimerRef.current);
+      realmBannerTimerRef.current = null;
+    }
+
+    if (mapOpenRef.current || activeSection === "home") {
+      return;
+    }
+
+    const showTimer = window.setTimeout(() => {
+      setEnteringRealm(activeSection);
+      realmBannerTimerRef.current = window.setTimeout(() => {
+        setEnteringRealm(null);
+        realmBannerTimerRef.current = null;
+      }, REALM_BANNER_MS);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(showTimer);
+    };
+  }, [activeSection]);
+
   // Hydrate stores, subscribe to newly unlocked quests & artifacts, and observe all 8 sections
   useEffect(() => {
     const cleanupLocale = hydrateLocaleStore();
@@ -223,17 +314,125 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
       enqueueToasts([{ kind: "artifact" as const, artifact }]);
     });
 
+    const visibleSections = new Set<SectionId>();
+    let idleTimer: number | null = null;
+    let maxTimer: number | null = null;
+
+    const clearLockTimers = () => {
+      if (idleTimer !== null) {
+        window.clearTimeout(idleTimer);
+        idleTimer = null;
+      }
+      if (maxTimer !== null) {
+        window.clearTimeout(maxTimer);
+        maxTimer = null;
+      }
+    };
+
+    const syncActiveRealm = () => {
+      if (lockedRealmRef.current) return;
+
+      if (
+        window.scrollY + window.innerHeight >=
+        document.documentElement.scrollHeight - 24
+      ) {
+        discoverSection("contact");
+        setActiveSection((prev) => (prev === "contact" ? prev : "contact"));
+        return;
+      }
+
+      const nextActive = pickMostVisibleSection(visibleSections);
+      if (nextActive) {
+        setActiveSection((prev) => (prev === nextActive ? prev : nextActive));
+      }
+    };
+
+    const releaseLock = (shouldSync: boolean) => {
+      const target = lockedRealmRef.current;
+      if (!target) {
+        clearLockTimers();
+        return;
+      }
+      lockedRealmRef.current = null;
+      clearLockTimers();
+      if (shouldSync) {
+        syncActiveRealm();
+      }
+    };
+
+    const scheduleIdleRelease = () => {
+      if (idleTimer !== null) {
+        window.clearTimeout(idleTimer);
+      }
+      idleTimer = window.setTimeout(() => {
+        releaseLock(true);
+      }, SCROLL_IDLE_RELEASE_MS);
+    };
+
+    const startLock = (id: SectionId) => {
+      if (!VALID_SECTION_SET.has(id)) return;
+      hasObservedRef.current = true;
+      setActiveSection((prev) => (prev === id ? prev : id));
+      discoverSection(id);
+
+      if (motionReducedRef.current) {
+        lockedRealmRef.current = null;
+        clearLockTimers();
+        return;
+      }
+
+      lockedRealmRef.current = { id };
+      clearLockTimers();
+      scheduleIdleRelease();
+      maxTimer = window.setTimeout(() => {
+        releaseLock(true);
+      }, SCROLL_LOCK_MAX_MS);
+    };
+
+    startLockRef.current = startLock;
+
+    const syncFromHash = (fromHashChange: boolean) => {
+      const hash = window.location.hash.slice(1);
+      if (hash === "") {
+        if (fromHashChange) {
+          startLock("home");
+        } else {
+          syncActiveRealm();
+        }
+        return;
+      }
+      if (VALID_SECTION_SET.has(hash)) {
+        if (fromHashChange) {
+          startLock(hash as SectionId);
+        } else {
+          hasObservedRef.current = true;
+          setActiveSection(hash as SectionId);
+          discoverSection(hash as SectionId);
+        }
+      }
+    };
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
           const id = entry.target.id;
-          if (VALID_SECTION_SET.has(id)) {
-            discoverSection(id as SectionId);
+          if (!VALID_SECTION_SET.has(id)) continue;
+          const sectionId = id as SectionId;
+          if (entry.isIntersecting) {
+            visibleSections.add(sectionId);
+            if (!lockedRealmRef.current) {
+              discoverSection(sectionId);
+            }
+          } else {
+            visibleSections.delete(sectionId);
           }
         }
+        if (!lockedRealmRef.current) {
+          syncActiveRealm();
+        }
+        hasObservedRef.current = true;
       },
-      { threshold: 0, rootMargin: "-45% 0px -45% 0px" },
+      { threshold: 0, rootMargin: "-20% 0px -50% 0px" },
     );
 
     for (const item of navItems) {
@@ -243,27 +442,85 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    const checkNearBottom = () => {
-      if (
-        window.scrollY + window.innerHeight >=
-        document.documentElement.scrollHeight - 24
-      ) {
-        discoverSection("contact");
+    const onScroll = () => {
+      if (lockedRealmRef.current) {
+        scheduleIdleRelease();
+        return;
+      }
+      syncActiveRealm();
+    };
+
+    const onScrollEnd = () => {
+      if (lockedRealmRef.current) {
+        releaseLock(true);
       }
     };
 
-    checkNearBottom();
-    window.addEventListener("scroll", checkNearBottom, { passive: true });
+    const onManualTakeover = () => {
+      if (lockedRealmRef.current) {
+        releaseLock(true);
+      }
+    };
+
+    const onKeyScroll = (event: KeyboardEvent) => {
+      if (!lockedRealmRef.current || !SCROLL_KEYS.has(event.key)) return;
+      const target = event.target as HTMLElement | null;
+      if (target) {
+        const tag = target.tagName;
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          target.isContentEditable
+        ) {
+          return;
+        }
+        if (
+          (event.key === " " || event.key === "Spacebar") &&
+          (tag === "A" ||
+            tag === "BUTTON" ||
+            target.getAttribute("role") === "button")
+        ) {
+          return;
+        }
+      }
+      releaseLock(true);
+    };
+
+    const onHashChange = () => syncFromHash(true);
+
+    const initialFrame = window.requestAnimationFrame(() => {
+      syncFromHash(false);
+    });
+    window.addEventListener("hashchange", onHashChange);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("scrollend", onScrollEnd, { passive: true });
+    window.addEventListener("wheel", onManualTakeover, { passive: true });
+    window.addEventListener("touchstart", onManualTakeover, { passive: true });
+    window.addEventListener("keydown", onKeyScroll);
 
     const timersMap = timersMapRef.current;
     return () => {
+      window.cancelAnimationFrame(initialFrame);
+      clearLockTimers();
+      lockedRealmRef.current = null;
+      startLockRef.current = () => {};
       observer.disconnect();
-      window.removeEventListener("scroll", checkNearBottom);
+      window.removeEventListener("hashchange", onHashChange);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scrollend", onScrollEnd);
+      window.removeEventListener("wheel", onManualTakeover);
+      window.removeEventListener("touchstart", onManualTakeover);
+      window.removeEventListener("keydown", onKeyScroll);
       unsubscribeQuests();
       unsubscribeArtifacts();
       cleanupStorage();
       cleanupTheme();
       cleanupLocale();
+      if (realmBannerTimerRef.current !== null) {
+        window.clearTimeout(realmBannerTimerRef.current);
+        realmBannerTimerRef.current = null;
+      }
       timersMap.forEach((entry) => {
         if (entry.stay !== undefined) window.clearTimeout(entry.stay);
         if (entry.exit !== undefined) window.clearTimeout(entry.exit);
@@ -277,6 +534,9 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
     setMapOpen(true);
   }, []);
   const closeWorldMap = useCallback(() => setMapOpen(false), []);
+  const lockRealm = useCallback((sectionId: SectionId) => {
+    startLockRef.current(sectionId);
+  }, []);
 
   const handleResetProgress = useCallback(() => {
     timersMapRef.current.forEach((entry) => {
@@ -291,12 +551,22 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
   const contextValue = useMemo(
     () => ({
       snapshot,
+      activeSection,
       mapOpen,
       openWorldMap,
       closeWorldMap,
+      lockRealm,
       resetProgress: handleResetProgress,
     }),
-    [snapshot, mapOpen, openWorldMap, closeWorldMap, handleResetProgress],
+    [
+      snapshot,
+      activeSection,
+      mapOpen,
+      openWorldMap,
+      closeWorldMap,
+      lockRealm,
+      handleResetProgress,
+    ],
   );
 
   const localizedQuests = useMemo(() => getRpgQuests(locale), [locale]);
@@ -304,6 +574,14 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
     () => getHiddenCollectibles(locale),
     [locale],
   );
+  const localizedLocations = useMemo(
+    () => getWorldLocations(locale),
+    [locale],
+  );
+  const activeEnteringLocation =
+    !mapOpen && enteringRealm
+      ? (localizedLocations.find((loc) => loc.id === enteringRealm) ?? null)
+      : null;
 
   // Render viewport-fixed compact toast stack via Portal so section scroll never affects position
   const visibleToasts = toasts.slice(-MAX_VISIBLE_TOASTS);
@@ -311,6 +589,33 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
   return (
     <RpgExplorationContext.Provider value={contextValue}>
       {children}
+
+      {/* Subtle Realm Transition Indicator (non-blocking top-center HUD banner below sticky header) */}
+      {isClient &&
+        activeEnteringLocation &&
+        createPortal(
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-x-0 top-[calc(var(--header-height)+0.5rem)] z-35 flex justify-center px-4"
+          >
+            <div
+              key={activeEnteringLocation.id}
+              className={`inline-flex items-center gap-2 rounded-xs border border-turquoise/70 bg-midnight-navy/95 px-3 py-1 rpg-shadow ${
+                motionReduced ? "" : "animate-quest-toast-in"
+              }`}
+            >
+              <span className="size-1.5 bg-pixel-yellow shrink-0" />
+              <span className="font-label text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.12em] text-turquoise">
+                {t.rpg.enteringRealmLabel}
+              </span>
+              <span className="text-outline-variant text-[10px]">{"//"}</span>
+              <span className="font-display text-xs sm:text-sm text-warm-cream whitespace-nowrap">
+                {activeEnteringLocation.code} {activeEnteringLocation.name}
+              </span>
+            </div>
+          </div>,
+          document.body,
+        )}
 
       {/* Compact Quest & Artifact Toast Stack (max 2 visible, lower-left) */}
       {isClient &&
