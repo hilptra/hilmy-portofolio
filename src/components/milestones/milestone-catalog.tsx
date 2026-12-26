@@ -1,9 +1,27 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import type { MilestoneEntry } from "@/data/activity";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
+import { ScrollTrigger } from "@/lib/motion/gsap";
+import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+
+interface MilestoneCatalogProps {
+  entries: readonly MilestoneEntry[];
+  dialogTitlePrefix: string;
+  accentTone?: "turquoise" | "lavender";
+  scrubPreset?: "collection" | "archive";
+  topContent?: ReactNode;
+}
 
 interface MilestoneCatalogProps {
   entries: readonly MilestoneEntry[];
@@ -40,17 +58,326 @@ export function MilestoneCatalog({
   dialogTitlePrefix,
   accentTone = "turquoise",
   scrubPreset = "collection",
+  topContent,
 }: MilestoneCatalogProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [stickyActive, setStickyActive] = useState(false);
+
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const runwayRef = useRef<HTMLDivElement>(null);
+  const stickyRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const metricsRef = useRef({
+    stickyActive: false,
+    maxScrollX: 0,
+    scrollableDistance: 0,
+    stickyTop: 80,
+    runwayHeight: 0,
+    currentX: 0,
+    targetX: 0,
+  });
+
   const motionPaused = useGlobalMotionPaused();
+  const motionDisabled = motionPaused || reducedMotion;
   const { t } = useTranslations();
+
+  // >3 cards (Activity): horizontal track across mobile (1), tablet (2), and desktop (3).
+  // <=3 cards (Certification): horizontal track on mobile (1) only; static grid on tablet/desktop.
+  const hasDesktopOverflow = entries.length > 3;
+  const hasHorizontalLayout = entries.length > 1;
 
   const activeIndex = entries.findIndex((entry) => entry.id === activeId);
   const activeEntry = activeIndex >= 0 ? entries[activeIndex] : null;
   const activeTheme =
     cardAccentThemes[(activeIndex >= 0 ? activeIndex : 0) % cardAccentThemes.length];
+
+  useEffect(() => {
+    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
+    const sync = () => setReducedMotion(!mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  const applyTrackFrame = useCallback((x: number) => {
+    const track = trackRef.current;
+    const bar = progressBarRef.current;
+    const m = metricsRef.current;
+    if (track) {
+      track.style.transform = `translate3d(${-x.toFixed(2)}px, 0px, 0px)`;
+    }
+    if (bar) {
+      const ratio =
+        m.maxScrollX > 0 ? Math.min(1, Math.max(0, x / m.maxScrollX)) : 0;
+      bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    }
+  }, []);
+
+  const computeTargetX = useCallback(() => {
+    const runway = runwayRef.current;
+    const m = metricsRef.current;
+    if (!runway || !m.stickyActive || m.scrollableDistance <= 0) {
+      return 0;
+    }
+
+    const runwayRect = runway.getBoundingClientRect();
+    const progress = Math.min(
+      1,
+      Math.max(0, (m.stickyTop - runwayRect.top) / m.scrollableDistance),
+    );
+    return progress * m.maxScrollX;
+  }, []);
+
+  const syncNativeScrollProgress = useCallback(() => {
+    const viewport = viewportRef.current;
+    const bar = progressBarRef.current;
+    if (!viewport || !bar) return;
+
+    const maxNativeScroll = viewport.scrollWidth - viewport.clientWidth;
+    const ratio =
+      maxNativeScroll > 0
+        ? Math.min(1, Math.max(0, viewport.scrollLeft / maxNativeScroll))
+        : 0;
+    bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+  }, []);
+
+  useEffect(() => {
+    const runway = runwayRef.current;
+    const sticky = stickyRef.current;
+    const viewport = viewportRef.current;
+    const track = trackRef.current;
+    if (!runway || !sticky || !viewport || !track) return;
+
+    let rafId = 0;
+    let refreshRafId = 0;
+    let lastFrameTime = 0;
+
+    const scheduleScrollTriggerRefresh = () => {
+      if (refreshRafId !== 0) {
+        window.cancelAnimationFrame(refreshRafId);
+      }
+      refreshRafId = window.requestAnimationFrame(() => {
+        refreshRafId = 0;
+        ScrollTrigger.refresh();
+      });
+    };
+
+    const stopRaf = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      lastFrameTime = 0;
+    };
+
+    const resetRunway = () => {
+      stopRaf();
+      const m = metricsRef.current;
+      const hadRunwayHeight = m.runwayHeight > 0;
+      m.stickyActive = false;
+      m.maxScrollX = 0;
+      m.scrollableDistance = 0;
+      m.runwayHeight = 0;
+      m.currentX = 0;
+      m.targetX = 0;
+      runway.style.height = "";
+      sticky.style.top = "";
+      track.style.transform = "";
+      syncNativeScrollProgress();
+      setStickyActive((prev) => (prev ? false : prev));
+      if (hadRunwayHeight) {
+        scheduleScrollTriggerRefresh();
+      }
+    };
+
+    const stepAnimation = (now: number) => {
+      rafId = 0;
+      const m = metricsRef.current;
+      if (!m.stickyActive) {
+        lastFrameTime = 0;
+        return;
+      }
+
+      const dt =
+        lastFrameTime > 0
+          ? Math.min(0.05, (now - lastFrameTime) / 1000)
+          : 1 / 60;
+      lastFrameTime = now;
+
+      const diff = m.targetX - m.currentX;
+      if (Math.abs(diff) <= 0.25) {
+        m.currentX = m.targetX;
+        applyTrackFrame(m.currentX);
+        lastFrameTime = 0;
+        return;
+      }
+
+      // Frame-rate-independent exponential smoothing for silky wheel & touch glide.
+      const alpha = 1 - Math.exp(-14 * dt);
+      m.currentX += diff * alpha;
+      applyTrackFrame(m.currentX);
+      rafId = window.requestAnimationFrame(stepAnimation);
+    };
+
+    const measureAndSync = () => {
+      if (motionDisabled || !hasHorizontalLayout) {
+        resetRunway();
+        return;
+      }
+
+      const maxScrollX = Math.max(0, track.scrollWidth - track.clientWidth);
+      if (maxScrollX <= 4) {
+        resetRunway();
+        return;
+      }
+
+      const headerHeight =
+        document.querySelector("header")?.getBoundingClientRect().height ?? 70;
+      const stickyHeight = sticky.offsetHeight;
+
+      // Avoid trapping users when a short viewport (e.g. mobile landscape) cannot fit the pinned frame.
+      if (window.innerHeight < stickyHeight + headerHeight + 8) {
+        resetRunway();
+        return;
+      }
+
+      // On mobile, match the balanced section-space breathing room (~64px on tall phones, scaled on shorter ones).
+      const availableBelowHeader =
+        window.innerHeight - headerHeight - stickyHeight;
+      const stickyGap =
+        window.innerWidth >= 768
+          ? 20
+          : Math.round(Math.min(64, Math.max(12, availableBelowHeader * 0.22)));
+      const stickyTop = Math.round(headerHeight + stickyGap);
+      sticky.style.top = `${stickyTop}px`;
+
+      const travelScale =
+        window.innerWidth >= 1024 ? 1.6 : window.innerWidth >= 768 ? 1.25 : 1.05;
+      const travelPx = Math.ceil(maxScrollX * travelScale);
+      const nextRunwayHeight = stickyHeight + travelPx;
+      const prevRunwayHeight = metricsRef.current.runwayHeight;
+
+      metricsRef.current.stickyActive = true;
+      metricsRef.current.maxScrollX = maxScrollX;
+      metricsRef.current.scrollableDistance = travelPx;
+      metricsRef.current.stickyTop = stickyTop;
+      metricsRef.current.runwayHeight = nextRunwayHeight;
+
+      if (Math.abs(prevRunwayHeight - nextRunwayHeight) > 2) {
+        runway.style.height = `${nextRunwayHeight}px`;
+        scheduleScrollTriggerRefresh();
+      }
+
+      if (viewport.scrollLeft !== 0) {
+        viewport.scrollLeft = 0;
+      }
+
+      setStickyActive((prev) => (prev ? prev : true));
+
+      const nextTargetX = computeTargetX();
+      stopRaf();
+      metricsRef.current.targetX = nextTargetX;
+      metricsRef.current.currentX = nextTargetX;
+      applyTrackFrame(nextTargetX);
+    };
+
+    const onScroll = () => {
+      const m = metricsRef.current;
+      if (!m.stickyActive) return;
+      m.targetX = computeTargetX();
+      if (rafId === 0) {
+        lastFrameTime = 0;
+        rafId = window.requestAnimationFrame(stepAnimation);
+      }
+    };
+
+    let resizeObserver: ResizeObserver | null = null;
+    if ("ResizeObserver" in window) {
+      resizeObserver = new ResizeObserver(measureAndSync);
+      resizeObserver.observe(sticky);
+      resizeObserver.observe(track);
+      resizeObserver.observe(viewport);
+    }
+
+    measureAndSync();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", measureAndSync, { passive: true });
+
+    return () => {
+      stopRaf();
+      if (refreshRafId !== 0) {
+        window.cancelAnimationFrame(refreshRafId);
+      }
+      resizeObserver?.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", measureAndSync);
+      runway.style.height = "";
+      sticky.style.top = "";
+      track.style.transform = "";
+    };
+  }, [
+    entries,
+    motionDisabled,
+    hasHorizontalLayout,
+    applyTrackFrame,
+    computeTargetX,
+    syncNativeScrollProgress,
+  ]);
+
+  function handleViewportFocusCapture(event: FocusEvent<HTMLDivElement>) {
+    const viewport = viewportRef.current;
+    const track = trackRef.current;
+    const runway = runwayRef.current;
+    if (!viewport || !track || !runway) return;
+
+    const m = metricsRef.current;
+    if (!m.stickyActive || m.maxScrollX <= 0) return;
+
+    if (viewport.scrollLeft !== 0) {
+      viewport.scrollLeft = 0;
+    }
+
+    const target = event.target as HTMLElement | null;
+    const cardEl = target?.closest<HTMLElement>("[data-scrub-item]");
+    if (!cardEl) return;
+
+    const cardLeft = cardEl.offsetLeft;
+    const cardRight = cardLeft + cardEl.offsetWidth;
+    const viewWidth = track.clientWidth;
+    const curX = m.targetX;
+
+    let desiredX = curX;
+    if (cardLeft < curX) {
+      desiredX = cardLeft;
+    } else if (cardRight > curX + viewWidth) {
+      desiredX = cardRight - viewWidth;
+    }
+    desiredX = Math.min(m.maxScrollX, Math.max(0, desiredX));
+
+    if (Math.abs(desiredX - curX) < 1) return;
+
+    const runwayDocTop = runway.getBoundingClientRect().top + window.scrollY;
+    const scrollOffset =
+      m.maxScrollX > 0 ? (desiredX / m.maxScrollX) * m.scrollableDistance : 0;
+    const targetScrollY = runwayDocTop - m.stickyTop + scrollOffset;
+    window.scrollTo({ top: targetScrollY, behavior: "auto" });
+  }
+
+  function handleViewportScroll() {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    if (metricsRef.current.stickyActive) {
+      if (viewport.scrollLeft !== 0) {
+        viewport.scrollLeft = 0;
+      }
+      return;
+    }
+    syncNativeScrollProgress();
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -107,118 +434,178 @@ export function MilestoneCatalog({
   const dialogBorderClass =
     accentTone === "lavender" ? "border-lavender" : "border-turquoise";
 
+  const trackLayoutClass = hasDesktopOverflow
+    ? "flex items-stretch gap-gutter-md lg:gap-gutter-lg"
+    : hasHorizontalLayout
+      ? "flex items-stretch gap-gutter-md md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-gutter-md lg:gap-gutter-lg"
+      : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md lg:gap-gutter-lg items-stretch";
+
+  const cardWidthClass = hasDesktopOverflow
+    ? "w-full shrink-0 md:w-[calc((100%-var(--spacing-gutter-md))/2)] lg:w-[calc((100%-2*var(--spacing-gutter-lg))/3)]"
+    : hasHorizontalLayout
+      ? "w-full shrink-0 md:w-auto"
+      : "";
+
+  const scrollbarAccentClass =
+    accentTone === "lavender"
+      ? "[&::-webkit-scrollbar-thumb]:bg-lavender/55"
+      : "[&::-webkit-scrollbar-thumb]:bg-turquoise/55";
+
+  const viewportScrollClass =
+    !stickyActive && hasHorizontalLayout
+      ? `${hasDesktopOverflow ? "overflow-x-auto snap-x snap-mandatory" : "overflow-x-auto snap-x snap-mandatory md:overflow-visible md:snap-none"} [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full ${scrollbarAccentClass}`
+      : "overflow-hidden";
+
   return (
     <>
-      <div
-        data-scrub-group
-        data-scrub-preset={scrubPreset}
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md lg:gap-gutter-lg items-stretch"
-      >
-        {entries.map((entry, idx) => {
-          const theme = cardAccentThemes[idx % cardAccentThemes.length];
-          const hasDetails =
-            Boolean(entry.details && entry.details.length > 0) ||
-            Boolean(entry.note);
+      <div ref={runwayRef} className="relative">
+        <div
+          ref={stickyRef}
+          className={stickyActive ? "sticky" : "relative"}
+        >
+          {topContent}
 
-          const cardContent = (
-            <div className="p-4 flex flex-col gap-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span
-                  className={`px-2 py-0.5 rounded-xs border font-label text-[11px] uppercase ${theme.badgeBg}`}
-                >
-                  {entry.category}
-                </span>
-                <span className="font-label text-label-sm text-on-surface-variant tabular-nums">
-                  {entry.period}
-                </span>
-              </div>
+          <div
+            ref={viewportRef}
+            onFocusCapture={handleViewportFocusCapture}
+            onScroll={handleViewportScroll}
+            className={`-mx-1.5 px-1.5 pb-1.5 -mb-1.5 ${viewportScrollClass}`}
+          >
+            <div
+              ref={trackRef}
+              data-scrub-group
+              data-scrub-preset={scrubPreset}
+              className={`relative ${trackLayoutClass} ${stickyActive ? "will-change-transform" : ""}`}
+            >
+              {entries.map((entry, idx) => {
+                const theme = cardAccentThemes[idx % cardAccentThemes.length];
+                const hasDetails =
+                  Boolean(entry.details && entry.details.length > 0) ||
+                  Boolean(entry.note);
 
-              <h3
-                className={`font-headline text-headline-lg font-semibold text-warm-cream ${
-                  hasDetails ? "group-hover:text-pixel-yellow" : ""
-                } ${transitionClass}`}
-              >
-                {entry.title}
-              </h3>
-
-              <p className={`font-label text-label-sm ${theme.accentText}`}>
-                {entry.organization}
-              </p>
-
-              <p className="font-body text-body-sm text-on-surface-variant line-clamp-3">
-                {entry.summary}
-              </p>
-
-              {entry.note && (
-                <p className="font-label text-[11px] text-sunset-orange">
-                  {entry.note}
-                </p>
-              )}
-            </div>
-          );
-
-          return (
-            <div key={entry.id} data-scrub-item className="flex flex-col">
-              <article
-                className={`group flex-1 w-full rounded bg-deep-blue border-2 ${theme.border} rpg-shadow flex flex-col justify-between overflow-hidden ${transitionClass}`}
-              >
-                {hasDetails ? (
-                  <button
-                    type="button"
-                    onClick={(event) => openEntry(entry.id, event)}
-                    aria-label={t.milestones.inspectCardAria(
-                      entry.title,
-                      entry.organization,
-                    )}
-                    className="w-full flex-1 flex flex-col justify-start text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pixel-yellow"
-                  >
-                    {cardContent}
-                  </button>
-                ) : (
-                  cardContent
-                )}
-
-                {(hasDetails || entry.linkUrl) && (
-                  <div className="w-full px-4 py-2 border-t border-outline-variant flex items-center justify-between gap-2 bg-midnight-navy/35">
-                    {hasDetails && (
-                      <button
-                        type="button"
-                        onClick={(event) => openEntry(entry.id, event)}
-                        className={`inline-flex min-h-11 items-center gap-1.5 rounded-xs font-label text-label-sm text-on-surface-variant hover:text-warm-cream cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
-                          entry.linkUrl ? "" : "w-full justify-between"
-                        } ${transitionClass}`}
+                const cardContent = (
+                  <div className="p-4 flex flex-col gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span
+                        className={`px-2 py-0.5 rounded-xs border font-label text-[11px] uppercase ${theme.badgeBg}`}
                       >
-                        <span>{t.common.inspectDetails}</span>
-                        <span
-                          aria-hidden="true"
-                          className={`font-label text-label-md ${theme.accentText}`}
-                        >
-                          →
-                        </span>
-                      </button>
-                    )}
+                        {entry.category}
+                      </span>
+                      <span className="font-label text-label-sm text-on-surface-variant tabular-nums">
+                        {entry.period}
+                      </span>
+                    </div>
 
-                    {entry.linkUrl && (
-                      <a
-                        href={entry.linkUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={t.milestones.openLinkAria(
-                          entry.linkLabel ?? t.common.inspectDetails,
-                          entry.title,
-                        )}
-                        className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xs border border-turquoise/75 bg-midnight-navy px-2.5 py-1 font-label text-[11px] font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
-                      >
-                        <span>{entry.linkLabel ?? "View Link"}</span>
-                        <span aria-hidden="true">↗</span>
-                      </a>
+                    <h3
+                      className={`font-headline text-headline-lg font-semibold text-warm-cream ${
+                        hasDetails ? "group-hover:text-pixel-yellow" : ""
+                      } ${transitionClass}`}
+                    >
+                      {entry.title}
+                    </h3>
+
+                    <p className={`font-label text-label-sm ${theme.accentText}`}>
+                      {entry.organization}
+                    </p>
+
+                    <p className="font-body text-body-sm text-on-surface-variant line-clamp-3">
+                      {entry.summary}
+                    </p>
+
+                    {entry.note && (
+                      <p className="font-label text-[11px] text-sunset-orange">
+                        {entry.note}
+                      </p>
                     )}
                   </div>
-                )}
-              </article>
+                );
+
+                return (
+                  <div
+                    key={entry.id}
+                    data-scrub-item
+                    className={`flex flex-col ${cardWidthClass} ${!stickyActive && hasHorizontalLayout ? "snap-start" : ""}`}
+                  >
+                    <article
+                      className={`group flex-1 w-full rounded bg-deep-blue border-2 ${theme.border} rpg-shadow flex flex-col justify-between overflow-hidden ${transitionClass}`}
+                    >
+                      {hasDetails ? (
+                        <button
+                          type="button"
+                          onClick={(event) => openEntry(entry.id, event)}
+                          aria-label={t.milestones.inspectCardAria(
+                            entry.title,
+                            entry.organization,
+                          )}
+                          className="w-full flex-1 flex flex-col justify-start text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pixel-yellow"
+                        >
+                          {cardContent}
+                        </button>
+                      ) : (
+                        cardContent
+                      )}
+
+                      {(hasDetails || entry.linkUrl) && (
+                        <div className="w-full px-4 py-2 border-t border-outline-variant flex items-center justify-between gap-2 bg-midnight-navy/35">
+                          {hasDetails && (
+                            <button
+                              type="button"
+                              onClick={(event) => openEntry(entry.id, event)}
+                              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xs font-label text-label-sm text-on-surface-variant hover:text-warm-cream cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+                                entry.linkUrl ? "" : "w-full justify-between"
+                              } ${transitionClass}`}
+                            >
+                              <span>{t.common.inspectDetails}</span>
+                              <span
+                                aria-hidden="true"
+                                className={`font-label text-label-md ${theme.accentText}`}
+                              >
+                                →
+                              </span>
+                            </button>
+                          )}
+
+                          {entry.linkUrl && (
+                            <a
+                              href={entry.linkUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={t.milestones.openLinkAria(
+                                entry.linkLabel ?? t.common.inspectDetails,
+                                entry.title,
+                              )}
+                              className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xs border border-turquoise/75 bg-midnight-navy px-2.5 py-1 font-label text-[11px] font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
+                            >
+                              <span>{entry.linkLabel ?? "View Link"}</span>
+                              <span aria-hidden="true">↗</span>
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </article>
+                  </div>
+                );
+              })}
             </div>
-          );
-        })}
+          </div>
+
+          {hasHorizontalLayout && (
+            <div
+              aria-hidden="true"
+              className={`mt-4 flex items-center ${hasDesktopOverflow ? "" : "md:hidden"}`}
+            >
+              <div className="quest-progress-track h-2 w-full rounded-xs border overflow-hidden">
+                <div
+                  ref={progressBarRef}
+                  style={{ transform: "scaleX(0)" }}
+                  className={`h-full w-full origin-left ${
+                    accentTone === "lavender" ? "bg-lavender" : "bg-turquoise"
+                  } will-change-transform`}
+                />
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       <dialog
