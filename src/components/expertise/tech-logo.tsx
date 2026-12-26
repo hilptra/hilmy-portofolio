@@ -4,7 +4,67 @@ interface TechLogoProps {
   id: string;
   name: string;
   className?: string;
+  tone?: "rpg" | "professional";
 }
+
+const TYPOGRAPHIC_FALLBACKS_PRO: Readonly<
+  Record<string, { code: string; bg: string; fg: string; border: string }>
+> = {
+  blade: {
+    code: "BL",
+    bg: "bg-[#ff623e]/15",
+    fg: "text-[#ff8a6d]",
+    border: "border-[#ff623e]/40",
+  },
+  phpmyadmin: {
+    code: "pMA",
+    bg: "bg-[#d5f36a]/15",
+    fg: "text-[#d5f36a]",
+    border: "border-[#d5f36a]/40",
+  },
+  heidisql: {
+    code: "HS",
+    bg: "bg-[#d5f36a]/15",
+    fg: "text-[#d5f36a]",
+    border: "border-[#d5f36a]/40",
+  },
+  "react-three-fiber": {
+    code: "R3F",
+    bg: "bg-[#1d212b]",
+    fg: "text-[#f5f0e8]",
+    border: "border-[#f5f0e8]/25",
+  },
+  "midtrans-sandbox": {
+    code: "MT",
+    bg: "bg-[#ff623e]/15",
+    fg: "text-[#ff8a6d]",
+    border: "border-[#ff623e]/40",
+  },
+  enzonic: {
+    code: "EZ",
+    bg: "bg-[#d5f36a]/15",
+    fg: "text-[#d5f36a]",
+    border: "border-[#d5f36a]/40",
+  },
+  ethiodeploy: {
+    code: "ED",
+    bg: "bg-[#1d212b]",
+    fg: "text-[#f5f0e8]",
+    border: "border-[#f5f0e8]/25",
+  },
+  antigravity: {
+    code: "AG",
+    bg: "bg-[#1d212b]",
+    fg: "text-[#d5f36a]",
+    border: "border-[#d5f36a]/40",
+  },
+  "google-stitch": {
+    code: "GS",
+    bg: "bg-[#ff623e]/15",
+    fg: "text-[#ff8a6d]",
+    border: "border-[#ff623e]/40",
+  },
+};
 
 const TYPOGRAPHIC_FALLBACKS: Readonly<
   Record<string, { code: string; bg: string; fg: string; border: string }>
@@ -405,6 +465,7 @@ export const TechLogo = memo(function TechLogo({
   id,
   name,
   className = "size-6",
+  tone = "rpg",
 }: TechLogoProps) {
   const brandSvg = renderBrandSvg(id);
   if (brandSvg) {
@@ -418,12 +479,20 @@ export const TechLogo = memo(function TechLogo({
     );
   }
 
-  const fallback = TYPOGRAPHIC_FALLBACKS[id] ?? {
-    code: name.slice(0, 2).toUpperCase(),
-    bg: "bg-midnight-navy",
-    fg: "text-warm-cream",
-    border: "border-outline-variant",
-  };
+  const fallback =
+    tone === "professional"
+      ? (TYPOGRAPHIC_FALLBACKS_PRO[id] ?? {
+          code: name.slice(0, 2).toUpperCase(),
+          bg: "bg-[#1d212b]",
+          fg: "text-[#f5f0e8]",
+          border: "border-[#f5f0e8]/25",
+        })
+      : (TYPOGRAPHIC_FALLBACKS[id] ?? {
+          code: name.slice(0, 2).toUpperCase(),
+          bg: "bg-midnight-navy",
+          fg: "text-warm-cream",
+          border: "border-outline-variant",
+        });
 
   return (
     <span

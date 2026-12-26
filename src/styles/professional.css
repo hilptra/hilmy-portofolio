@@ -1,0 +1,276 @@
+/*
+ * Professional Mode CSS Foundation — Cinematic Digital Editorial (Phase 6)
+ * Strictly scoped under html:has(.pro-shell) so Near Black / Warm Ivory / Signal Orange /
+ * Acid Lime tokens, typography, and dark color-scheme remain isolated from Pixel RPG
+ * routes (including active html[data-theme="pink"] attributes persisted in DOM).
+ */
+html:has(.pro-shell),
+html:has(.pro-shell)[data-theme="pink"] {
+  /* Core Cinematic Editorial Palette */
+  --pro-near-black: #111318;
+  --pro-surface-1: #161921;
+  --pro-ivory: #f5f0e8;
+  --pro-ivory-muted: #bcb6aa;
+  --pro-ivory-subtle: #8e887d;
+  --pro-signal: #ff623e;
+  --pro-signal-soft: rgba(255, 98, 62, 0.14);
+  --pro-lime: #d5f36a;
+  --pro-hairline: rgba(245, 240, 232, 0.12);
+  --pro-hairline-strong: rgba(245, 240, 232, 0.24);
+
+  /* Editorial Typography & Fluid Scale */
+  --pro-font-display: var(--font-sans);
+  --pro-font-body: var(--font-sans);
+  --pro-font-mono: var(--font-mono);
+
+  --pro-text-hero: clamp(2.75rem, 1.3rem + 5.6vw, 6.5rem);
+  --pro-text-display: clamp(2rem, 1.1rem + 3.4vw, 4.25rem);
+  --pro-text-meta: 0.75rem;
+
+  /* Editorial Container & Section Rhythm */
+  --pro-container-max: 1320px;
+  --pro-gutter: clamp(1.25rem, 4vw, 3.5rem);
+  --pro-section-y: clamp(4.5rem, 8vw, 8.5rem);
+  --pro-nav-height: 4.5rem;
+
+  /* Shell Root Semantic Aliases */
+  --pro-bg: var(--pro-near-black);
+  --pro-text: var(--pro-ivory);
+
+  /* Global Token Guards & Shared Skip-Link Overrides */
+  --background: var(--pro-near-black);
+  --foreground: var(--pro-ivory);
+  --skip-bg: var(--pro-lime);
+  --skip-fg: var(--pro-near-black);
+  --skip-border: var(--pro-near-black);
+
+  color-scheme: dark;
+}
+
+@layer base {
+  html:has(.pro-shell),
+  html:has(.pro-shell)[data-theme="pink"] {
+    background: var(--pro-bg);
+    scroll-behavior: auto;
+    scroll-padding-top: var(--pro-nav-height);
+  }
+
+  html:has(.pro-shell) body,
+  html:has(.pro-shell)[data-theme="pink"] body {
+    background: var(--pro-bg);
+    color: var(--pro-text);
+    font-family: var(--pro-font-body);
+  }
+
+  html:has(.pro-shell) h1,
+  html:has(.pro-shell) h2,
+  html:has(.pro-shell) h3,
+  html:has(.pro-shell) h4 {
+    font-family: var(--pro-font-display);
+  }
+
+  html:has(.pro-shell) ::selection {
+    background: var(--pro-lime);
+    color: var(--pro-near-black);
+  }
+
+  html:has(.pro-shell) :focus-visible {
+    outline: 2px solid var(--pro-lime);
+    outline-offset: 3px;
+    border-radius: 3px;
+  }
+}
+
+/* Editorial Layout & Typography Primitives (scoped for Professional Mode) */
+.pro-shell .pro-container {
+  width: 100%;
+  max-width: calc(var(--pro-container-max) + 2 * var(--pro-gutter));
+  margin-inline: auto;
+  padding-inline: var(--pro-gutter);
+}
+
+/* Reserve right-edge clearance on 1024-1479px so fixed ProChapterRail never touches content */
+@media (min-width: 1024px) and (max-width: 1479px) {
+  .pro-shell .pro-container {
+    padding-right: clamp(4.25rem, 5.5vw, 5rem);
+  }
+}
+
+.pro-shell .pro-section-pad {
+  padding-block: var(--pro-section-y);
+}
+
+.pro-shell .pro-display-hero {
+  font-family: var(--pro-font-display);
+  font-size: var(--pro-text-hero);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+}
+
+.pro-shell .pro-display-section {
+  font-family: var(--pro-font-display);
+  font-size: var(--pro-text-display);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+.pro-shell .pro-kicker {
+  font-family: var(--pro-font-mono);
+  font-size: var(--pro-text-meta);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pro-ivory-subtle);
+}
+
+/* Directional Arrow Micro-Interaction (GPU transform, disabled under reduced-motion & Motion Off) */
+.pro-shell .pro-arrow-ne,
+.pro-shell .pro-arrow-e,
+.pro-shell .pro-arrow-n,
+.pro-shell .pro-arrow-s {
+  display: inline-block;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pro-shell .pro-arrow-link:hover .pro-arrow-ne,
+.pro-shell .pro-arrow-link:focus-visible .pro-arrow-ne {
+  transform: translate3d(2px, -2px, 0);
+}
+
+.pro-shell .pro-arrow-link:hover .pro-arrow-e,
+.pro-shell .pro-arrow-link:focus-visible .pro-arrow-e {
+  transform: translate3d(3px, 0, 0);
+}
+
+.pro-shell .pro-arrow-link:hover .pro-arrow-n,
+.pro-shell .pro-arrow-link:focus-visible .pro-arrow-n {
+  transform: translate3d(0, -2px, 0);
+}
+
+.pro-shell .pro-arrow-link:hover .pro-arrow-s,
+.pro-shell .pro-arrow-link:focus-visible .pro-arrow-s {
+  transform: translate3d(0, 2px, 0);
+}
+
+@keyframes proIndexRevealNext {
+  from {
+    opacity: 0;
+    clip-path: inset(0% 0% 100% 0%);
+    transform: translate3d(0, 26%, 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0% 0% 0% 0%);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes proIndexRevealPrev {
+  from {
+    opacity: 0;
+    clip-path: inset(100% 0% 0% 0%);
+    transform: translate3d(0, -26%, 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0% 0% 0% 0%);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes proDialogReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes proPanelEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.pro-shell .pro-index-swap {
+  animation: proIndexRevealNext 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pro-shell .pro-index-swap-prev {
+  animation: proIndexRevealPrev 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pro-shell .pro-dialog-enter {
+  animation: proDialogReveal 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pro-shell .pro-panel-enter {
+  animation: proPanelEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Timeline Milestone States (mutated via data-milestone-state, zero per-frame React renders) */
+.pro-shell .pro-milestone-dot {
+  transition: background-color 200ms ease, border-color 200ms ease, transform 200ms ease;
+}
+
+.pro-shell [data-milestone-state="active"] .pro-milestone-dot {
+  border-color: var(--pro-lime);
+  background-color: var(--pro-lime);
+  transform: scale(1.2);
+}
+
+.pro-shell [data-milestone-state="passed"] .pro-milestone-dot {
+  border-color: var(--pro-signal);
+  background-color: var(--pro-signal);
+  transform: scale(1);
+}
+
+.pro-shell [data-milestone-state="upcoming"] .pro-milestone-dot {
+  border-color: var(--pro-hairline-strong);
+  background-color: var(--pro-near-black);
+  transform: scale(1);
+}
+
+body.motion-paused .pro-shell .pro-arrow-ne,
+body.motion-paused .pro-shell .pro-arrow-e,
+body.motion-paused .pro-shell .pro-arrow-n,
+body.motion-paused .pro-shell .pro-arrow-s,
+body.motion-paused .pro-shell .pro-milestone-dot {
+  transition: none;
+  transform: none;
+}
+
+body.motion-paused .pro-shell .pro-index-swap,
+body.motion-paused .pro-shell .pro-index-swap-prev,
+body.motion-paused .pro-shell .pro-dialog-enter,
+body.motion-paused .pro-shell .pro-panel-enter {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pro-shell .pro-arrow-ne,
+  .pro-shell .pro-arrow-e,
+  .pro-shell .pro-arrow-n,
+  .pro-shell .pro-arrow-s,
+  .pro-shell .pro-milestone-dot {
+    transition: none;
+    transform: none;
+  }
+
+  .pro-shell .pro-index-swap,
+  .pro-shell .pro-index-swap-prev,
+  .pro-shell .pro-dialog-enter,
+  .pro-shell .pro-panel-enter {
+    animation: none;
+  }
+}
