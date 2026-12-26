@@ -48,7 +48,7 @@ export function Expertise() {
         </div>
       </div>
 
-      <div className="relative z-10 container-page section-space">
+      <div className="relative z-10 container-page pt-12 pb-8 sm:py-16 lg:py-24">
         <TechExplorer
           categories={expertise.categories}
           allDescription={expertise.allCategoryDescription}
