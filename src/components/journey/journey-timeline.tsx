@@ -3,7 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
-import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+import { gsap, useGSAP } from "@/lib/motion/gsap";
+import {
+  MOTION_ALLOWED_QUERY,
+  MOTION_EASE,
+} from "@/lib/motion/motion-config";
 import type { JourneyEntry, JourneyType } from "@/data/journey";
 
 interface JourneyTimelineProps {
@@ -48,14 +52,83 @@ const questTheme: Record<
 };
 
 const TRIGGER_VIEWPORT_RATIO = 0.6;
+const QUEST_REVEAL_START = "top 85%";
+const QUEST_REVEAL_DURATION = 0.55;
 
 export function JourneyTimeline({ entries }: JourneyTimelineProps) {
   const [selectedId, setSelectedId] = useState<string>(entries[0]?.id ?? "");
   const timelineRef = useRef<HTMLDivElement>(null);
   const lineRef = useRef<HTMLDivElement>(null);
   const nodeRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const cardRefs = useRef<(HTMLElement | null)[]>([]);
   const motionPaused = useGlobalMotionPaused();
   const { t } = useTranslations();
+
+  useGSAP(
+    () => {
+      const timeline = timelineRef.current;
+      if (!timeline) return;
+
+      const unrevealedCards = cardRefs.current.filter(
+        (card): card is HTMLElement =>
+          card !== null && card.dataset.questRevealed !== "true",
+      );
+      if (unrevealedCards.length === 0) return;
+
+      if (motionPaused) {
+        gsap.set(unrevealedCards, { clearProps: "transform,opacity,willChange" });
+        return;
+      }
+
+      const mm = gsap.matchMedia();
+
+      const registerCardReveals = (isDesktop: boolean) => {
+        // Each quest <article> gets its own independent ScrollTrigger & tween,
+        // revealing only when that specific card approaches the viewport.
+        cardRefs.current.forEach((card, idx) => {
+          if (!card || card.dataset.questRevealed === "true") return;
+
+          gsap.fromTo(
+            card,
+            {
+              x: isDesktop ? (idx % 2 === 0 ? -20 : 20) : 0,
+              y: 22,
+              opacity: 0,
+            },
+            {
+              x: 0,
+              y: 0,
+              opacity: 1,
+              duration: QUEST_REVEAL_DURATION,
+              ease: MOTION_EASE.editorial,
+              force3D: true,
+              clearProps: "transform,opacity,willChange",
+              onStart: () => {
+                card.style.willChange = "transform, opacity";
+              },
+              onComplete: () => {
+                card.dataset.questRevealed = "true";
+              },
+              scrollTrigger: {
+                trigger: card,
+                start: QUEST_REVEAL_START,
+                once: true,
+              },
+            },
+          );
+        });
+      };
+
+      mm.add(`(min-width: 1024px) and ${MOTION_ALLOWED_QUERY}`, () => {
+        registerCardReveals(true);
+      });
+
+      mm.add(`(max-width: 1023px) and ${MOTION_ALLOWED_QUERY}`, () => {
+        registerCardReveals(false);
+      });
+    },
+    { scope: timelineRef, dependencies: [motionPaused], revertOnUpdate: true },
+  );
 
   useEffect(() => {
     const timeline = timelineRef.current;
@@ -166,9 +239,6 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
   return (
     <div
       ref={timelineRef}
-      data-scrub-group
-      data-scrub-preset="timeline"
-      data-scrub-end="center 56%"
       className="relative flex flex-col gap-gutter-lg"
     >
       {/* Continuous Vertical Progress Rail (left on mobile, center on tablet/desktop) */}
@@ -192,7 +262,6 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
         return (
           <div
             key={entry.id}
-            data-scrub-item
             className="grid grid-cols-[28px_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_48px_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_56px_minmax(0,1fr)] items-start gap-x-3 md:gap-x-0"
           >
             {/* Timeline Node & Horizontal Connector */}
@@ -222,6 +291,9 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
 
             {/* Compact Quest Card (alternating left/right on md+, right on mobile) */}
             <article
+              ref={(el) => {
+                cardRefs.current[idx] = el;
+              }}
               className={`col-start-2 md:row-start-1 ${
                 isLeft ? "md:col-start-1" : "md:col-start-3"
               } rounded bg-deep-blue border-2 ${theme.cardBorder} rpg-shadow p-4 sm:p-5 flex flex-col gap-3 ${transitionClass}`}

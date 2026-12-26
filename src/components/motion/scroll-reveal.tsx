@@ -29,6 +29,12 @@ const HERO_ASSEMBLY_DURATION = 1.1;
 const HERO_STAGGER = 0.045;
 const ASSEMBLY_START = "top 88%";
 
+const STAGGERED_SECTION_PRESETS = new Set<ScrubPreset>([
+  "timeline",
+  "collection",
+  "archive",
+]);
+
 function getGroupTiming(preset: ScrubPreset): {
   duration: number;
   stagger: number;
@@ -39,10 +45,13 @@ function getGroupTiming(preset: ScrubPreset): {
     case "principles":
     case "portal-channels":
       return { duration: 0.98, stagger: 0.085 };
-    case "archipelago":
     case "timeline":
+      return { duration: 0.56, stagger: 0.15 };
     case "collection":
+      return { duration: 0.52, stagger: 0.13 };
     case "archive":
+      return { duration: 0.52, stagger: 0.14 };
+    case "archipelago":
     case "default":
     default:
       return { duration: 1.02, stagger: 0.08 };
@@ -92,11 +101,10 @@ function getItemOffsetX(
     case "archipelago":
       return index === 0 ? 0 : sign * 16;
     case "timeline":
-      return sign * 22;
-    case "collection":
-      return sign * 14;
+      return sign * 18;
     case "portal-channels":
       return (index - 1) * 16;
+    case "collection":
     case "archive":
     case "default":
     default:
@@ -108,14 +116,14 @@ function getItemOffsetY(preset: ScrubPreset, index: number): number {
   switch (preset) {
     case "pegboard":
       return 14 + (index % 3) * 4;
-    case "collection":
-      return 16 + (index % 2) * 5;
     case "timeline":
-      return 12;
+      return 16;
+    case "collection":
+    case "archive":
+      return 18;
     case "principles":
       return 14;
     case "archipelago":
-    case "archive":
     case "portal-channels":
     case "default":
     default:
@@ -187,7 +195,8 @@ export function ScrollReveal({ children, className }: ScrollRevealProps) {
           });
         }
 
-        // 2. Grouped one-time assembly: single batched tween per group
+        // 2. Grouped one-time assembly: per-item staggered timeline for Quest/Activity/Certification,
+        //    batched stagger tween for remaining grid/principle groups.
         const groups = root.querySelectorAll<HTMLElement>("[data-scrub-group]");
         for (const group of groups) {
           if (group.dataset.assembled === "true") continue;
@@ -200,6 +209,47 @@ export function ScrollReveal({ children, className }: ScrollRevealProps) {
           const preset =
             (group.dataset.scrubPreset as ScrubPreset | undefined) ?? "default";
           const { duration, stagger } = getGroupTiming(preset);
+
+          if (STAGGERED_SECTION_PRESETS.has(preset)) {
+            const tl = gsap.timeline({
+              scrollTrigger: {
+                trigger: group,
+                start: ASSEMBLY_START,
+                once: true,
+              },
+              onComplete: () => {
+                group.dataset.assembled = "true";
+              },
+            });
+
+            items.forEach((item, idx) => {
+              tl.fromTo(
+                item,
+                {
+                  x: getItemOffsetX(preset, idx, isDesktop),
+                  y: getItemOffsetY(preset, idx),
+                  opacity: 0,
+                },
+                {
+                  x: 0,
+                  y: 0,
+                  opacity: 1,
+                  duration,
+                  ease: MOTION_EASE.editorial,
+                  force3D: true,
+                  clearProps: "transform,opacity,willChange",
+                  onStart: () => {
+                    item.style.willChange = "transform, opacity";
+                  },
+                  onComplete: () => {
+                    item.dataset.assembled = "true";
+                  },
+                },
+                idx * stagger,
+              );
+            });
+            continue;
+          }
 
           gsap.fromTo(
             items,
