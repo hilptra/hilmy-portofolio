@@ -1,9 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import {
   useRef,
+  useSyncExternalStore,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
@@ -27,12 +29,43 @@ import { useLocale } from "@/lib/i18n/locale-store";
 import { gsap, useGSAP } from "@/lib/motion/gsap";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 
+const ProLiquidBlob = dynamic(
+  () =>
+    import("@/components/professional/hero/pro-liquid-blob").then(
+      (mod) => mod.ProLiquidBlob,
+    ),
+  { ssr: false },
+);
+
+const FINE_POINTER_QUERY = "(hover: hover) and (pointer: fine)";
+
+function subscribeFinePointer(listener: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const mq = window.matchMedia(FINE_POINTER_QUERY);
+  mq.addEventListener("change", listener);
+  return () => mq.removeEventListener("change", listener);
+}
+
+function getFinePointerSnapshot(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia(FINE_POINTER_QUERY).matches;
+}
+
+function getFinePointerServerSnapshot(): boolean {
+  return false;
+}
+
 export function ProHero() {
   const locale = useLocale();
   const ui = getProfessionalUi(locale);
   const about = getProfessionalAbout(locale);
   const contact = getProfessionalContact(locale);
   const motionPaused = useProMotionDisabled();
+  const isFinePointer = useSyncExternalStore(
+    subscribeFinePointer,
+    getFinePointerSnapshot,
+    getFinePointerServerSnapshot,
+  );
 
   const heroRef = useRef<HTMLElement>(null);
   const textParallaxRef = useRef<HTMLDivElement>(null);
@@ -453,18 +486,26 @@ export function ProHero() {
                     className="object-cover object-[50%_18%] contrast-[1.04] brightness-[0.94] select-none"
                   />
 
+                  {!motionPaused && isFinePointer && (
+                    <ProLiquidBlob
+                      src="/images/profile/hilmy-portrait.jpg"
+                      sizes="(max-width: 639px) 250px, (max-width: 767px) 300px, (max-width: 1279px) 390px, 440px"
+                      portraitRef={portraitDriftRef}
+                    />
+                  )}
+
                   {/* Cinematic Edge Vignette blending into Near Black */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[var(--pro-near-black)] via-transparent to-[var(--pro-near-black)]/25 opacity-80"
+                    className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-[var(--pro-near-black)] via-transparent to-[var(--pro-near-black)]/25 opacity-80"
                   />
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none hidden md:block absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[var(--pro-near-black)]/75 to-transparent"
+                    className="pointer-events-none hidden md:block absolute inset-y-0 left-0 z-[2] w-24 bg-gradient-to-r from-[var(--pro-near-black)]/75 to-transparent"
                   />
 
                   {/* Subtle Editorial Frame Annotation */}
-                  <div className="pointer-events-none absolute right-3 bottom-3 left-3 flex items-center justify-between gap-2">
+                  <div className="pointer-events-none absolute right-3 bottom-3 left-3 z-[2] flex items-center justify-between gap-2">
                     <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--pro-ivory-muted)]">
                       HP // {about.sidebar.explorationValue}
                     </span>
