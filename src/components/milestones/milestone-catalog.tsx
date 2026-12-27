@@ -13,7 +13,7 @@ import type { MilestoneEntry } from "@/data/activity";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { ScrollTrigger } from "@/lib/motion/gsap";
-import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+import { useRpgReducedMotion } from "@/lib/rpg/reduced-motion";
 
 interface MilestoneCatalogProps {
   entries: readonly MilestoneEntry[];
@@ -61,7 +61,6 @@ export function MilestoneCatalog({
   topContent,
 }: MilestoneCatalogProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
   const [stickyActive, setStickyActive] = useState(false);
 
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -82,6 +81,7 @@ export function MilestoneCatalog({
   });
 
   const motionPaused = useGlobalMotionPaused();
+  const reducedMotion = useRpgReducedMotion();
   const motionDisabled = motionPaused || reducedMotion;
   const { t } = useTranslations();
 
@@ -94,14 +94,6 @@ export function MilestoneCatalog({
   const activeEntry = activeIndex >= 0 ? entries[activeIndex] : null;
   const activeTheme =
     cardAccentThemes[(activeIndex >= 0 ? activeIndex : 0) % cardAccentThemes.length];
-
-  useEffect(() => {
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
-    const sync = () => setReducedMotion(!mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
 
   const applyTrackFrame = useCallback((x: number) => {
     const track = trackRef.current;

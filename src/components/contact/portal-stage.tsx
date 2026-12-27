@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, type ReactNode } from "react";
 import { CollectiblePickup } from "@/components/rpg/collectible-pickup";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
+import { useRpgReducedMotion } from "@/lib/rpg/reduced-motion";
 
 interface PortalStageProps {
   children?: ReactNode;
@@ -16,6 +17,7 @@ interface PortalStageProps {
  */
 export function PortalStage({ children }: PortalStageProps) {
   const motionPaused = useGlobalMotionPaused();
+  const reducedMotion = useRpgReducedMotion();
   const stageRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
 
@@ -24,19 +26,16 @@ export function PortalStage({ children }: PortalStageProps) {
     const img = imgRef.current;
     if (!el || !img) return;
 
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-
     const resetTransform = () => {
       img.style.transform = "scale(1) translate(0px, 0px)";
     };
 
-    if (motionPaused || mq.matches) {
+    if (motionPaused || reducedMotion) {
       resetTransform();
       return;
     }
 
     const onMouseMove = (event: MouseEvent) => {
-      if (mq.matches) return;
       const rect = el.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
       const x = (event.clientX - rect.left) / rect.width - 0.5;
@@ -50,15 +49,13 @@ export function PortalStage({ children }: PortalStageProps) {
 
     el.addEventListener("mousemove", onMouseMove, { passive: true });
     el.addEventListener("mouseleave", onMouseLeave);
-    mq.addEventListener("change", resetTransform);
 
     return () => {
       el.removeEventListener("mousemove", onMouseMove);
       el.removeEventListener("mouseleave", onMouseLeave);
-      mq.removeEventListener("change", resetTransform);
       resetTransform();
     };
-  }, [motionPaused]);
+  }, [motionPaused, reducedMotion]);
 
   return (
     <div

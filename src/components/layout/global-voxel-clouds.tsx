@@ -1,9 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
-import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+import { useRpgReducedMotion } from "@/lib/rpg/reduced-motion";
 
 interface GlobalCloudConfig {
   id: string;
@@ -107,15 +106,7 @@ const GLOBAL_CLOUDS: readonly GlobalCloudConfig[] = [
  */
 export function GlobalVoxelClouds() {
   const globalPaused = useGlobalMotionPaused();
-  const [reducedMotion, setReducedMotion] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
-    const sync = () => setReducedMotion(!mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
+  const reducedMotion = useRpgReducedMotion();
 
   return (
     <div

@@ -7,10 +7,10 @@ import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
 import {
   isGlobalMotionPaused,
   useDocumentVisible,
-  useGlobalMotionPaused,
 } from "@/lib/motion/global-motion";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/motion/gsap";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
 
 /**
  * Spider-Man patrolling the top orange border of the Adventurer Biography card.
@@ -41,9 +41,8 @@ export function AboutSpidermanStage() {
     hovered: false,
   });
 
-  const globalPaused = useGlobalMotionPaused();
+  const motionDisabled = useRpgMotionDisabled();
   const docVisible = useDocumentVisible();
-  const [reducedMotion, setReducedMotion] = useState(false);
   const [inView, setInView] = useState(false);
   const [pose, setPose] = useState<{ state: HeroSpriteState; frame: number }>({
     state: "walk",
@@ -57,8 +56,6 @@ export function AboutSpidermanStage() {
     () => false,
   );
 
-  const motionDisabled = globalPaused || reducedMotion;
-
   const showBubble = useCallback((text: string, durationMs = 1500) => {
     setBubble(text);
     if (bubbleTimerRef.current !== null) {
@@ -68,15 +65,6 @@ export function AboutSpidermanStage() {
       setBubble(null);
       bubbleTimerRef.current = null;
     }, durationMs);
-  }, []);
-
-  // Listen to prefers-reduced-motion
-  useEffect(() => {
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
-    const sync = () => setReducedMotion(!mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
   }, []);
 
   // Observe whether the stage is in viewport

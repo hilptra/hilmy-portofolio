@@ -5,6 +5,7 @@ import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
+import { useRpgReducedMotion } from "@/lib/rpg/reduced-motion";
 
 type FlightPhase = "idle" | "launching" | "landing";
 
@@ -70,6 +71,7 @@ function triggerPooledParticle(
  */
 export function FloatingIronMan() {
   const motionPaused = useGlobalMotionPaused();
+  const prefersReduced = useRpgReducedMotion();
   const { t } = useTranslations();
   const btnRef = useRef<HTMLButtonElement>(null);
   const flyRef = useRef<HTMLSpanElement>(null);
@@ -91,9 +93,7 @@ export function FloatingIronMan() {
     if (!flyEl) return;
 
     motionPausedRef.current = motionPaused;
-
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    prefersReducedRef.current = mq.matches;
+    prefersReducedRef.current = prefersReduced;
 
     let rafId = 0;
     let lastSparkTime = 0;
@@ -169,25 +169,18 @@ export function FloatingIronMan() {
       }
     };
 
-    const onMqChange = (event: MediaQueryListEvent) => {
-      prefersReducedRef.current = event.matches;
-      syncLifecycle();
-    };
-
     const onVisibilityChange = () => {
       syncLifecycle();
     };
 
-    mq.addEventListener("change", onMqChange);
     document.addEventListener("visibilitychange", onVisibilityChange);
     syncLifecycle();
 
     return () => {
       stopLoop();
-      mq.removeEventListener("change", onMqChange);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [motionPaused]);
+  }, [motionPaused, prefersReduced]);
 
   useEffect(() => {
     return () => {

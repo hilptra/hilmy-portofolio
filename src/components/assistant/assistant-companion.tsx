@@ -5,27 +5,12 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { useTranslations } from "@/lib/i18n/use-translations";
-import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
+import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
 import { usePortfolioTheme } from "@/lib/theme/theme-store";
 import { AssistantDialog, type DialogMessage } from "./assistant-dialog";
 import { CompanionSprite } from "./companion-sprite";
-
-function subscribeReducedMotion(callback: () => void): () => void {
-  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-  mq.addEventListener("change", callback);
-  return () => mq.removeEventListener("change", callback);
-}
-
-function getReducedMotionSnapshot(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function getServerFalse(): boolean {
-  return false;
-}
 
 /**
  * Stationary Floating Pixel RPG AI Companion anchored at the lower-left corner
@@ -34,21 +19,14 @@ function getServerFalse(): boolean {
  */
 export function AssistantCompanion() {
   const theme = usePortfolioTheme();
-  const motionPaused = useGlobalMotionPaused();
   const { t } = useTranslations();
-  const prefersReduced = useSyncExternalStore(
-    subscribeReducedMotion,
-    getReducedMotionSnapshot,
-    getServerFalse,
-  );
+  const motionDisabled = useRpgMotionDisabled();
 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [toastOffsetPx, setToastOffsetPx] = useState(0);
   const [messages, setMessages] = useState<readonly DialogMessage[]>([]);
-
-  const motionDisabled = motionPaused || prefersReduced;
 
   const handleHide = useCallback(() => {
     setOpen(false);

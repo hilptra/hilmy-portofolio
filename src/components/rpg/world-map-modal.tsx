@@ -13,15 +13,18 @@ import {
   getHiddenCollectibles,
   getRpgQuests,
   getWorldLocations,
-} from "@/data/i18n/content";
+} from "@/data/i18n/rpg-content";
 import {
   MAX_COLLECTIBLE_XP,
   MAX_TOTAL_XP,
 } from "@/data/rpg-exploration";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
-import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 import { useExplorationState } from "@/lib/rpg/exploration-store";
+import {
+  getRpgReducedMotionSnapshot,
+  useRpgReducedMotion,
+} from "@/lib/rpg/reduced-motion";
 import { useRpgExploration } from "./rpg-exploration-provider";
 import { CollectibleIcon } from "./collectible-icon";
 import { WorldMapArchipelago } from "./world-map-archipelago";
@@ -57,15 +60,7 @@ const WorldMapContent = memo(function WorldMapContent({
     [locale],
   );
   const [selectedId, setSelectedId] = useState<SectionId>(activeSection);
-  const [osReducedMotion, setOsReducedMotion] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
-    const sync = () => setOsReducedMotion(!mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
+  const osReducedMotion = useRpgReducedMotion();
 
   const effectiveReducedMotion = reducedMotion || osReducedMotion;
 
@@ -522,8 +517,7 @@ export const WorldMapModal = memo(function WorldMapModal({
       if (targetEl) {
         lockRealm(targetId);
         const motionAllowed =
-          !globalMotionPaused &&
-          window.matchMedia(MOTION_ALLOWED_QUERY).matches;
+          !globalMotionPaused && !getRpgReducedMotionSnapshot();
         targetEl.scrollIntoView({
           behavior: motionAllowed ? "smooth" : "auto",
           block: "start",

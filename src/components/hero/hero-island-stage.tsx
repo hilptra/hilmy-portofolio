@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRpgExploration } from "@/components/rpg/rpg-exploration-provider";
 import { WorldMapArchipelago } from "@/components/rpg/world-map-archipelago";
 
@@ -14,7 +14,7 @@ const SpriteSheetModal = dynamic(
 );
 import type { SectionId } from "@/data/navigation";
 import { useTranslations } from "@/lib/i18n/use-translations";
-import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+import { useRpgReducedMotion } from "@/lib/rpg/reduced-motion";
 import { useHeroMotion } from "./hero-npcs";
 
 /**
@@ -107,17 +107,9 @@ export function HeroIslandStage() {
   const { snapshot, activeSection, lockRealm } = useRpgExploration();
 
   const [selectedId, setSelectedId] = useState<SectionId | null>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotion = useRpgReducedMotion();
 
   const motionDisabled = motionPaused || reducedMotion;
-
-  useEffect(() => {
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
-    const sync = () => setReducedMotion(!mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
 
   const visitedSet = useMemo(
     () => new Set(snapshot.visitedSections),

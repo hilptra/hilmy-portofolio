@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { useRpgExploration } from "@/components/rpg/rpg-exploration-provider";
 import { headerNavItems } from "@/data/navigation";
-import { getWorldLocations } from "@/data/i18n/content";
+import { getWorldLocations } from "@/data/i18n/rpg-content";
 import { setLocale } from "@/lib/i18n/locale-store";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";

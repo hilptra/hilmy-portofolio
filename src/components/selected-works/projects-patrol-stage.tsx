@@ -4,12 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { HeroSpriteState } from "@/components/pixel-sprites/hero-sprites";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
-import {
-  useDocumentVisible,
-  useGlobalMotionPaused,
-} from "@/lib/motion/global-motion";
+import { useDocumentVisible } from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
-import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
 
 const THOR_CHARGE_SPARKS = [
   { id: "tc1", x: -16, y: -16, color: "bg-sky-blue" },
@@ -114,9 +111,8 @@ export function ProjectsPatrolStage() {
     hulkFocused: false,
   });
 
-  const globalPaused = useGlobalMotionPaused();
+  const motionDisabled = useRpgMotionDisabled();
   const docVisible = useDocumentVisible();
-  const [reducedMotion, setReducedMotion] = useState(false);
   const [inView, setInView] = useState(false);
   const [lightningBox, setLightningBox] =
     useState<LightningOverlayGeometry | null>(null);
@@ -132,17 +128,6 @@ export function ProjectsPatrolStage() {
 
   const [thorBubble, setThorBubble] = useState<string | null>(null);
   const [hulkBubble, setHulkBubble] = useState<string | null>(null);
-
-  const motionDisabled = globalPaused || reducedMotion;
-
-  // Listen to prefers-reduced-motion
-  useEffect(() => {
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
-    const sync = () => setReducedMotion(!mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
 
   // Observe whether the bridge stage is visible in viewport
   useEffect(() => {

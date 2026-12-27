@@ -1,15 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getHiddenCollectibles } from "@/data/i18n/content";
+import { getHiddenCollectibles } from "@/data/i18n/rpg-content";
 import type { CollectibleId } from "@/data/rpg-exploration";
 import { useTranslations } from "@/lib/i18n/use-translations";
-import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
-import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 import {
   collectArtifact,
   useExplorationState,
 } from "@/lib/rpg/exploration-store";
+import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
 import { CollectibleIcon } from "./collectible-icon";
 
 interface CollectiblePickupProps {
@@ -39,23 +38,13 @@ export function CollectiblePickup({
   tooltipPlacement = "top",
 }: CollectiblePickupProps) {
   const snapshot = useExplorationState();
-  const globalMotionPaused = useGlobalMotionPaused();
   const { locale, t } = useTranslations();
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const motionDisabled = useRpgMotionDisabled();
   const [bursting, setBursting] = useState(false);
   const burstTimerRef = useRef<number | null>(null);
 
   const item = getHiddenCollectibles(locale).find((entry) => entry.id === id);
   const isCollected = snapshot.collectedIds.includes(id);
-  const motionDisabled = globalMotionPaused || reducedMotion;
-
-  useEffect(() => {
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
-    const sync = () => setReducedMotion(!mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
 
   useEffect(() => {
     return () => {

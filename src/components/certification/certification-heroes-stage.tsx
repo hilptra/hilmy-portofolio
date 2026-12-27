@@ -4,12 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import type { HeroSpriteState } from "@/components/pixel-sprites/hero-sprites";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
 import { useTranslations } from "@/lib/i18n/use-translations";
-import {
-  useDocumentVisible,
-  useGlobalMotionPaused,
-} from "@/lib/motion/global-motion";
+import { useDocumentVisible } from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
-import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
 
 const MAGIC_SPARKS = [
   { id: "lm1", x: -20, y: -16, color: "bg-meadow-green" },
@@ -66,9 +63,8 @@ export function CertificationHeroesStage() {
     lokiHovered: false,
   });
 
-  const globalPaused = useGlobalMotionPaused();
+  const motionDisabled = useRpgMotionDisabled();
   const docVisible = useDocumentVisible();
-  const [reducedMotion, setReducedMotion] = useState(false);
   const [inView, setInView] = useState(false);
 
   const [visionPose, setVisionPose] = useState<{
@@ -82,16 +78,6 @@ export function CertificationHeroesStage() {
 
   const [visionBubble, setVisionBubble] = useState<string | null>(null);
   const [lokiBubble, setLokiBubble] = useState<string | null>(null);
-
-  const motionDisabled = globalPaused || reducedMotion;
-
-  useEffect(() => {
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
-    const sync = () => setReducedMotion(!mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
 
   useEffect(() => {
     const stage = stageRef.current;

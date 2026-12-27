@@ -8,6 +8,7 @@ import {
   MOTION_ALLOWED_QUERY,
   MOTION_EASE,
 } from "@/lib/motion/motion-config";
+import { useRpgReducedMotion } from "@/lib/rpg/reduced-motion";
 import type { JourneyEntry, JourneyType } from "@/data/journey";
 
 interface JourneyTimelineProps {
@@ -62,6 +63,7 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
   const nodeRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
   const motionPaused = useGlobalMotionPaused();
+  const reducedMotion = useRpgReducedMotion();
   const { t } = useTranslations();
 
   useGSAP(
@@ -135,7 +137,6 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
     const line = lineRef.current;
     if (!timeline || !line) return;
 
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
     let rafId: number | null = null;
 
     const syncNodes = (
@@ -183,7 +184,7 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
     const updateProgress = () => {
       rafId = null;
 
-      if (motionPaused || !mq.matches) {
+      if (motionPaused || reducedMotion) {
         line.style.transform = "scaleY(1)";
         syncNodes(0, 1, true);
         return;
@@ -213,7 +214,6 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
 
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
     window.addEventListener("resize", scheduleUpdate, { passive: true });
-    mq.addEventListener("change", scheduleUpdate);
 
     let resizeObserver: ResizeObserver | null = null;
     if ("ResizeObserver" in window) {
@@ -228,9 +228,8 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
       resizeObserver?.disconnect();
       window.removeEventListener("scroll", scheduleUpdate);
       window.removeEventListener("resize", scheduleUpdate);
-      mq.removeEventListener("change", scheduleUpdate);
     };
-  }, [entries.length, motionPaused]);
+  }, [entries.length, motionPaused, reducedMotion]);
 
   const transitionClass = motionPaused
     ? "transition-none"

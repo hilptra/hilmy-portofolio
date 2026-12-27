@@ -5,8 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { PixelHeroGuardian } from "@/components/pixel-sprites/pixel-hero-guardian";
 import { CollectiblePickup } from "@/components/rpg/collectible-pickup";
 import { useTranslations } from "@/lib/i18n/use-translations";
-import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
-import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
 
 type PortraitFrame = "idle" | "smile" | "talk";
 
@@ -33,8 +32,7 @@ export function AboutCharacterCard({
           `"Exploring ${explorationValue}."`,
         ];
 
-  const globalPaused = useGlobalMotionPaused();
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const motionDisabled = useRpgMotionDisabled();
   const [dialogueIdx, setDialogueIdx] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
@@ -42,16 +40,6 @@ export function AboutCharacterCard({
 
   const talkIntervalRef = useRef<number | null>(null);
   const talkStopTimerRef = useRef<number | null>(null);
-
-  const motionDisabled = globalPaused || reducedMotion;
-
-  useEffect(() => {
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
-    const sync = () => setReducedMotion(!mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
 
   useEffect(() => {
     return () => {

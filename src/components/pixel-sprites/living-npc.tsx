@@ -12,6 +12,10 @@ import {
   useGlobalMotionPaused,
 } from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
+import {
+  getRpgReducedMotionSnapshot,
+  useRpgReducedMotion,
+} from "@/lib/rpg/reduced-motion";
 import type { HeroSpriteKey, HeroSpriteState } from "./hero-sprites";
 import { PixelSprite } from "./pixel-sprite";
 
@@ -96,6 +100,7 @@ export function LivingNpc({
   const bubbleRef = useRef<HTMLSpanElement>(null);
 
   const docVisible = useDocumentVisible();
+  const prefersReduced = useRpgReducedMotion();
   const [inView, setInView] = useState(true);
   const [spritePose, setSpritePose] = useState<{
     state: HeroSpriteState;
@@ -303,12 +308,7 @@ export function LivingNpc({
     const sim = simRef.current;
     el.style.transform = `translate3d(${sim.x.toFixed(1)}px, ${sim.y.toFixed(1)}px, 0)`;
 
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    sim.prefersReduced = mq.matches;
-    const onMqChange = (event: MediaQueryListEvent) => {
-      sim.prefersReduced = event.matches;
-    };
-    mq.addEventListener("change", onMqChange);
+    sim.prefersReduced = getRpgReducedMotionSnapshot();
 
     const stage = el.parentElement;
     let observer: IntersectionObserver | null = null;
@@ -327,7 +327,6 @@ export function LivingNpc({
     const timers = timersRef.current;
     return () => {
       observer?.disconnect();
-      mq.removeEventListener("change", onMqChange);
       activeTweenRef.current?.kill();
       if (timers.bubble !== null) window.clearTimeout(timers.bubble);
       if (timers.special !== null) window.clearTimeout(timers.special);
@@ -335,6 +334,10 @@ export function LivingNpc({
     };
     // Static stage config props do not change after mount.
   }, []);
+
+  useEffect(() => {
+    simRef.current.prefersReduced = prefersReduced;
+  }, [prefersReduced]);
 
   useEffect(() => {
     const el = elRef.current;

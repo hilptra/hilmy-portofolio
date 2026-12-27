@@ -9,12 +9,9 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
-import {
-  useDocumentVisible,
-  useGlobalMotionPaused,
-} from "@/lib/motion/global-motion";
+import { useDocumentVisible } from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
-import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
 
 const STRANGE_SPARKS = [
   { id: "ss1", x: -24, y: -18, color: "bg-sunset-orange" },
@@ -88,9 +85,8 @@ export function PortalGuardians() {
     witchHovered: false,
   });
 
-  const globalPaused = useGlobalMotionPaused();
+  const motionDisabled = useRpgMotionDisabled();
   const docVisible = useDocumentVisible();
-  const [reducedMotion, setReducedMotion] = useState(false);
   const [inView, setInView] = useState(false);
 
   const [strangeCast, setStrangeCast] = useState(false);
@@ -104,16 +100,6 @@ export function PortalGuardians() {
     () => true,
     () => false,
   );
-
-  const motionDisabled = globalPaused || reducedMotion;
-
-  useEffect(() => {
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
-    const sync = () => setReducedMotion(!mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
 
   useEffect(() => {
     const stage = stageRef.current;

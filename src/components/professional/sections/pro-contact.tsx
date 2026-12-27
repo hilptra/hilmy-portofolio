@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { CopyEmailButton } from "@/components/contact/copy-email-button";
+import { ProCopyEmailButton } from "@/components/professional/contact/pro-copy-email-button";
 import {
   ProMotionScope,
   useProMagnetic,
@@ -35,13 +35,15 @@ export function ProContact() {
           {/* Editorial Section Header */}
           <div className="flex flex-col gap-4">
             <span
-              className="pro-kicker text-[var(--pro-signal)]"
-              data-pro-reveal
+              key={`contact-eyebrow-${locale}`}
+              className="pro-kicker text-[var(--pro-signal)] inline-block tabular-nums self-start"
+              data-pro-scramble
             >
               08 / {ui.contact.eyebrow}
             </span>
 
             <h2
+              key={`contact-title-${locale}`}
               id="pro-contact-title"
               data-pro-mask
               className="pro-display-hero uppercase text-[var(--pro-ivory)] max-w-4xl"
@@ -49,7 +51,6 @@ export function ProContact() {
               {contact.headlineLines.map((line, idx) => (
                 <span
                   key={line}
-                  data-pro-mask-line
                   className={
                     idx === contact.headlineLines.length - 1
                       ? "block text-[var(--pro-lime)]"
@@ -75,11 +76,23 @@ export function ProContact() {
               data-pro-reveal
             >
               <div className="flex flex-col gap-3">
-                <span className="pro-kicker">{ui.contact.emailCardLabel}</span>
-                <p className="font-sans text-base sm:text-lg leading-relaxed text-[var(--pro-ivory-muted)] max-w-prose">
+                <span
+                  key={`contact-email-label-${locale}`}
+                  className="pro-kicker inline-block self-start"
+                  data-pro-scramble
+                >
+                  {ui.contact.emailCardLabel}
+                </span>
+                <p
+                  data-pro-blur
+                  className="font-sans text-base sm:text-lg leading-relaxed text-[var(--pro-ivory-muted)] max-w-prose"
+                >
                   {ui.contact.subtitle}
                 </p>
-                <p className="font-sans text-sm leading-relaxed text-[var(--pro-ivory-subtle)] max-w-prose">
+                <p
+                  data-pro-blur
+                  className="font-sans text-sm leading-relaxed text-[var(--pro-ivory-subtle)] max-w-prose"
+                >
                   {contact.supportingCopy}
                 </p>
               </div>
@@ -105,10 +118,7 @@ export function ProContact() {
                   </span>
                 </a>
 
-                <CopyEmailButton
-                  email={contact.primaryEmail.value}
-                  variant="professional"
-                />
+                <ProCopyEmailButton email={contact.primaryEmail.value} />
               </div>
             </div>
 
@@ -118,7 +128,13 @@ export function ProContact() {
               data-pro-reveal
               className="lg:col-span-5 flex flex-col gap-4"
             >
-              <h3 className="pro-kicker">{ui.contact.channelsHeading}</h3>
+              <h3
+                key={`contact-channels-heading-${locale}`}
+                className="pro-kicker inline-block self-start"
+                data-pro-scramble
+              >
+                {ui.contact.channelsHeading}
+              </h3>
 
               <ul
                 data-pro-stagger

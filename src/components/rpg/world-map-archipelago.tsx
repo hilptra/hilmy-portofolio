@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { memo, useEffect, useMemo, useRef, type MouseEvent } from "react";
-import { getArchipelagoRealmNodes } from "@/data/i18n/content";
+import { getArchipelagoRealmNodes } from "@/data/i18n/rpg-content";
 import type { SectionId } from "@/data/navigation";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import {

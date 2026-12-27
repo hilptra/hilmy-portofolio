@@ -17,14 +17,12 @@ import {
   getHiddenCollectibles,
   getRpgQuests,
   getWorldLocations,
-} from "@/data/i18n/content";
+} from "@/data/i18n/rpg-content";
 import { navItems, type SectionId } from "@/data/navigation";
 import type { HiddenCollectible, RpgQuest } from "@/data/rpg-exploration";
 import { hydrateLocaleStore } from "@/lib/i18n/locale-store";
 import { hydrateThemeStore } from "@/lib/theme/theme-store";
 import { useTranslations } from "@/lib/i18n/use-translations";
-import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
-import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 import {
   discoverSection,
   hydrateExplorationStore,
@@ -34,6 +32,7 @@ import {
   useExplorationState,
   type ExplorationState,
 } from "@/lib/rpg/exploration-store";
+import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
 import { CollectibleIcon } from "./collectible-icon";
 
 const WorldMapModal = dynamic(
@@ -130,7 +129,7 @@ function pickMostVisibleSection(visible: ReadonlySet<SectionId>): SectionId | nu
 
 export function RpgExplorationProvider({ children }: { children: ReactNode }) {
   const snapshot = useExplorationState();
-  const globalMotionPaused = useGlobalMotionPaused();
+  const motionReduced = useRpgMotionDisabled();
   const { locale, t } = useTranslations();
 
   const [activeSection, setActiveSection] = useState<SectionId>("home");
@@ -138,7 +137,6 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
   const [mapOpen, setMapOpen] = useState(false);
   const [hasOpenedMap, setHasOpenedMap] = useState(false);
   const [toasts, setToasts] = useState<ExplorationToastItem[]>([]);
-  const [reducedMotion, setReducedMotion] = useState(false);
   const isClient = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -157,8 +155,6 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
     Map<number, { stay?: number; exit?: number }>
   >(new Map());
 
-  const motionReduced = globalMotionPaused || reducedMotion;
-
   useEffect(() => {
     motionReducedRef.current = motionReduced;
   }, [motionReduced]);
@@ -166,14 +162,6 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     mapOpenRef.current = mapOpen;
   }, [mapOpen]);
-
-  useEffect(() => {
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
-    const sync = () => setReducedMotion(!mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
 
   const clearToastTimers = useCallback((key: number) => {
     const timers = timersMapRef.current.get(key);
