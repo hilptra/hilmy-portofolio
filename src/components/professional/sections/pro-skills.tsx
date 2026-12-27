@@ -147,7 +147,7 @@ export function ProSkills() {
               type="button"
               onClick={() => handleSelectCategory("all")}
               aria-pressed={selectedCategory === "all"}
-              className={`inline-flex min-h-10 items-center gap-2 border px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] cursor-pointer ${transitionClass} ${
+              className={`inline-flex min-h-11 lg:min-h-10 items-center gap-2 border px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] cursor-pointer ${transitionClass} ${
                 selectedCategory === "all"
                   ? "border-[var(--pro-lime)] bg-[var(--pro-lime)] text-[var(--pro-near-black)]"
                   : "border-[var(--pro-hairline-strong)] text-[var(--pro-ivory-muted)] hover:border-[var(--pro-ivory)] hover:text-[var(--pro-ivory)]"
@@ -165,7 +165,7 @@ export function ProSkills() {
                   type="button"
                   onClick={() => handleSelectCategory(category.id)}
                   aria-pressed={isSelected}
-                  className={`inline-flex min-h-10 items-center gap-2 border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] cursor-pointer ${transitionClass} ${
+                  className={`inline-flex min-h-11 lg:min-h-10 items-center gap-2 border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] cursor-pointer ${transitionClass} ${
                     isSelected
                       ? "border-[var(--pro-signal)] bg-[var(--pro-signal)] text-[var(--pro-near-black)] font-semibold"
                       : "border-[var(--pro-hairline)] text-[var(--pro-ivory-muted)] hover:border-[var(--pro-hairline-strong)] hover:text-[var(--pro-ivory)]"
@@ -220,7 +220,7 @@ export function ProSkills() {
                     setSelectedTechId(null);
                     setHighlightedProProject(null);
                   }}
-                  className={`inline-flex min-h-9 items-center border border-[var(--pro-hairline-strong)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--pro-ivory-muted)] hover:border-[var(--pro-signal)] hover:text-[var(--pro-signal)] cursor-pointer ${transitionClass}`}
+                  className={`inline-flex min-h-11 lg:min-h-9 items-center border border-[var(--pro-hairline-strong)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--pro-ivory-muted)] hover:border-[var(--pro-signal)] hover:text-[var(--pro-signal)] cursor-pointer ${transitionClass}`}
                 >
                   {ui.skills.clearSelectionLabel} ✕
                 </button>
@@ -244,7 +244,7 @@ export function ProSkills() {
                         onClick={() =>
                           jumpToProProject(project.slug, motionDisabled)
                         }
-                        className={`pro-arrow-link inline-flex min-h-10 items-center gap-2.5 border border-[var(--pro-hairline-strong)] bg-[var(--pro-near-black)] px-4 py-2 font-mono text-xs text-[var(--pro-ivory)] hover:border-[var(--pro-lime)] hover:text-[var(--pro-lime)] cursor-pointer ${transitionClass}`}
+                        className={`pro-arrow-link inline-flex min-h-11 lg:min-h-10 items-center gap-2.5 border border-[var(--pro-hairline-strong)] bg-[var(--pro-near-black)] px-4 py-2 font-mono text-xs text-[var(--pro-ivory)] hover:border-[var(--pro-lime)] hover:text-[var(--pro-lime)] cursor-pointer ${transitionClass}`}
                       >
                         <span className="text-[var(--pro-signal)] font-semibold tabular-nums">
                           {project.index}
@@ -327,7 +327,7 @@ export function ProSkills() {
                             type="button"
                             aria-pressed={isTechSelected}
                             onClick={() => handleSelectTech(tech)}
-                            className={`group w-full text-left flex flex-col gap-1.5 border-l pl-3.5 py-1 cursor-pointer ${transitionClass} ${
+                            className={`group w-full min-h-11 lg:min-h-0 text-left flex flex-col gap-1.5 border-l pl-3.5 py-1.5 lg:py-1 cursor-pointer ${transitionClass} ${
                               isTechSelected
                                 ? "border-l-2 border-l-[var(--pro-lime)] bg-[var(--pro-surface-1)]/70"
                                 : "border-l-[var(--pro-hairline)] hover:border-l-[var(--pro-signal)] hover:bg-[var(--pro-surface-1)]/35"

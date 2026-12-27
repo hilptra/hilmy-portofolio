@@ -23,11 +23,25 @@ function isProSectionId(value: string): value is ProfessionalSectionId {
   return professionalNavItems.some((item) => item.id === value);
 }
 
-function isNearBottom(): boolean {
-  return (
-    window.scrollY + window.innerHeight >=
-    document.documentElement.scrollHeight - 24
-  );
+function isNearBottom(
+  scrollY = window.scrollY,
+  innerHeight = window.innerHeight,
+  scrollHeight = document.documentElement.scrollHeight,
+): boolean {
+  return scrollY + innerHeight >= scrollHeight - 24;
+}
+
+function applyIndicatorPosition(
+  indicatorEl: HTMLSpanElement,
+  rect: { left: number; width: number } | undefined,
+) {
+  if (!rect) {
+    indicatorEl.style.opacity = "0";
+    return;
+  }
+  indicatorEl.style.opacity = "1";
+  indicatorEl.style.width = `${rect.width}px`;
+  indicatorEl.style.transform = `translate3d(${rect.left}px, 0, 0)`;
 }
 
 export function ProNavbar() {
@@ -47,6 +61,10 @@ export function ProNavbar() {
   const navLinkRefs = useRef<
     Partial<Record<ProfessionalSectionId, HTMLAnchorElement | null>>
   >({});
+  const indicatorRectsRef = useRef<
+    Partial<Record<ProfessionalSectionId, { left: number; width: number }>>
+  >({});
+  const activeRef = useRef<ProfessionalSectionId>(active);
   const drawerRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
@@ -111,19 +129,36 @@ export function ProNavbar() {
   // Scroll state & active section detection across all 8 sections.
   useEffect(() => {
     const visible = new Set<ProfessionalSectionId>();
+    let cachedInnerHeight = window.innerHeight;
+    let cachedScrollHeight = document.documentElement.scrollHeight;
+    let metricsDirty = false;
+
+    const getScrollMetrics = () => {
+      if (metricsDirty) {
+        cachedInnerHeight = window.innerHeight;
+        cachedScrollHeight = document.documentElement.scrollHeight;
+        metricsDirty = false;
+      }
+      return {
+        innerHeight: cachedInnerHeight,
+        scrollHeight: cachedScrollHeight,
+      };
+    };
 
     const pickActive = () => {
-      if (window.scrollY <= 36) {
+      const scrollY = window.scrollY;
+      if (scrollY <= 36) {
         setActiveProSection("home");
         return;
       }
-      if (isNearBottom()) {
+      const { innerHeight, scrollHeight } = getScrollMetrics();
+      if (isNearBottom(scrollY, innerHeight, scrollHeight)) {
         setActiveProSection("contact");
         return;
       }
 
-      const bandTop = window.innerHeight * 0.2;
-      const bandBottom = window.innerHeight * 0.45;
+      const bandTop = innerHeight * 0.2;
+      const bandBottom = innerHeight * 0.45;
       let bestId: ProfessionalSectionId | null = null;
       let bestOverlap = -1;
 
@@ -172,14 +207,22 @@ export function ProNavbar() {
 
     const updateProgressBar = () => {
       progressRaf = 0;
+      const scrollY = window.scrollY;
+      const { innerHeight, scrollHeight } = getScrollMetrics();
+
+      if (scrollY <= 36) {
+        setActiveProSection("home");
+      } else if (isNearBottom(scrollY, innerHeight, scrollHeight)) {
+        setActiveProSection("contact");
+      }
+
       const bar = progressRef.current;
       if (!bar) return;
 
-      const scrollable =
-        document.documentElement.scrollHeight - window.innerHeight;
+      const scrollable = scrollHeight - innerHeight;
       const progress =
         scrollable > 0
-          ? Math.min(1, Math.max(0, window.scrollY / scrollable))
+          ? Math.min(1, Math.max(0, scrollY / scrollable))
           : 0;
       bar.style.transform = `scaleX(${progress.toFixed(4)})`;
 
@@ -195,24 +238,24 @@ export function ProNavbar() {
       progressRaf = window.requestAnimationFrame(updateProgressBar);
     };
 
+    const invalidateMetrics = () => {
+      metricsDirty = true;
+      scheduleProgress();
+    };
+
     const syncScroll = () => {
       const nextScrolled = window.scrollY > 16;
       setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
-      if (window.scrollY <= 36) {
-        setActiveProSection("home");
-      } else if (isNearBottom()) {
-        setActiveProSection("contact");
-      }
       scheduleProgress();
     };
 
     syncScroll();
     window.addEventListener("scroll", syncScroll, { passive: true });
-    window.addEventListener("resize", scheduleProgress, { passive: true });
+    window.addEventListener("resize", invalidateMetrics, { passive: true });
 
     let resizeObserver: ResizeObserver | null = null;
     if ("ResizeObserver" in window) {
-      resizeObserver = new ResizeObserver(scheduleProgress);
+      resizeObserver = new ResizeObserver(invalidateMetrics);
       resizeObserver.observe(document.documentElement);
     }
 
@@ -221,42 +264,66 @@ export function ProNavbar() {
       resizeObserver?.disconnect();
       observer.disconnect();
       window.removeEventListener("scroll", syncScroll);
-      window.removeEventListener("resize", scheduleProgress);
+      window.removeEventListener("resize", invalidateMetrics);
     };
   }, []);
 
-  // Position the continuous sliding underline when active section, locale, or nav size changes.
+  // Measure and cache nav link geometry only when locale, fonts, or nav container size change.
   useEffect(() => {
     const navEl = navListRef.current;
     const indicatorEl = activeIndicatorRef.current;
     if (!navEl || !indicatorEl) return;
 
-    const syncIndicator = () => {
-      const linkEl = navLinkRefs.current[active];
-      if (!linkEl || linkEl.offsetWidth === 0) {
-        indicatorEl.style.opacity = "0";
-        return;
-      }
+    let cancelled = false;
+
+    const measureLinks = () => {
+      const next: Partial<
+        Record<ProfessionalSectionId, { left: number; width: number }>
+      > = {};
       const insetX = 10;
-      const left = Math.round(linkEl.offsetLeft + insetX);
-      const width = Math.max(12, Math.round(linkEl.offsetWidth - insetX * 2));
-      indicatorEl.style.opacity = "1";
-      indicatorEl.style.width = `${width}px`;
-      indicatorEl.style.transform = `translate3d(${left}px, 0, 0)`;
+      for (const item of professionalNavItems) {
+        const linkEl = navLinkRefs.current[item.id];
+        if (!linkEl || linkEl.offsetWidth === 0) continue;
+        next[item.id] = {
+          left: Math.round(linkEl.offsetLeft + insetX),
+          width: Math.max(12, Math.round(linkEl.offsetWidth - insetX * 2)),
+        };
+      }
+      indicatorRectsRef.current = next;
+      applyIndicatorPosition(indicatorEl, next[activeRef.current]);
     };
 
-    syncIndicator();
+    measureLinks();
+
+    if (
+      typeof document !== "undefined" &&
+      document.fonts &&
+      document.fonts.status !== "loaded"
+    ) {
+      void document.fonts.ready.then(() => {
+        if (!cancelled) measureLinks();
+      });
+    }
 
     let resizeObserver: ResizeObserver | null = null;
     if ("ResizeObserver" in window) {
-      resizeObserver = new ResizeObserver(syncIndicator);
+      resizeObserver = new ResizeObserver(measureLinks);
       resizeObserver.observe(navEl);
     }
 
     return () => {
+      cancelled = true;
       resizeObserver?.disconnect();
     };
-  }, [active, locale]);
+  }, [locale]);
+
+  // Reposition the sliding underline from cached link geometry when active section changes.
+  useEffect(() => {
+    activeRef.current = active;
+    const indicatorEl = activeIndicatorRef.current;
+    if (!indicatorEl) return;
+    applyIndicatorPosition(indicatorEl, indicatorRectsRef.current[active]);
+  }, [active]);
 
   // Close editorial menu on Escape, outside pointer click, or xl+ resize.
   useEffect(() => {
@@ -376,7 +443,7 @@ export function ProNavbar() {
             ref={activeIndicatorRef}
             aria-hidden="true"
             style={{ opacity: 0, width: "0px", transform: "translate3d(0px, 0, 0)" }}
-            className={`pointer-events-none absolute bottom-0.5 left-0 h-[1.5px] bg-[var(--pro-lime)] will-change-transform ${
+            className={`pointer-events-none absolute bottom-0.5 left-0 h-[1.5px] bg-[var(--pro-lime)] ${
               motionPaused
                 ? "transition-none"
                 : "transition-[transform,width,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]"
@@ -403,18 +470,18 @@ export function ProNavbar() {
             </span>
           )}
 
-          {/* Desktop Inline Language Toggle */}
+          {/* Desktop Inline Language Toggle (>= lg; mobile & tablet use 44x44 drawer controls) */}
           <div
             role="group"
             aria-label={ui.navigation.languageGroupAria}
-            className="hidden sm:inline-flex items-center gap-1 font-mono text-[11px] font-semibold tracking-[0.1em]"
+            className="hidden lg:inline-flex items-center gap-1 font-mono text-[11px] font-semibold tracking-[0.1em]"
           >
             <button
               type="button"
               onClick={() => setLocale("en")}
               aria-pressed={locale === "en"}
               aria-label={ui.navigation.switchToEnAria}
-              className={`min-h-9 px-1.5 cursor-pointer ${transitionClass} ${
+              className={`inline-flex min-h-11 min-w-11 xl:min-h-9 xl:min-w-0 items-center justify-center px-2 xl:px-1.5 cursor-pointer ${transitionClass} ${
                 locale === "en"
                   ? "text-[var(--pro-lime)]"
                   : "text-[var(--pro-ivory-subtle)] hover:text-[var(--pro-ivory)]"
@@ -430,7 +497,7 @@ export function ProNavbar() {
               onClick={() => setLocale("id")}
               aria-pressed={locale === "id"}
               aria-label={ui.navigation.switchToIdAria}
-              className={`min-h-9 px-1.5 cursor-pointer ${transitionClass} ${
+              className={`inline-flex min-h-11 min-w-11 xl:min-h-9 xl:min-w-0 items-center justify-center px-2 xl:px-1.5 cursor-pointer ${transitionClass} ${
                 locale === "id"
                   ? "text-[var(--pro-lime)]"
                   : "text-[var(--pro-ivory-subtle)] hover:text-[var(--pro-ivory)]"
@@ -443,8 +510,9 @@ export function ProNavbar() {
           {/* Mode Switcher -> Pixel RPG Mode (/) */}
           <Link
             href="/"
+            prefetch={false}
             aria-label={ui.modeSwitcher.toRpgAria}
-            className={`pro-arrow-link hidden sm:inline-flex min-h-9 items-center gap-2 border border-[var(--pro-hairline-strong)] px-3 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--pro-ivory)] hover:border-[var(--pro-signal)] hover:bg-[var(--pro-signal)] hover:text-[var(--pro-near-black)] whitespace-nowrap ${transitionClass}`}
+            className={`pro-arrow-link hidden sm:inline-flex min-h-11 xl:min-h-9 items-center gap-2 border border-[var(--pro-hairline-strong)] px-3 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--pro-ivory)] hover:border-[var(--pro-signal)] hover:bg-[var(--pro-signal)] hover:text-[var(--pro-near-black)] whitespace-nowrap ${transitionClass}`}
           >
             <span
               aria-hidden="true"
@@ -593,7 +661,7 @@ export function ProNavbar() {
                   }}
                   aria-pressed={locale === "en"}
                   aria-label={ui.navigation.switchToEnAria}
-                  className={`min-h-10 min-w-11 px-2.5 font-mono text-xs font-semibold cursor-pointer ${
+                  className={`min-h-11 min-w-11 px-2.5 font-mono text-xs font-semibold cursor-pointer ${
                     locale === "en"
                       ? "bg-[var(--pro-lime)] text-[var(--pro-near-black)]"
                       : "text-[var(--pro-ivory-muted)] hover:text-[var(--pro-ivory)]"
@@ -610,7 +678,7 @@ export function ProNavbar() {
                   }}
                   aria-pressed={locale === "id"}
                   aria-label={ui.navigation.switchToIdAria}
-                  className={`min-h-10 min-w-11 px-2.5 font-mono text-xs font-semibold cursor-pointer ${
+                  className={`min-h-11 min-w-11 px-2.5 font-mono text-xs font-semibold cursor-pointer ${
                     locale === "id"
                       ? "bg-[var(--pro-lime)] text-[var(--pro-near-black)]"
                       : "text-[var(--pro-ivory-muted)] hover:text-[var(--pro-ivory)]"
@@ -622,6 +690,7 @@ export function ProNavbar() {
 
               <Link
                 href="/"
+                prefetch={false}
                 tabIndex={open ? 0 : -1}
                 onClick={() => setOpen(false)}
                 aria-label={ui.modeSwitcher.toRpgAria}

@@ -100,7 +100,7 @@ export function ProContact() {
               <div>
                 <a
                   href={contact.primaryEmail.href}
-                  className={`inline-block font-sans text-2xl sm:text-3xl font-bold tracking-tight text-[var(--pro-ivory)] border-b-2 border-[var(--pro-signal)] pb-1 hover:text-[var(--pro-lime)] hover:border-[var(--pro-lime)] break-all ${transitionClass}`}
+                  className={`inline-flex min-h-11 items-center font-sans text-2xl sm:text-3xl font-bold tracking-tight text-[var(--pro-ivory)] border-b-2 border-[var(--pro-signal)] pb-1 hover:text-[var(--pro-lime)] hover:border-[var(--pro-lime)] break-all ${transitionClass}`}
                 >
                   {contact.primaryEmail.value}
                 </a>

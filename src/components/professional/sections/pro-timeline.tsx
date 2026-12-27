@@ -29,18 +29,40 @@ export function ProTimeline() {
   const timelineWrapRef = useRef<HTMLDivElement>(null);
   const timelineFillRef = useRef<HTMLSpanElement>(null);
   const milestoneItemRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const prevExpandedIdRef = useRef(expandedId);
 
   useEffect(() => {
-    const cancelImmediate = scheduleProScrollRefresh();
-    if (motionDisabled) return cancelImmediate;
+    if (prevExpandedIdRef.current === expandedId) return;
+    prevExpandedIdRef.current = expandedId;
 
-    const delayedTimer = window.setTimeout(() => {
-      ScrollTrigger.refresh();
-    }, 260);
+    if (motionDisabled) return;
+
+    const container = timelineWrapRef.current;
+    let cancelRefresh: (() => void) | null = null;
+    let settled = false;
+
+    const triggerCoalescedRefresh = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(fallbackTimer);
+      container?.removeEventListener("transitionend", onTransitionEnd);
+      cancelRefresh = scheduleProScrollRefresh();
+    };
+
+    const onTransitionEnd = (event: TransitionEvent) => {
+      if (event.propertyName === "grid-template-rows") {
+        triggerCoalescedRefresh();
+      }
+    };
+
+    container?.addEventListener("transitionend", onTransitionEnd);
+    const fallbackTimer = window.setTimeout(triggerCoalescedRefresh, 280);
 
     return () => {
-      cancelImmediate();
-      window.clearTimeout(delayedTimer);
+      settled = true;
+      window.clearTimeout(fallbackTimer);
+      container?.removeEventListener("transitionend", onTransitionEnd);
+      cancelRefresh?.();
     };
   }, [expandedId, motionDisabled]);
 
@@ -56,6 +78,7 @@ export function ProTimeline() {
       );
 
       const resetStaticStates = () => {
+        fill.style.willChange = "";
         fill.style.transform = "scaleY(1)";
         items.forEach((item, idx) => {
           const isCurrent = experiences[idx]?.isCurrent;
@@ -95,10 +118,14 @@ export function ProTimeline() {
           end: "bottom 75%",
           scrub: 0.4,
           invalidateOnRefresh: true,
+          onToggle: (self) => {
+            fill.style.willChange = self.isActive ? "transform" : "";
+          },
           onUpdate: (self) => updateMilestones(self.progress),
         });
 
         updateMilestones(st.progress);
+        fill.style.willChange = st.isActive ? "transform" : "";
 
         return () => {
           st.kill();
@@ -196,7 +223,7 @@ export function ProTimeline() {
                 <span
                   ref={timelineFillRef}
                   style={{ transform: "scaleY(0)" }}
-                  className="block h-full w-full origin-top bg-gradient-to-b from-[var(--pro-lime)] via-[var(--pro-signal)] to-[var(--pro-hairline-strong)] will-change-transform"
+                  className="block h-full w-full origin-top bg-gradient-to-b from-[var(--pro-lime)] via-[var(--pro-signal)] to-[var(--pro-hairline-strong)]"
                 />
               </div>
 
@@ -301,7 +328,7 @@ export function ProTimeline() {
                                   prev === item.id ? "" : item.id,
                                 )
                               }
-                              className={`inline-flex min-h-10 items-center gap-2 border border-[var(--pro-hairline-strong)] px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--pro-ivory)] hover:border-[var(--pro-lime)] hover:text-[var(--pro-lime)] cursor-pointer ${transitionClass}`}
+                              className={`inline-flex min-h-11 lg:min-h-10 items-center gap-2 border border-[var(--pro-hairline-strong)] px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--pro-ivory)] hover:border-[var(--pro-lime)] hover:text-[var(--pro-lime)] cursor-pointer ${transitionClass}`}
                             >
                               <span>
                                 {isExpanded

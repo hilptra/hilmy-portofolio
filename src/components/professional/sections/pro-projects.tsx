@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import dynamic from "next/dynamic";
 import {
   useEffect,
   useLayoutEffect,
@@ -24,6 +24,19 @@ import { getProfessionalUi } from "@/data/professional/ui";
 import { useLocale } from "@/lib/i18n/locale-store";
 import { ScrollTrigger, gsap, useGSAP } from "@/lib/motion/gsap";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+import { ProjectMediaFrame } from "./pro-project-media-frame";
+
+const ProProjectDetailModal = dynamic(
+  () =>
+    import("./pro-project-detail-modal").then(
+      (mod) => mod.ProProjectDetailModal,
+    ),
+  { ssr: false },
+);
+
+const preloadProProjectModal = () => {
+  void import("./pro-project-detail-modal");
+};
 
 const PIN_STEP_JUMP_PROGRESS = [0.1, 0.38, 0.63, 0.88] as const;
 
@@ -42,92 +55,6 @@ function applySlideStep(
   return prev.index === nextStep
     ? prev
     : { index: nextStep, dir: nextStep >= prev.index ? 1 : -1 };
-}
-
-function ProjectMediaFrame({
-  project,
-  featuredLabel,
-  motionPaused,
-  sizes,
-  fitViewport = false,
-  eager = false,
-}: {
-  project: ProjectEntry;
-  featuredLabel: string;
-  motionPaused: boolean;
-  sizes: string;
-  fitViewport?: boolean;
-  eager?: boolean;
-}) {
-  if (!project.previewImage) return null;
-
-  return (
-    <div
-      className={`group relative w-full border border-[var(--pro-hairline-strong)] bg-[var(--pro-surface-1)] ${
-        motionPaused
-          ? "transition-none"
-          : "transition-colors duration-200 hover:border-[var(--pro-lime)]/55"
-      }`}
-    >
-      {/* Non-overlapping editorial frame bar above screenshot so 100% of image remains unobstructed */}
-      <div className="flex items-center justify-between gap-3 border-b border-[var(--pro-hairline)] bg-[var(--pro-near-black)] px-3.5 py-1.5">
-        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--pro-ivory-subtle)] tabular-nums truncate">
-          {project.index} · {project.title}
-        </span>
-
-        {project.featured ? (
-          <span className="shrink-0 bg-[var(--pro-lime)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--pro-near-black)]">
-            {featuredLabel}
-          </span>
-        ) : (
-          <span
-            aria-hidden="true"
-            className="inline-flex shrink-0 items-center gap-1"
-          >
-            <span className="size-1.5 bg-[var(--pro-lime)]" />
-            <span className="size-1.5 bg-[var(--pro-signal)]" />
-          </span>
-        )}
-      </div>
-
-      {/* Natural ~2:1 aspect + object-contain guarantees full uncropped website screenshot */}
-      <div
-        className={`relative w-full overflow-hidden bg-[var(--pro-surface-1)] ${
-          fitViewport
-            ? "h-[clamp(165px,calc(100svh-var(--pro-nav-height)-19.5rem),420px)]"
-            : "aspect-[2/1]"
-        }`}
-      >
-        <div data-project-visual className="relative h-full w-full">
-          <Image
-            src={project.previewImage}
-            alt={`${project.title} — ${project.subtitle}`}
-            fill
-            sizes={sizes}
-            loading={eager ? "eager" : undefined}
-            className="object-contain object-center"
-          />
-        </div>
-      </div>
-
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none absolute top-0 left-0 h-3 w-3 border-t-2 border-l-2 border-[var(--pro-lime)] ${
-          motionPaused
-            ? "transition-none"
-            : "transition-[width,height] duration-200 group-hover:h-4 group-hover:w-4"
-        }`}
-      />
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none absolute right-0 bottom-0 h-3 w-3 border-r-2 border-b-2 border-[var(--pro-signal)] ${
-          motionPaused
-            ? "transition-none"
-            : "transition-[width,height] duration-200 group-hover:h-4 group-hover:w-4"
-        }`}
-      />
-    </div>
-  );
 }
 
 function EditorialSpecBoard({
@@ -237,6 +164,8 @@ function ProjectActions({
       <button
         type="button"
         tabIndex={tabIdx}
+        onMouseEnter={preloadProProjectModal}
+        onFocus={preloadProProjectModal}
         onClick={(event) => onOpenDetails(project.slug, event)}
         className={`pro-arrow-link inline-flex min-h-11 items-center gap-2.5 border border-[var(--pro-hairline-strong)] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-[var(--pro-ivory)] hover:border-[var(--pro-lime)] hover:text-[var(--pro-lime)] cursor-pointer ${transitionClass}`}
       >
@@ -296,9 +225,6 @@ export function ProProjects() {
   const [displayIndex, setDisplayIndex] = useState(0);
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
 
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const dialogPanelRef = useRef<HTMLDivElement>(null);
-  const closingRef = useRef(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const pinnedStageRef = useRef<HTMLDivElement>(null);
   const pinTriggerRef = useRef<ScrollTrigger | null>(null);
@@ -313,9 +239,11 @@ export function ProProjects() {
   const lockIdleTimerRef = useRef<number | null>(null);
   const lockMaxTimerRef = useRef<number | null>(null);
   const targetIndexRef = useRef(0);
+  const lastScrubStepRef = useRef(0);
   const slideDirRef = useRef<1 | -1>(1);
   const isExitingRef = useRef(false);
   const exitTweenRef = useRef<gsap.core.Tween | null>(null);
+  const recoveryTweenRef = useRef<gsap.core.Tween | null>(null);
   const enterTlRef = useRef<gsap.core.Timeline | null>(null);
   const prevAnimatedSlugRef = useRef<string | null>(null);
 
@@ -442,20 +370,37 @@ export function ProProjects() {
           scrub: 0.45,
           anticipatePin: 1,
           invalidateOnRefresh: true,
+          onToggle: (self) => {
+            if (stageProgressRef.current) {
+              stageProgressRef.current.style.willChange = self.isActive
+                ? "transform"
+                : "";
+            }
+          },
           onUpdate: (self) => {
             if (stageProgressRef.current) {
               stageProgressRef.current.style.transform = `scaleX(${self.progress.toFixed(4)})`;
             }
             if (navLockRef.current) return;
             const nextStep = stepFromProgress(self.progress, projects.length);
+            if (nextStep === lastScrubStepRef.current) return;
+            lastScrubStepRef.current = nextStep;
             setSlideState((prev) => applySlideStep(prev, nextStep));
           },
         });
 
         pinTriggerRef.current = st;
+        if (stageProgressRef.current) {
+          stageProgressRef.current.style.willChange = st.isActive
+            ? "transform"
+            : "";
+        }
 
         return () => {
           pinTriggerRef.current = null;
+          if (stageProgressRef.current) {
+            stageProgressRef.current.style.willChange = "";
+          }
           st.kill();
         };
       });
@@ -476,12 +421,15 @@ export function ProProjects() {
   useLayoutEffect(() => {
     slideDirRef.current = slideDir;
     targetIndexRef.current = activeSlide;
+    lastScrubStepRef.current = activeSlide;
   }, [activeSlide, slideDir]);
 
   useEffect(() => {
     if (isPinnedShowcase) return;
     exitTweenRef.current?.kill();
     exitTweenRef.current = null;
+    recoveryTweenRef.current?.kill();
+    recoveryTweenRef.current = null;
     enterTlRef.current?.kill();
     enterTlRef.current = null;
     isExitingRef.current = false;
@@ -499,6 +447,8 @@ export function ProProjects() {
     return () => {
       exitTweenRef.current?.kill();
       exitTweenRef.current = null;
+      recoveryTweenRef.current?.kill();
+      recoveryTweenRef.current = null;
       enterTlRef.current?.kill();
       enterTlRef.current = null;
       isExitingRef.current = false;
@@ -518,13 +468,17 @@ export function ProProjects() {
         exitTweenRef.current = null;
         isExitingRef.current = false;
         if (articleEl) {
-          gsap.to(articleEl, {
+          recoveryTweenRef.current?.kill();
+          recoveryTweenRef.current = gsap.to(articleEl, {
             opacity: 1,
             y: 0,
             duration: 0.2,
             ease: "power2.out",
             force3D: true,
             clearProps: "transform,opacity,willChange",
+            onComplete: () => {
+              recoveryTweenRef.current = null;
+            },
           });
         }
       }
@@ -541,6 +495,8 @@ export function ProProjects() {
       return () => window.cancelAnimationFrame(rafId);
     }
 
+    recoveryTweenRef.current?.kill();
+    recoveryTweenRef.current = null;
     enterTlRef.current?.kill();
     enterTlRef.current = null;
     isExitingRef.current = true;
@@ -580,12 +536,6 @@ export function ProProjects() {
       const visualEl = mediaEl?.querySelector<HTMLElement>(
         "[data-project-visual]",
       );
-      const titleEl = textEl?.querySelector<HTMLElement>("[data-stage-title]");
-      const metaEl = textEl?.querySelector<HTMLElement>("[data-stage-meta]");
-      const descEl = textEl?.querySelector<HTMLElement>("[data-stage-desc]");
-      const techEls = textEl
-        ? Array.from(textEl.querySelectorAll<HTMLElement>("[data-stage-tech]"))
-        : [];
       const actionsEl = textEl?.querySelector<HTMLElement>(
         "[data-stage-actions]",
       );
@@ -593,11 +543,7 @@ export function ProProjects() {
       const forwardClip = "inset(100% 0% 0% 0%)";
       const backwardClip = "inset(0% 0% 100% 0%)";
 
-      const tl = gsap.timeline({
-        defaults: {
-          clearProps: "transform,opacity,clipPath,willChange",
-        },
-      });
+      const tl = gsap.timeline();
       enterTlRef.current = tl;
 
       tl.fromTo(
@@ -609,11 +555,13 @@ export function ProProjects() {
           duration: 0.34,
           ease: "power2.out",
           force3D: true,
+          clearProps: "transform,opacity",
         },
         0,
       );
 
       if (wipeLineEl) {
+        wipeLineEl.style.willChange = "transform";
         tl.fromTo(
           wipeLineEl,
           {
@@ -638,6 +586,9 @@ export function ProProjects() {
             duration: 0.22,
             ease: "power2.in",
             force3D: true,
+            onComplete: () => {
+              wipeLineEl.style.willChange = "";
+            },
           },
           0.22,
         );
@@ -655,7 +606,7 @@ export function ProProjects() {
             clipPath: "inset(0% 0% 0% 0%)",
             duration: 0.46,
             ease: PRO_MOTION.ease.editorial,
-            force3D: true,
+            clearProps: "opacity,clipPath",
           },
           0.02,
         );
@@ -670,44 +621,15 @@ export function ProProjects() {
             duration: 0.54,
             ease: PRO_MOTION.ease.editorial,
             force3D: true,
+            clearProps: "transform",
           },
           0.02,
         );
       }
 
-      if (titleEl) {
+      if (textEl) {
         tl.fromTo(
-          titleEl,
-          { opacity: 0, y: 12 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.34,
-            ease: PRO_MOTION.ease.editorial,
-            force3D: true,
-          },
-          0.06,
-        );
-      }
-
-      if (metaEl) {
-        tl.fromTo(
-          metaEl,
-          { opacity: 0, y: 8 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.3,
-            ease: PRO_MOTION.ease.editorial,
-            force3D: true,
-          },
-          0.09,
-        );
-      }
-
-      if (descEl) {
-        tl.fromTo(
-          descEl,
+          textEl,
           { opacity: 0, y: 10 },
           {
             opacity: 1,
@@ -715,39 +637,25 @@ export function ProProjects() {
             duration: 0.34,
             ease: PRO_MOTION.ease.editorial,
             force3D: true,
+            clearProps: "transform,opacity",
           },
-          0.12,
-        );
-      }
-
-      if (techEls.length > 0) {
-        tl.fromTo(
-          techEls,
-          { opacity: 0, y: 6 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.28,
-            stagger: 0.022,
-            ease: PRO_MOTION.ease.editorial,
-            force3D: true,
-          },
-          0.16,
+          0.06,
         );
       }
 
       if (actionsEl) {
         tl.fromTo(
           actionsEl,
-          { opacity: 0, y: 8 },
+          { opacity: 0, y: 6 },
           {
             opacity: 1,
             y: 0,
-            duration: 0.3,
+            duration: 0.28,
             ease: PRO_MOTION.ease.editorial,
             force3D: true,
+            clearProps: "transform,opacity",
           },
-          0.2,
+          0.14,
         );
       }
 
@@ -755,13 +663,15 @@ export function ProProjects() {
         if (enterTlRef.current === tl) {
           enterTlRef.current = null;
         }
+        if (wipeLineEl) {
+          wipeLineEl.style.willChange = "";
+        }
         tl.kill();
       };
     },
     {
       scope: activeArticleRef,
       dependencies: [displayedStageProject?.slug, isPinnedShowcase],
-      revertOnUpdate: true,
     },
   );
 
@@ -831,32 +741,6 @@ export function ProProjects() {
     });
   }, [isPinnedShowcase, projects]);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (!activeSlug) {
-      if (dialog.open) dialog.close();
-      return;
-    }
-
-    const rootEl = document.documentElement;
-    const scrollbarWidth = window.innerWidth - rootEl.clientWidth;
-    const prevPaddingRight = rootEl.style.paddingRight;
-
-    if (scrollbarWidth > 0) {
-      rootEl.style.paddingRight = `${scrollbarWidth}px`;
-    }
-
-    if (!dialog.open) {
-      dialog.showModal();
-    }
-
-    return () => {
-      rootEl.style.paddingRight = prevPaddingRight;
-    };
-  }, [activeSlug]);
-
   function scrollToPinnedStep(idx: number) {
     const st = pinTriggerRef.current;
     const targetProject = projects[idx];
@@ -897,62 +781,13 @@ export function ProProjects() {
   }
 
   function openProject(slug: string, event: MouseEvent<HTMLButtonElement>) {
-    closingRef.current = false;
     triggerRef.current = event.currentTarget;
     setHighlightedProProject(slug);
     setActiveSlug(slug);
   }
 
-  function closeProject() {
-    const dialog = dialogRef.current;
-    if (!dialog || !dialog.open) return;
-
-    const panel = dialogPanelRef.current;
-    if (
-      motionDisabled ||
-      !panel ||
-      typeof panel.animate !== "function" ||
-      closingRef.current
-    ) {
-      closingRef.current = false;
-      dialog.close();
-      return;
-    }
-
-    closingRef.current = true;
-    const anim = panel.animate(
-      [
-        { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
-        { opacity: 0, transform: "translate3d(0, 10px, 0) scale(0.985)" },
-      ],
-      {
-        duration: 150,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-        fill: "forwards",
-      },
-    );
-
-    const finalizeClose = () => {
-      closingRef.current = false;
-      if (dialog.open) {
-        dialog.close();
-      }
-    };
-
-    anim.onfinish = finalizeClose;
-    anim.oncancel = finalizeClose;
-  }
-
-  function handleDialogClose() {
-    closingRef.current = false;
+  function handleCloseModal() {
     setActiveSlug(null);
-    triggerRef.current?.focus();
-  }
-
-  function handleBackdropClick(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === dialogRef.current) {
-      closeProject();
-    }
   }
 
   const transitionClass = motionDisabled
@@ -1064,7 +899,7 @@ export function ProProjects() {
                     <div
                       ref={stageProgressRef}
                       style={{ transform: "scaleX(0)" }}
-                      className="h-full w-full origin-left bg-gradient-to-r from-[var(--pro-signal)] to-[var(--pro-lime)] will-change-transform"
+                      className="h-full w-full origin-left bg-gradient-to-r from-[var(--pro-signal)] to-[var(--pro-lime)]"
                     />
                   </div>
                 </div>
@@ -1155,7 +990,7 @@ export function ProProjects() {
                         ref={activeWipeLineRef}
                         aria-hidden="true"
                         style={{ opacity: 0, transform: "scaleX(0)" }}
-                        className="pointer-events-none absolute top-0 inset-x-0 z-30 h-[2px] bg-gradient-to-r from-[var(--pro-signal)] via-[var(--pro-lime)] to-[var(--pro-signal)] will-change-transform"
+                        className="pointer-events-none absolute top-0 inset-x-0 z-30 h-[2px] bg-gradient-to-r from-[var(--pro-signal)] via-[var(--pro-lime)] to-[var(--pro-signal)]"
                       />
                       {displayedStageProject.previewImage ? (
                         <ProjectMediaFrame
@@ -1515,169 +1350,16 @@ export function ProProjects() {
         </div>
       </ProMotionScope>
 
-      {/* Accessible Project Detail Dialog */}
-      <dialog
-        ref={dialogRef}
-        onCancel={(event) => {
-          if (!motionDisabled) {
-            event.preventDefault();
-            closeProject();
-          }
-        }}
-        onClose={handleDialogClose}
-        onClick={handleBackdropClick}
-        aria-labelledby="pro-project-dialog-title"
-        className="m-auto w-[calc(100%-1.5rem)] max-w-3xl border border-[var(--pro-hairline-strong)] bg-[var(--pro-surface-1)] text-[var(--pro-ivory)] p-0 shadow-2xl backdrop:bg-black/80"
-      >
-        {activeProject && (
-          <div
-            ref={dialogPanelRef}
-            className={`flex max-h-[85dvh] flex-col gap-6 overflow-y-auto p-6 sm:p-8 ${
-              motionDisabled ? "" : "pro-dialog-enter"
-            }`}
-          >
-            <div className="flex items-start justify-between gap-4 border-b border-[var(--pro-hairline)] pb-5">
-              <div className="flex flex-col gap-1.5">
-                <span className="pro-kicker text-[var(--pro-signal)]">
-                  {activeProject.index} · {activeProject.category}
-                </span>
-                <h3
-                  id="pro-project-dialog-title"
-                  className="font-sans text-2xl sm:text-3xl font-bold tracking-tight text-[var(--pro-ivory)]"
-                >
-                  {activeProject.title}
-                </h3>
-                <p className="font-sans text-sm font-medium text-[var(--pro-lime)]">
-                  {activeProject.subtitle}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={closeProject}
-                aria-label={ui.projects.closeModal}
-                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center border border-[var(--pro-hairline-strong)] bg-[var(--pro-near-black)] font-mono text-sm font-semibold text-[var(--pro-ivory)] hover:border-[var(--pro-lime)] hover:text-[var(--pro-lime)] cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            {activeProject.previewImage && (
-              <ProjectMediaFrame
-                project={activeProject}
-                featuredLabel={ui.projects.featuredBadge}
-                motionPaused={motionDisabled}
-                sizes="(max-width: 767px) 92vw, 720px"
-              />
-            )}
-
-            <dl className="grid grid-cols-1 gap-4 border-b border-[var(--pro-hairline)] pb-5 sm:grid-cols-2">
-              <div className="flex flex-col gap-1">
-                <dt className="pro-kicker">{ui.projects.roleLabel}</dt>
-                <dd className="font-sans text-sm font-medium text-[var(--pro-ivory)]">
-                  {activeProject.role}
-                </dd>
-              </div>
-              <div className="flex flex-col gap-1">
-                <dt className="pro-kicker">{ui.projects.statusLabel}</dt>
-                <dd className="font-sans text-sm font-medium text-[var(--pro-ivory)]">
-                  {activeProject.status}
-                </dd>
-              </div>
-            </dl>
-
-            <div className="flex flex-col gap-2">
-              <h4 className="pro-kicker text-[var(--pro-lime)]">
-                {ui.projects.objectiveLabel}
-              </h4>
-              <p className="font-sans text-sm sm:text-base leading-relaxed text-[var(--pro-ivory-muted)]">
-                {activeProject.objective}
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-2.5">
-              <h4 className="pro-kicker text-[var(--pro-lime)]">
-                {ui.projects.featuresLabel}
-              </h4>
-              <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {activeProject.features.map((feature) => (
-                  <li
-                    key={feature}
-                    className="flex items-start gap-2.5 border-b border-[var(--pro-hairline)] py-2 font-sans text-xs sm:text-sm text-[var(--pro-ivory)]"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="mt-2 size-1 shrink-0 bg-[var(--pro-lime)]"
-                    />
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <h4 className="pro-kicker text-[var(--pro-lime)]">
-                {ui.projects.contributionLabel}
-              </h4>
-              <p className="font-sans text-sm leading-relaxed text-[var(--pro-ivory-muted)]">
-                {activeProject.contribution}
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <h4 className="pro-kicker text-[var(--pro-lime)]">
-                {ui.projects.stackLabel}
-              </h4>
-              <ul className="flex flex-wrap gap-2">
-                {activeProject.technologies.map((tech) => (
-                  <li
-                    key={tech}
-                    className="border border-[var(--pro-hairline-strong)] bg-[var(--pro-near-black)] px-2.5 py-1 font-mono text-xs text-[var(--pro-ivory)]"
-                  >
-                    {tech}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pro-hairline)] pt-5">
-              <div className="flex flex-wrap items-center gap-3">
-                {activeProject.liveUrl && (
-                  <a
-                    href={activeProject.liveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`inline-flex min-h-11 items-center gap-2 bg-[var(--pro-signal)] px-5 py-2 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-[var(--pro-near-black)] hover:bg-[var(--pro-lime)] ${transitionClass}`}
-                  >
-                    <span>{ui.projects.visitLive}</span>
-                    <span aria-hidden="true">↗</span>
-                  </a>
-                )}
-
-                {activeProject.repositoryUrl && (
-                  <a
-                    href={activeProject.repositoryUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`inline-flex min-h-11 items-center gap-2 border border-[var(--pro-hairline-strong)] px-5 py-2 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-[var(--pro-ivory)] hover:border-[var(--pro-signal)] hover:text-[var(--pro-signal)] ${transitionClass}`}
-                  >
-                    <span>{ui.projects.viewRepo}</span>
-                    <span aria-hidden="true">↗</span>
-                  </a>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={closeProject}
-                className="inline-flex min-h-11 items-center border border-[var(--pro-hairline-strong)] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-[var(--pro-ivory-muted)] hover:border-[var(--pro-lime)] hover:text-[var(--pro-ivory)] cursor-pointer"
-              >
-                {ui.projects.closeModal}
-              </button>
-            </div>
-          </div>
-        )}
-      </dialog>
+      {activeProject && (
+        <ProProjectDetailModal
+          project={activeProject}
+          ui={ui}
+          motionDisabled={motionDisabled}
+          transitionClass={transitionClass}
+          triggerRef={triggerRef}
+          onClose={handleCloseModal}
+        />
+      )}
     </section>
   );
 }

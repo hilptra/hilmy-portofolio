@@ -157,7 +157,7 @@ export function ProActivities() {
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`${actionLabel} — ${entry.organization} (${ui.contact.opensInNewTab})`}
-                          className={`pro-arrow-link inline-flex min-h-10 items-center gap-2 border border-[var(--pro-hairline-strong)] px-3.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-[var(--pro-ivory)] hover:border-[var(--pro-signal)] hover:text-[var(--pro-signal)] ${transitionClass}`}
+                          className={`pro-arrow-link inline-flex min-h-11 lg:min-h-10 items-center gap-2 border border-[var(--pro-hairline-strong)] px-3.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-[var(--pro-ivory)] hover:border-[var(--pro-signal)] hover:text-[var(--pro-signal)] ${transitionClass}`}
                         >
                           <span>{actionLabel}</span>
                           <span aria-hidden="true" className="pro-arrow-ne">

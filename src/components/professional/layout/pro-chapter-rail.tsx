@@ -48,17 +48,23 @@ export function ProChapterRail() {
     const fill = trackFillRef.current;
     if (!fill) return;
 
-    if (motionDisabled) {
-      const discreteRatio =
-        navItems.length > 0 ? (activeIndex + 1) / navItems.length : 0;
-      fill.style.transform = `scaleY(${discreteRatio.toFixed(4)})`;
-      return;
-    }
+    const desktopMq =
+      typeof window.matchMedia === "function"
+        ? window.matchMedia("(min-width: 1024px)")
+        : null;
 
     let rafId = 0;
+    let resizeObserver: ResizeObserver | null = null;
+    let activeListenersAttached = false;
 
     const syncTrack = () => {
       rafId = 0;
+      if (motionDisabled) {
+        const discreteRatio =
+          navItems.length > 0 ? (activeIndex + 1) / navItems.length : 0;
+        fill.style.transform = `scaleY(${discreteRatio.toFixed(4)})`;
+        return;
+      }
       const scrollable =
         document.documentElement.scrollHeight - window.innerHeight;
       const progress =
@@ -73,21 +79,58 @@ export function ProChapterRail() {
       rafId = window.requestAnimationFrame(syncTrack);
     };
 
-    syncTrack();
-    window.addEventListener("scroll", scheduleSync, { passive: true });
-    window.addEventListener("resize", scheduleSync, { passive: true });
+    const detachActiveTrack = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      resizeObserver?.disconnect();
+      resizeObserver = null;
+      if (activeListenersAttached) {
+        window.removeEventListener("scroll", scheduleSync);
+        window.removeEventListener("resize", scheduleSync);
+        activeListenersAttached = false;
+      }
+    };
 
-    let resizeObserver: ResizeObserver | null = null;
-    if ("ResizeObserver" in window) {
-      resizeObserver = new ResizeObserver(scheduleSync);
-      resizeObserver.observe(document.documentElement);
-    }
+    const attachActiveTrack = () => {
+      if (desktopMq && !desktopMq.matches) {
+        detachActiveTrack();
+        return;
+      }
+
+      if (motionDisabled) {
+        detachActiveTrack();
+        syncTrack();
+        return;
+      }
+
+      if (activeListenersAttached) {
+        scheduleSync();
+        return;
+      }
+
+      syncTrack();
+      window.addEventListener("scroll", scheduleSync, { passive: true });
+      window.addEventListener("resize", scheduleSync, { passive: true });
+      activeListenersAttached = true;
+
+      if ("ResizeObserver" in window && !resizeObserver) {
+        resizeObserver = new ResizeObserver(scheduleSync);
+        resizeObserver.observe(document.documentElement);
+      }
+    };
+
+    const onMediaChange = () => {
+      attachActiveTrack();
+    };
+
+    attachActiveTrack();
+    desktopMq?.addEventListener("change", onMediaChange);
 
     return () => {
-      if (rafId !== 0) window.cancelAnimationFrame(rafId);
-      resizeObserver?.disconnect();
-      window.removeEventListener("scroll", scheduleSync);
-      window.removeEventListener("resize", scheduleSync);
+      desktopMq?.removeEventListener("change", onMediaChange);
+      detachActiveTrack();
     };
   }, [activeIndex, motionDisabled, navItems.length]);
 
@@ -120,7 +163,9 @@ export function ProChapterRail() {
           <span
             ref={trackFillRef}
             style={{ transform: "scaleY(0)" }}
-            className="block h-full w-full origin-top bg-gradient-to-b from-[var(--pro-signal)] to-[var(--pro-lime)] will-change-transform"
+            className={`block h-full w-full origin-top bg-gradient-to-b from-[var(--pro-signal)] to-[var(--pro-lime)] ${
+              motionDisabled ? "" : "will-change-transform"
+            }`}
           />
         </div>
 

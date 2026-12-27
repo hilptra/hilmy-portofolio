@@ -9,9 +9,14 @@ import {
 } from "react";
 import type { ProfessionalSectionId } from "@/data/professional/navigation";
 import { useLocale } from "@/lib/i18n/locale-store";
-import { ScrollTrigger, SplitText, gsap, useGSAP } from "@/lib/motion/gsap";
+import { ScrollTrigger, gsap, useGSAP } from "@/lib/motion/gsap";
+import { SplitText } from "gsap/SplitText";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(SplitText);
+}
 
 let activeProSection: ProfessionalSectionId = "home";
 const sectionListeners = new Set<() => void>();
@@ -366,7 +371,7 @@ export function useProMagnetic<T extends HTMLElement>(
   useEffect(() => {
     const el = ref.current;
     if (!el || !enabled || motionDisabled || !isFinePointer) {
-      if (el) gsap.set(el, { clearProps: "transform" });
+      if (el && el.style.transform) el.style.removeProperty("transform");
       return;
     }
 
@@ -410,18 +415,41 @@ export function useProMagnetic<T extends HTMLElement>(
       el.removeEventListener("pointermove", onPointerMove);
       el.removeEventListener("pointerleave", onPointerLeave);
       el.removeEventListener("pointercancel", onPointerLeave);
-      gsap.set(el, { clearProps: "transform" });
+      if (el.style.transform) el.style.removeProperty("transform");
     };
   }, [ref, enabled, maxOffset, motionDisabled, isFinePointer]);
 }
 
+const CLEARABLE_STYLE_PROPS = [
+  "transform",
+  "opacity",
+  "clip-path",
+  "filter",
+  "min-width",
+  "will-change",
+] as const;
+
+/**
+ * Clears inline motion properties without initializing GSAP CSSPlugin on
+ * elements that have no inline styles (e.g., during reduced-motion mount).
+ */
+export function clearProInlineStyles(
+  elements: Iterable<HTMLElement>,
+  props: readonly string[] = CLEARABLE_STYLE_PROPS,
+): void {
+  for (const el of elements) {
+    if (el.style.length === 0) continue;
+    for (const prop of props) {
+      if (el.style.getPropertyValue(prop)) {
+        el.style.removeProperty(prop);
+      }
+    }
+  }
+}
+
 function clearAnimatedProps(root: HTMLElement) {
   const targets = root.querySelectorAll<HTMLElement>(ANIMATED_SELECTOR);
-  if (targets.length > 0) {
-    gsap.set(targets, {
-      clearProps: "transform,opacity,clipPath,scaleX,filter,minWidth,willChange",
-    });
-  }
+  clearProInlineStyles(targets);
 }
 
 interface ProMotionScopeProps {
@@ -441,8 +469,9 @@ export function ProMotionScope({ children, className }: ProMotionScopeProps) {
   const locale = useLocale();
 
   useEffect(() => {
+    if (motionDisabled) return;
     return scheduleProScrollRefresh();
-  }, [locale]);
+  }, [locale, motionDisabled]);
 
   useGSAP(
     () => {
@@ -457,8 +486,40 @@ export function ProMotionScope({ children, className }: ProMotionScopeProps) {
       const mm = gsap.matchMedia();
 
       mm.add(MOTION_ALLOWED_QUERY, () => {
-        const splits: SplitText[] = [];
+        let isCleanedUp = false;
+        const activeSplits = new Set<SplitText>();
+        const maskTriggers: ScrollTrigger[] = [];
+        const pendingMaskEls = new Set<HTMLElement>();
+        let maskFlushRaf = 0;
+        const revertHandles = new Set<() => void>();
         const scrambleCleanups: Array<() => void> = [];
+
+        // Batch-measure scramble element widths before any GSAP style writes occur
+        const scrambleTargets: Array<{
+          el: HTMLElement;
+          finalText: string;
+          lockedWidth: number;
+        }> = [];
+        const scrambleEls =
+          root.querySelectorAll<HTMLElement>("[data-pro-scramble]");
+        for (const el of scrambleEls) {
+          if (
+            el.hasAttribute("data-pro-mask") ||
+            el.hasAttribute("data-pro-blur") ||
+            el.dataset.proRevealed === "true"
+          ) {
+            continue;
+          }
+          const finalText = el.textContent ?? "";
+          if (!finalText.trim()) continue;
+          const rawWidth = Math.ceil(el.getBoundingClientRect().width);
+          const maxParentWidth = el.parentElement?.clientWidth || rawWidth;
+          scrambleTargets.push({
+            el,
+            finalText,
+            lockedWidth: Math.min(rawWidth, maxParentWidth),
+          });
+        }
 
         // 1. Single editorial block reveals
         const reveals = root.querySelectorAll<HTMLElement>("[data-pro-reveal]");
@@ -499,67 +560,90 @@ export function ProMotionScope({ children, className }: ProMotionScopeProps) {
 
         // 1b. Subtle Blur-to-Focus typography reveals for introductions, metadata & supporting copy
         const blurEls = root.querySelectorAll<HTMLElement>("[data-pro-blur]");
+        const blurTriggers: ScrollTrigger[] = [];
+        const blurTweens = new Set<gsap.core.Tween>();
+
         for (const el of blurEls) {
           if (el.dataset.proRevealed === "true") continue;
           const isHero = el.dataset.proBlur === "hero";
 
-          gsap.fromTo(
-            el,
-            { y: 12, opacity: 0, filter: "blur(5px)" },
-            {
-              y: 0,
-              opacity: 1,
-              filter: "blur(0px)",
-              duration: PRO_MOTION.duration.reveal,
-              ease: PRO_MOTION.ease.editorial,
-              force3D: true,
-              clearProps: "transform,opacity,filter,willChange",
-              onStart: () => {
-                el.style.willChange = "transform, opacity, filter";
+          const runBlurTween = () => {
+            if (!el.isConnected || el.dataset.proRevealed === "true") return;
+            const tween = gsap.fromTo(
+              el,
+              { y: 12, opacity: 0, filter: "blur(5px)" },
+              {
+                y: 0,
+                opacity: 1,
+                filter: "blur(0px)",
+                duration: PRO_MOTION.duration.reveal,
+                ease: PRO_MOTION.ease.editorial,
+                force3D: true,
+                clearProps: "transform,opacity,filter,willChange",
+                onStart: () => {
+                  el.style.willChange = "transform, opacity, filter";
+                },
+                onComplete: () => {
+                  blurTweens.delete(tween);
+                  el.dataset.proRevealed = "true";
+                },
               },
-              onComplete: () => {
+            );
+            blurTweens.add(tween);
+          };
+
+          if (isHero) {
+            runBlurTween();
+            continue;
+          }
+
+          // Defer filter/willChange allocation until scrolled into viewport
+          gsap.set(el, { y: 12, opacity: 0 });
+
+          const st = ScrollTrigger.create({
+            trigger: el,
+            start: PRO_MOTION.scrollStart,
+            once: true,
+            onEnter: () => {
+              // Skip blur animation if element is already scrolled past above viewport
+              if (el.getBoundingClientRect().bottom <= 0) {
+                gsap.set(el, {
+                  clearProps: "transform,opacity,filter,willChange",
+                });
                 el.dataset.proRevealed = "true";
-              },
-              ...(isHero
-                ? {}
-                : {
-                    scrollTrigger: {
-                      trigger: el,
-                      start: PRO_MOTION.scrollStart,
-                      once: true,
-                    },
-                  }),
+                return;
+              }
+              runBlurTween();
             },
-          );
+          });
+          blurTriggers.push(st);
         }
 
         // 1c. Restrained Text Scramble / Decrypt for monospace kickers & selected short editorial labels
-        const scrambleEls =
-          root.querySelectorAll<HTMLElement>("[data-pro-scramble]");
-        for (const el of scrambleEls) {
-          if (el.hasAttribute("data-pro-mask") || el.hasAttribute("data-pro-blur")) {
-            continue;
-          }
+        for (const { el, finalText, lockedWidth } of scrambleTargets) {
           if (el.dataset.proRevealed === "true") continue;
-
-          const finalText = el.textContent ?? "";
-          if (!finalText.trim()) continue;
 
           const len = finalText.length;
           const isHero = el.dataset.proScramble === "hero";
           const progressState = { p: 0 };
           let lastTickStep = -1;
           let activeVisualSpan: HTMLSpanElement | null = null;
+          let isRestored = false;
 
           const restoreFinal = () => {
+            if (isRestored) return;
+            isRestored = true;
             activeVisualSpan = null;
             if (!el.isConnected) return;
-            el.style.minWidth = "";
-            el.style.willChange = "";
+            if (el.style.minWidth) {
+              el.style.minWidth = "";
+            }
             if (el.textContent !== finalText) {
               el.textContent = finalText;
             }
-            el.removeAttribute("aria-label");
+            if (el.hasAttribute("aria-label")) {
+              el.removeAttribute("aria-label");
+            }
           };
           scrambleCleanups.push(restoreFinal);
 
@@ -568,25 +652,22 @@ export function ProMotionScope({ children, className }: ProMotionScopeProps) {
             duration: 0.56,
             ease: "power2.out",
             onStart: () => {
-              const rawWidth = Math.ceil(el.getBoundingClientRect().width);
-              const maxParentWidth = el.parentElement?.clientWidth || rawWidth;
-              const lockedWidth = Math.min(rawWidth, maxParentWidth);
+              if (isCleanedUp || el.dataset.proRevealed === "true") return;
+              isRestored = false;
               if (lockedWidth > 0) {
                 el.style.minWidth = `${lockedWidth}px`;
               }
-              el.style.willChange = "opacity";
               el.setAttribute("aria-label", finalText);
 
               const span = document.createElement("span");
               span.setAttribute("aria-hidden", "true");
-              span.textContent = finalText;
               el.textContent = "";
               el.appendChild(span);
               activeVisualSpan = span;
               lastTickStep = -1;
             },
             onUpdate: () => {
-              if (!activeVisualSpan) return;
+              if (!activeVisualSpan || isRestored) return;
               const p = progressState.p;
               // Step character cycling gently (~44ms cadence) to avoid high-frequency strobing
               const step = Math.floor(p * 13);
@@ -646,7 +727,7 @@ export function ProMotionScope({ children, className }: ProMotionScopeProps) {
               stagger: PRO_MOTION.stagger.normal,
               ease: PRO_MOTION.ease.editorial,
               force3D: true,
-              clearProps: "transform,opacity,willChange",
+              clearProps: "transform,opacity",
               onComplete: () => {
                 group.dataset.proRevealed = "true";
                 for (const item of items) {
@@ -675,7 +756,7 @@ export function ProMotionScope({ children, className }: ProMotionScopeProps) {
               duration: PRO_MOTION.duration.line,
               ease: PRO_MOTION.ease.expo,
               force3D: true,
-              clearProps: "transform,willChange",
+              clearProps: "transform",
               onComplete: () => {
                 line.dataset.proRevealed = "true";
               },
@@ -688,30 +769,75 @@ export function ProMotionScope({ children, className }: ProMotionScopeProps) {
           );
         }
 
-        // 4. Dynamic SplitText line reveal (`[data-pro-mask]`)
-        const maskedEls = root.querySelectorAll<HTMLElement>("[data-pro-mask]");
-        for (const el of maskedEls) {
-          if (el.dataset.proRevealed === "true") continue;
+        const scheduleSplitRevert = (instance: SplitText) => {
+          // Stop ResizeObserver & font listeners immediately once reveal completes
+          instance.kill();
+          // Defer DOM unwrap until idle so scroll frames never incur mid-scroll DOM invalidation
+          let cancelScheduled: () => void = () => {};
+          const runRevert = () => {
+            revertHandles.delete(cancelScheduled);
+            if (!isCleanedUp) {
+              instance.revert();
+              activeSplits.delete(instance);
+            }
+          };
 
-          // Split lines dynamically with responsive autoSplit & semantic aria preservation
+          if (typeof window.requestIdleCallback === "function") {
+            const idleId = window.requestIdleCallback(runRevert, {
+              timeout: 600,
+            });
+            cancelScheduled = () => window.cancelIdleCallback(idleId);
+          } else {
+            const timerId = window.setTimeout(runRevert, 120);
+            cancelScheduled = () => window.clearTimeout(timerId);
+          }
+          revertHandles.add(cancelScheduled);
+        };
+
+        // 4. Lazy SplitText line reveal (`[data-pro-mask]`): batch viewport-entry checks
+        // per frame, defer splitting until entry, and release observers immediately on completion.
+        const maskedEls = root.querySelectorAll<HTMLElement>("[data-pro-mask]");
+        const startMaskedReveal = (el: HTMLElement) => {
+          if (isCleanedUp || !el.isConnected || el.dataset.proRevealed === "true") {
+            return;
+          }
+
+          if (!el.textContent?.trim()) {
+            el.style.removeProperty("opacity");
+            el.dataset.proRevealed = "true";
+            return;
+          }
+
           const split = SplitText.create(el, {
             type: "lines",
             mask: "lines",
             aria: "auto",
             autoSplit: true,
-            deepSlice: true,
+            deepSlice: el.childElementCount > 0,
             linesClass: "pro-split-line",
             onSplit: (self) => {
-              if (el.dataset.proRevealed === "true") {
+              if (
+                isCleanedUp ||
+                !el.isConnected ||
+                el.dataset.proRevealed === "true"
+              ) {
                 gsap.set(self.lines, {
                   yPercent: 0,
                   opacity: 1,
                   clearProps: "transform,opacity,willChange",
                 });
+                el.style.removeProperty("opacity");
                 return;
               }
 
-              return gsap.fromTo(
+              if (self.lines.length === 0) {
+                el.style.removeProperty("opacity");
+                el.dataset.proRevealed = "true";
+                scheduleSplitRevert(self);
+                return;
+              }
+
+              const tween = gsap.fromTo(
                 self.lines,
                 {
                   yPercent: 108,
@@ -736,17 +862,72 @@ export function ProMotionScope({ children, className }: ProMotionScopeProps) {
                     for (const line of self.lines) {
                       (line as HTMLElement).dataset.proRevealed = "true";
                     }
-                  },
-                  scrollTrigger: {
-                    trigger: el,
-                    start: PRO_MOTION.scrollStart,
-                    once: true,
+                    scheduleSplitRevert(self);
                   },
                 },
               );
+
+              // Reveal wrapper only after lines hold their initial hidden offset
+              el.style.removeProperty("opacity");
+              return tween;
             },
           });
-          splits.push(split);
+
+          if (split.isSplit && !isCleanedUp) {
+            activeSplits.add(split);
+          } else {
+            split.revert();
+          }
+        };
+
+        const flushPendingMasks = () => {
+          maskFlushRaf = 0;
+          if (isCleanedUp || pendingMaskEls.size === 0) return;
+
+          const batch = Array.from(pendingMaskEls);
+          pendingMaskEls.clear();
+
+          // Phase 1 (read-only): classify all queued headings before any SplitText DOM writes
+          const aboveViewport: HTMLElement[] = [];
+          const visibleHeadings: HTMLElement[] = [];
+          for (const el of batch) {
+            if (!el.isConnected || el.dataset.proRevealed === "true") continue;
+            if (el.getBoundingClientRect().bottom <= 0) {
+              aboveViewport.push(el);
+            } else {
+              visibleHeadings.push(el);
+            }
+          }
+
+          // Phase 2 (writes): skip off-screen headings, split only visible headings
+          for (const el of aboveViewport) {
+            el.style.removeProperty("opacity");
+            el.dataset.proRevealed = "true";
+          }
+          for (const el of visibleHeadings) {
+            startMaskedReveal(el);
+          }
+        };
+
+        for (const el of maskedEls) {
+          if (el.dataset.proRevealed === "true") continue;
+
+          // Hide unsplit heading until ScrollTrigger entry without initializing GSAP CSSPlugin
+          el.style.opacity = "0";
+
+          const st = ScrollTrigger.create({
+            trigger: el,
+            start: PRO_MOTION.scrollStart,
+            once: true,
+            onEnter: () => {
+              if (isCleanedUp || el.dataset.proRevealed === "true") return;
+              pendingMaskEls.add(el);
+              if (maskFlushRaf === 0) {
+                maskFlushRaf = window.requestAnimationFrame(flushPendingMasks);
+              }
+            },
+          });
+          maskTriggers.push(st);
         }
 
         // 6. Masked editorial media reveal (`[data-pro-image-reveal]`) for natural-flow image frames
@@ -831,7 +1012,7 @@ export function ProMotionScope({ children, className }: ProMotionScopeProps) {
               stagger: 0.08,
               ease: PRO_MOTION.ease.expo,
               force3D: true,
-              clearProps: "transform,opacity,willChange",
+              clearProps: "transform,opacity",
               onComplete: () => {
                 group.dataset.proRevealed = "true";
                 for (const row of rows) {
@@ -848,9 +1029,30 @@ export function ProMotionScope({ children, className }: ProMotionScopeProps) {
         }
 
         return () => {
-          for (const s of splits) {
+          isCleanedUp = true;
+          if (maskFlushRaf !== 0) {
+            window.cancelAnimationFrame(maskFlushRaf);
+            maskFlushRaf = 0;
+          }
+          pendingMaskEls.clear();
+          for (const cancelRevert of revertHandles) {
+            cancelRevert();
+          }
+          revertHandles.clear();
+          for (const st of blurTriggers) {
+            st.kill();
+          }
+          for (const tween of blurTweens) {
+            tween.kill();
+          }
+          blurTweens.clear();
+          for (const st of maskTriggers) {
+            st.kill();
+          }
+          for (const s of activeSplits) {
             s.revert();
           }
+          activeSplits.clear();
           for (const cleanupScramble of scrambleCleanups) {
             cleanupScramble();
           }

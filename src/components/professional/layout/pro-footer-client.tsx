@@ -73,7 +73,7 @@ export function ProFooterClient({ year }: ProFooterClientProps) {
               <a
                 href={contact.primaryEmail.href}
                 aria-label={`${contact.primaryEmail.label}: ${contact.primaryEmail.value}`}
-                className={`font-sans text-lg sm:text-xl font-semibold tracking-tight text-[var(--pro-lime)] border-b border-[var(--pro-lime)]/50 pb-1 hover:border-[var(--pro-lime)] hover:text-[var(--pro-ivory)] break-all ${transitionClass}`}
+                className={`inline-flex min-h-11 items-center font-sans text-lg sm:text-xl font-semibold tracking-tight text-[var(--pro-lime)] border-b border-[var(--pro-lime)]/50 pb-1 hover:border-[var(--pro-lime)] hover:text-[var(--pro-ivory)] break-all ${transitionClass}`}
               >
                 {contact.primaryEmail.value}
               </a>
@@ -147,7 +147,7 @@ export function ProFooterClient({ year }: ProFooterClientProps) {
                       <Link
                         href={item.href}
                         onClick={(event) => handleSectionJump(event, item.href)}
-                        className={`inline-flex min-h-10 items-center gap-2 font-sans text-sm text-[var(--pro-ivory-muted)] hover:text-[var(--pro-lime)] ${transitionClass}`}
+                        className={`inline-flex min-h-11 lg:min-h-10 items-center gap-2 font-sans text-sm text-[var(--pro-ivory-muted)] hover:text-[var(--pro-lime)] ${transitionClass}`}
                       >
                         <span className="font-mono text-[11px] text-[var(--pro-ivory-subtle)] tabular-nums">
                           {String(idx + 1).padStart(2, "0")}
@@ -204,8 +204,9 @@ export function ProFooterClient({ year }: ProFooterClientProps) {
             <div className="flex flex-wrap items-center gap-4">
               <Link
                 href="/"
+                prefetch={false}
                 aria-label={ui.modeSwitcher.toRpgAria}
-                className={`pro-arrow-link inline-flex min-h-10 items-center gap-2 border border-[var(--pro-hairline-strong)] px-3.5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--pro-ivory)] hover:border-[var(--pro-signal)] hover:bg-[var(--pro-signal)] hover:text-[var(--pro-near-black)] ${transitionClass}`}
+                className={`pro-arrow-link inline-flex min-h-11 lg:min-h-10 items-center gap-2 border border-[var(--pro-hairline-strong)] px-3.5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--pro-ivory)] hover:border-[var(--pro-signal)] hover:bg-[var(--pro-signal)] hover:text-[var(--pro-near-black)] ${transitionClass}`}
               >
                 <span
                   aria-hidden="true"
@@ -220,7 +221,7 @@ export function ProFooterClient({ year }: ProFooterClientProps) {
               <Link
                 href="#home"
                 onClick={(event) => handleSectionJump(event, "#home")}
-                className={`pro-arrow-link inline-flex min-h-10 items-center gap-1.5 font-mono text-xs text-[var(--pro-ivory-muted)] hover:text-[var(--pro-lime)] ${transitionClass}`}
+                className={`pro-arrow-link inline-flex min-h-11 lg:min-h-10 items-center gap-1.5 font-mono text-xs text-[var(--pro-ivory-muted)] hover:text-[var(--pro-lime)] ${transitionClass}`}
               >
                 <span>{ui.footer.backToTop}</span>
                 <span aria-hidden="true" className="pro-arrow-n">
