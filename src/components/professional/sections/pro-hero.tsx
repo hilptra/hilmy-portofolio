@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   useRef,
-  useSyncExternalStore,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
@@ -17,6 +16,7 @@ import {
   PRO_MOTION,
   prefersProMotionAllowed,
   scrollToProTarget,
+  useFinePointer,
   useProMagnetic,
   useProMotionDisabled,
 } from "@/components/professional/motion/pro-motion";
@@ -37,35 +37,13 @@ const ProLiquidBlob = dynamic(
   { ssr: false },
 );
 
-const FINE_POINTER_QUERY = "(hover: hover) and (pointer: fine)";
-
-function subscribeFinePointer(listener: () => void) {
-  if (typeof window === "undefined") return () => {};
-  const mq = window.matchMedia(FINE_POINTER_QUERY);
-  mq.addEventListener("change", listener);
-  return () => mq.removeEventListener("change", listener);
-}
-
-function getFinePointerSnapshot(): boolean {
-  if (typeof window === "undefined") return false;
-  return window.matchMedia(FINE_POINTER_QUERY).matches;
-}
-
-function getFinePointerServerSnapshot(): boolean {
-  return false;
-}
-
 export function ProHero() {
   const locale = useLocale();
   const ui = getProfessionalUi(locale);
   const about = getProfessionalAbout(locale);
   const contact = getProfessionalContact(locale);
   const motionPaused = useProMotionDisabled();
-  const isFinePointer = useSyncExternalStore(
-    subscribeFinePointer,
-    getFinePointerSnapshot,
-    getFinePointerServerSnapshot,
-  );
+  const isFinePointer = useFinePointer();
 
   const heroRef = useRef<HTMLElement>(null);
   const textParallaxRef = useRef<HTMLDivElement>(null);
@@ -135,7 +113,7 @@ export function ProHero() {
         pointerNormRef.current = { x: 0, y: 0, active: false };
         if (clearTargets.length > 0) {
           gsap.set(clearTargets, {
-            clearProps: "transform,opacity,clipPath,willChange",
+            clearProps: "transform,opacity,clipPath,filter,willChange",
           });
         }
         return;
@@ -147,7 +125,7 @@ export function ProHero() {
         const tl = gsap.timeline({
           defaults: {
             ease: PRO_MOTION.ease.editorial,
-            clearProps: "transform,opacity,clipPath,willChange",
+            clearProps: "transform,opacity,clipPath,filter,willChange",
           },
         });
 
@@ -165,7 +143,7 @@ export function ProHero() {
             maskLines,
             {
               clipPath: "inset(0% 0% 100% 0%)",
-              yPercent: 34,
+              yPercent: 105,
               opacity: 0,
             },
             {
@@ -173,7 +151,7 @@ export function ProHero() {
               yPercent: 0,
               opacity: 1,
               duration: PRO_MOTION.duration.line,
-              stagger: 0.08,
+              stagger: 0.085,
               ease: PRO_MOTION.ease.expo,
               force3D: true,
             },
@@ -215,8 +193,17 @@ export function ProHero() {
         if (roleEl) {
           tl.fromTo(
             roleEl,
-            { y: 18, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.6, force3D: true },
+            { y: 14, opacity: 0, filter: "blur(5px)" },
+            {
+              y: 0,
+              opacity: 1,
+              filter: "blur(0px)",
+              duration: 0.65,
+              force3D: true,
+              onStart: () => {
+                roleEl.style.willChange = "transform, opacity, filter";
+              },
+            },
             0.22,
           );
         }
@@ -224,8 +211,17 @@ export function ProHero() {
         if (summaryEl) {
           tl.fromTo(
             summaryEl,
-            { y: 16, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.6, force3D: true },
+            { y: 12, opacity: 0, filter: "blur(5px)" },
+            {
+              y: 0,
+              opacity: 1,
+              filter: "blur(0px)",
+              duration: 0.68,
+              force3D: true,
+              onStart: () => {
+                summaryEl.style.willChange = "transform, opacity, filter";
+              },
+            },
             0.3,
           );
         }
@@ -320,7 +316,7 @@ export function ProHero() {
         mm.revert();
         if (clearTargets.length > 0) {
           gsap.set(clearTargets, {
-            clearProps: "transform,opacity,clipPath,willChange",
+            clearProps: "transform,opacity,clipPath,filter,willChange",
           });
         }
       };
@@ -405,14 +401,18 @@ export function ProHero() {
               id="pro-home-title"
               className="pro-display-hero uppercase text-[var(--pro-ivory)]"
             >
-              <span data-hero-mask-line className="block">
-                {firstName}
+              <span className="block overflow-hidden pb-[0.08em] -mb-[0.08em]">
+                <span data-hero-mask-line className="block">
+                  {firstName}
+                </span>
               </span>
-              <span
-                data-hero-mask-line
-                className="block text-[var(--pro-lime)] md:pl-12 lg:pl-20"
-              >
-                {lastName}
+              <span className="block overflow-hidden pb-[0.08em] -mb-[0.08em]">
+                <span
+                  data-hero-mask-line
+                  className="block text-[var(--pro-lime)] md:pl-12 lg:pl-20"
+                >
+                  {lastName}
+                </span>
               </span>
             </h1>
 
@@ -440,6 +440,7 @@ export function ProHero() {
               <Link
                 ref={primaryCtaRef}
                 href="#projects"
+                data-cursor="open"
                 onClick={(event) => handleSectionJump(event, "#projects")}
                 className={`pro-arrow-link inline-flex min-h-12 items-center gap-3 bg-[var(--pro-signal)] px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[var(--pro-near-black)] hover:bg-[var(--pro-lime)] ${transitionClass}`}
               >
@@ -451,6 +452,7 @@ export function ProHero() {
 
               <Link
                 href="#contact"
+                data-cursor="open"
                 onClick={(event) => handleSectionJump(event, "#contact")}
                 className={`inline-flex min-h-12 items-center gap-2.5 border border-[var(--pro-hairline-strong)] px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[var(--pro-ivory)] hover:border-[var(--pro-lime)] hover:text-[var(--pro-lime)] ${transitionClass}`}
               >
@@ -475,6 +477,7 @@ export function ProHero() {
               <div ref={portraitParallaxRef}>
                 <div
                   ref={portraitDriftRef}
+                  data-cursor="view"
                   className="relative aspect-[4/4.6] sm:aspect-[3/4] w-full overflow-hidden bg-[var(--pro-surface-1)]"
                 >
                   <Image
@@ -526,6 +529,7 @@ export function ProHero() {
               <a
                 key={item.label}
                 href={item.href}
+                data-cursor="open"
                 target={item.external ? "_blank" : undefined}
                 rel={item.external ? "noopener noreferrer" : undefined}
                 className={`pro-arrow-link inline-flex min-h-10 items-center gap-1.5 font-mono text-xs uppercase tracking-[0.1em] text-[var(--pro-ivory-muted)] hover:text-[var(--pro-lime)] ${transitionClass}`}
@@ -545,6 +549,7 @@ export function ProHero() {
 
           <Link
             href="#about"
+            data-cursor="open"
             onClick={(event) => handleSectionJump(event, "#about")}
             className={`pro-arrow-link inline-flex min-h-10 items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--pro-ivory-muted)] hover:text-[var(--pro-lime)] ${transitionClass}`}
           >

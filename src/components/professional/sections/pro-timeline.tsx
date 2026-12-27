@@ -138,14 +138,15 @@ export function ProTimeline() {
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-4">
               <span
-                className="pro-kicker text-[var(--pro-signal)]"
-                data-pro-reveal
+                key={`timeline-eyebrow-${locale}`}
+                className="pro-kicker text-[var(--pro-signal)] inline-block tabular-nums"
+                data-pro-scramble
               >
                 05 / {ui.timeline.eyebrow}
               </span>
               <span
                 className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--pro-ivory-subtle)]"
-                data-pro-reveal
+                data-pro-blur
               >
                 {ui.timeline.experienceHeading} & {ui.timeline.educationHeading}
               </span>
@@ -153,6 +154,7 @@ export function ProTimeline() {
 
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <h2
+                key={`timeline-title-${locale}`}
                 id="pro-experience-title"
                 data-pro-mask
                 className="pro-display-section text-[var(--pro-ivory)]"
@@ -161,7 +163,7 @@ export function ProTimeline() {
               </h2>
 
               <p
-                data-pro-reveal
+                data-pro-blur
                 className="font-sans text-sm sm:text-base leading-relaxed text-[var(--pro-ivory-muted)] max-w-md"
               >
                 {ui.timeline.subtitle}
@@ -177,7 +179,11 @@ export function ProTimeline() {
 
           {/* Part A: Chronological Experience Index */}
           <div className="flex flex-col gap-5">
-            <h3 className="pro-kicker" data-pro-reveal>
+            <h3
+              key={`timeline-exp-heading-${locale}`}
+              className="pro-kicker inline-block"
+              data-pro-scramble
+            >
               {ui.timeline.experienceHeading}
             </h3>
 
@@ -258,7 +264,11 @@ export function ProTimeline() {
                     {/* Right Column: Role, Organization, Factual Description & Expandable Scope */}
                     <div className="lg:col-span-8 flex flex-col gap-4">
                       <div className="flex flex-col gap-1">
-                        <h4 className="font-sans text-xl sm:text-2xl font-bold tracking-tight text-[var(--pro-ivory)]">
+                        <h4
+                          key={`${locale}-${item.id}`}
+                          data-pro-mask
+                          className="font-sans text-xl sm:text-2xl font-bold tracking-tight text-[var(--pro-ivory)]"
+                        >
                           {item.role}
                         </h4>
                         <p
@@ -272,7 +282,10 @@ export function ProTimeline() {
                         </p>
                       </div>
 
-                      <p className="font-sans text-sm sm:text-base leading-relaxed text-[var(--pro-ivory-muted)] max-w-2xl">
+                      <p
+                        data-pro-blur
+                        className="font-sans text-sm sm:text-base leading-relaxed text-[var(--pro-ivory-muted)] max-w-2xl"
+                      >
                         {item.summary}
                       </p>
 
@@ -342,7 +355,11 @@ export function ProTimeline() {
           {education.length > 0 && (
             <div className="flex flex-col gap-5">
               <div className="flex items-center justify-between gap-4">
-                <h3 className="pro-kicker text-[var(--pro-lime)]" data-pro-reveal>
+                <h3
+                  key={`timeline-edu-heading-${locale}`}
+                  className="pro-kicker text-[var(--pro-lime)] inline-block"
+                  data-pro-scramble
+                >
                   {ui.timeline.educationHeading}
                 </h3>
                 <div
@@ -384,13 +401,20 @@ export function ProTimeline() {
                       data-pro-stagger-item
                       className="lg:col-span-8 flex flex-col gap-2"
                     >
-                      <h4 className="font-sans text-xl sm:text-2xl font-bold tracking-tight text-[var(--pro-ivory)]">
+                      <h4
+                        key={`${locale}-${edu.id}`}
+                        data-pro-mask
+                        className="font-sans text-xl sm:text-2xl font-bold tracking-tight text-[var(--pro-ivory)]"
+                      >
                         {edu.degree}
                       </h4>
                       <p className="font-sans text-sm sm:text-base font-semibold text-[var(--pro-lime)]">
                         {edu.institution}
                       </p>
-                      <p className="font-sans text-sm sm:text-base leading-relaxed text-[var(--pro-ivory-muted)] max-w-2xl pt-1">
+                      <p
+                        data-pro-blur
+                        className="font-sans text-sm sm:text-base leading-relaxed text-[var(--pro-ivory-muted)] max-w-2xl pt-1"
+                      >
                         {edu.summary}
                       </p>
                     </div>

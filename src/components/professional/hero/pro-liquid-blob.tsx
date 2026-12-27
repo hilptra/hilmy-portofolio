@@ -3,8 +3,20 @@
 import { getImageProps } from "next/image";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
-import { useProMotionDisabled } from "@/components/professional/motion/pro-motion";
-import { useDocumentVisible } from "@/lib/motion/global-motion";
+import {
+  createPencilBakeContext,
+  runLuminanceRows,
+  runPencilPass1Rows,
+  runPencilPass2Rows,
+} from "@/components/professional/hero/colored-pencil-bake";
+import type {
+  PencilWorkerRequest,
+  PencilWorkerResponse,
+} from "@/components/professional/hero/colored-pencil.worker";
+import {
+  useFinePointer,
+  useProMotionDisabled,
+} from "@/components/professional/motion/pro-motion";
 
 interface ProLiquidBlobProps {
   src: string;
@@ -163,388 +175,55 @@ function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
-function clampByte(v: number): number {
-  return v < 0 ? 0 : v > 255 ? 255 : Math.round(v);
-}
-
-function hash2D(x: number, y: number): number {
-  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
-  return n - Math.floor(n);
-}
-
-function smoothNoise2D(x: number, y: number): number {
-  const ix = Math.floor(x);
-  const iy = Math.floor(y);
-  const fx = x - ix;
-  const fy = y - iy;
-  const ux = fx * fx * (3 - 2 * fx);
-  const uy = fy * fy * (3 - 2 * fy);
-
-  const a = hash2D(ix, iy);
-  const b = hash2D(ix + 1, iy);
-  const c = hash2D(ix, iy + 1);
-  const d = hash2D(ix + 1, iy + 1);
-
-  return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
-}
-
-function smoothstep(edge0: number, edge1: number, x: number): number {
-  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
-  return t * t * (3 - 2 * t);
-}
-
-function sampleLuminanceGrad(
-  lum: Float32Array,
+function createColoredPencilDataTexture(
+  buffer: ArrayBuffer,
   width: number,
   height: number,
-  x: number,
-  y: number,
-  step: number,
-): { gx: number; gy: number; grad: number } {
-  const xLt = x >= step ? x - step : 0;
-  const xRt = x + step < width ? x + step : width - 1;
-  const yUp = y >= step ? y - step : 0;
-  const yDn = y + step < height ? y + step : height - 1;
-
-  const tl = lum[yUp * width + xLt];
-  const tc = lum[yUp * width + x];
-  const tr = lum[yUp * width + xRt];
-  const ml = lum[y * width + xLt];
-  const mr = lum[y * width + xRt];
-  const bl = lum[yDn * width + xLt];
-  const bc = lum[yDn * width + x];
-  const br = lum[yDn * width + xRt];
-
-  const gx = -tl + tr - 2 * ml + 2 * mr - bl + br;
-  const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
-  return { gx, gy, grad: Math.hypot(gx, gy) };
+): THREE.DataTexture {
+  const tex = new THREE.DataTexture(
+    new Uint8ClampedArray(buffer),
+    width,
+    height,
+    THREE.RGBAFormat,
+    THREE.UnsignedByteType,
+    THREE.UVMapping,
+    THREE.ClampToEdgeWrapping,
+    THREE.ClampToEdgeWrapping,
+    THREE.LinearFilter,
+    THREE.LinearFilter,
+  );
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.flipY = true;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  return tex;
 }
 
-/**
- * Generates a one-time bold hand-drawn colored-pencil derivative texture:
- * - Light edge-preserving smoothing tames sensor noise while keeping fine strokes & features crisp.
- * - Multi-scale Sobel tangents steer bold, elongated pencil strokes along hair, jawline, glasses & collar.
- * - Dual-angle cross-hatching carves rich shading into shadows & midtones while leaving highlights clean.
- * - Organic cold-press paper fibers show naturally between pigment strokes, paired with warm umber contours.
- */
-function createColoredPencilTexture(
+function extractImageDataOnTempCanvas(
   img: HTMLImageElement,
-): { texture: THREE.CanvasTexture; canvas: HTMLCanvasElement } | null {
-  const width = img.naturalWidth || img.width;
-  const height = img.naturalHeight || img.height;
-  if (width <= 0 || height <= 0) return null;
+  width: number,
+  height: number,
+): ImageData | null {
+  const tempCanvas = document.createElement("canvas");
+  tempCanvas.width = width;
+  tempCanvas.height = height;
 
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const ctx = tempCanvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) {
-    canvas.width = 0;
-    canvas.height = 0;
+    tempCanvas.width = 0;
+    tempCanvas.height = 0;
     return null;
   }
 
-  ctx.drawImage(img, 0, 0, width, height);
-
-  let imageData: ImageData;
   try {
-    imageData = ctx.getImageData(0, 0, width, height);
+    ctx.drawImage(img, 0, 0, width, height);
+    return ctx.getImageData(0, 0, width, height);
   } catch {
-    canvas.width = 0;
-    canvas.height = 0;
     return null;
+  } finally {
+    tempCanvas.width = 0;
+    tempCanvas.height = 0;
   }
-
-  const src = imageData.data;
-  const total = width * height;
-  // Normalize stroke & grain pitch to CSS display width (~420px portrait) so pencil marks survive HiDPI downsampling
-  const scale = Math.max(1, width / 420);
-  const smoothR = Math.max(1, Math.round(0.9 * scale));
-  const clarityR = Math.max(2, Math.round(2.8 * scale));
-  const fineGradStep = Math.max(1, Math.round(1.1 * scale));
-  const broadGradStep = Math.max(2, Math.round(2.4 * scale));
-
-  const lum = new Float32Array(total);
-  const localRelief = new Float32Array(total);
-  const softR = new Float32Array(total);
-  const softG = new Float32Array(total);
-  const softB = new Float32Array(total);
-
-  for (let i = 0; i < total; i++) {
-    const p = i * 4;
-    lum[i] = (0.2126 * src[p] + 0.7152 * src[p + 1] + 0.0722 * src[p + 2]) / 255;
-  }
-
-  // Pass 1: Light edge-preserving denoise + local tonal relief capture for eyes, hair & collar clarity
-  for (let y = 0; y < height; y++) {
-    const y1m = y >= smoothR ? y - smoothR : 0;
-    const y1p = y + smoothR < height ? y + smoothR : height - 1;
-    const ycm = y >= clarityR ? y - clarityR : 0;
-    const ycp = y + clarityR < height ? y + clarityR : height - 1;
-
-    for (let x = 0; x < width; x++) {
-      const idx = y * width + x;
-      const p0 = idx * 4;
-      const l0 = lum[idx];
-
-      const x1m = x >= smoothR ? x - smoothR : 0;
-      const x1p = x + smoothR < width ? x + smoothR : width - 1;
-      const xcm = x >= clarityR ? x - clarityR : 0;
-      const xcp = x + clarityR < width ? x + clarityR : width - 1;
-
-      let wSum = 1.0;
-      let rAcc = src[p0];
-      let gAcc = src[p0 + 1];
-      let bAcc = src[p0 + 2];
-
-      const neighbors = [
-        y1m * width + x1m,
-        y1m * width + x1p,
-        y1p * width + x1m,
-        y1p * width + x1p,
-        y1m * width + x,
-        y1p * width + x,
-        y * width + x1m,
-        y * width + x1p,
-      ];
-
-      for (let k = 0; k < 8; k++) {
-        const nIdx = neighbors[k];
-        const dl = lum[nIdx] - l0;
-        const w = Math.exp(-(dl * dl) * 78.0) * 0.42;
-        const np = nIdx * 4;
-        rAcc += src[np] * w;
-        gAcc += src[np + 1] * w;
-        bAcc += src[np + 2] * w;
-        wSum += w;
-      }
-
-      softR[idx] = rAcc / wSum;
-      softG[idx] = gAcc / wSum;
-      softB[idx] = bAcc / wSum;
-
-      const broadAvg =
-        (lum[ycm * width + xcm] +
-          lum[ycm * width + xcp] +
-          lum[ycp * width + xcm] +
-          lum[ycp * width + xcp]) *
-        0.25;
-      localRelief[idx] = Math.max(-0.16, Math.min(0.16, l0 - broadAvg));
-    }
-  }
-
-  // Fallback natural 38-degree hand-sketch angle for low-gradient smooth regions
-  const fallbackCos = Math.cos(0.663);
-  const fallbackSin = Math.sin(0.663);
-
-  // Pass 2: Bold directional pencil strokes, multi-angle hatching, woven paper tooth & warm umber contours
-  for (let y = 0; y < height; y++) {
-    const sy = y / scale;
-
-    for (let x = 0; x < width; x++) {
-      const sx = x / scale;
-      const idx = y * width + x;
-      const p = idx * 4;
-
-      const gFine = sampleLuminanceGrad(lum, width, height, x, y, fineGradStep);
-      const gBroad = sampleLuminanceGrad(lum, width, height, x, y, broadGradStep);
-      const gx = gFine.gx * 0.55 + gBroad.gx * 0.45;
-      const gy = gFine.gy * 0.55 + gBroad.gy * 0.45;
-      const grad = Math.max(gFine.grad, gBroad.grad * 0.92);
-
-      // Structure tangent flows perpendicular to luminance gradient along hair, jawline, and collar
-      let tx = fallbackCos;
-      let ty = fallbackSin;
-      if (grad > 0.03) {
-        const edgeMix = Math.min(1, (grad - 0.03) * 4.5);
-        const rawTx = -gy / grad;
-        const rawTy = gx / grad;
-        const dotFallback = rawTx * fallbackCos + rawTy * fallbackSin;
-        const sign = dotFallback < 0 ? -1 : 1;
-        tx = lerp(fallbackCos, rawTx * sign, edgeMix);
-        ty = lerp(fallbackSin, rawTy * sign, edgeMix);
-        const tLen = Math.hypot(tx, ty) || 1;
-        tx /= tLen;
-        ty /= tLen;
-      }
-
-      const lVal = lum[idx];
-      const proj = sx * tx + sy * ty;
-      const perp = -sx * ty + sy * tx;
-
-      // Bold elongated directional pencil strokes with organic hand-drawn pressure & streak ridges
-      const jitter = (smoothNoise2D(proj * 0.07, perp * 0.14) - 0.5) * 1.4;
-      const ridgeMain = Math.sin(
-        (perp + jitter) * 2.15 + smoothNoise2D(proj * 0.04, perp * 0.28) * 1.8,
-      );
-      const strokeMaskMain = smoothNoise2D(proj * 0.035 + 5.2, perp * 0.42) - 0.5;
-      const strokeLead = Math.tanh((ridgeMain * 0.72 + strokeMaskMain * 1.15) * 1.65);
-
-      const ridgeFine = Math.sin((perp + jitter * 0.7) * 3.6 + 1.9);
-      const strokeFine = Math.tanh(
-        (ridgeFine * 0.55 + (smoothNoise2D(proj * 0.055 + 21.1, perp * 0.78) - 0.5) * 1.2) *
-          1.5,
-      );
-      const primaryStroke = strokeLead * 0.68 + strokeFine * 0.32;
-
-      // Dual-angle shadow & midtone cross-hatching (+43 deg primary hatch, -37 deg deep hatch)
-      const c1x = sx * 0.73 - sy * 0.68;
-      const c1y = sx * 0.68 + sy * 0.73;
-      const hatchWave1 = Math.sin(
-        (c1y + (smoothNoise2D(c1x * 0.06, c1y * 0.12) - 0.5) * 1.1) * 1.85,
-      );
-      const hatchMod1 = smoothNoise2D(c1x * 0.04 + 13.7, c1y * 0.28) - 0.5;
-      const crossHatch1 = Math.tanh((hatchWave1 * 0.7 + hatchMod1 * 1.1) * 1.8);
-
-      const c2x = sx * 0.8 + sy * 0.6;
-      const c2y = -sx * 0.6 + sy * 0.8;
-      const hatchWave2 = Math.sin(
-        (c2y + (smoothNoise2D(c2x * 0.06, c2y * 0.12) - 0.5) * 1.0) * 2.25,
-      );
-      const crossHatch2 = Math.tanh(
-        (hatchWave2 * 0.65 + (smoothNoise2D(c2x * 0.045 + 31.4, c2y * 0.32) - 0.5)) * 1.7,
-      );
-
-      // Organic cold-press cotton sketchbook paper fibers (softly warped, not sandy)
-      const toothWarpX =
-        sx * 0.42 + (smoothNoise2D(sx * 0.18, sy * 0.18) - 0.5) * 0.9;
-      const toothWarpY =
-        sy * 0.42 + (smoothNoise2D(sx * 0.18 + 8.3, sy * 0.18 + 4.1) - 0.5) * 0.9;
-      const paperCoarse = smoothNoise2D(toothWarpX * 0.75, toothWarpY * 0.75) - 0.5;
-      const paperFiberA =
-        smoothNoise2D(sx * 0.95 + sy * 0.32, sy * 0.95 - sx * 0.32) - 0.5;
-      const paperFiberB =
-        smoothNoise2D(sx * 0.28 - sy * 0.85 + 14.2, sy * 0.28 + sx * 0.85) - 0.5;
-      const paperTooth = Math.tanh(
-        (paperCoarse * 0.85 + paperFiberA * 0.55 + paperFiberB * 0.45) * 1.5,
-      );
-
-      const midtoneMask = smoothstep(0.91, 0.34, lVal);
-      const shadowMask = smoothstep(0.68, 0.16, lVal);
-      const deepShadowMask = smoothstep(0.42, 0.08, lVal);
-      const subjectWeight = smoothstep(0.92, 0.72, lVal);
-
-      // Sunlit warm cream cold-press paper highlight tone (clearly distinct from neutral digital white)
-      const paperR = 246 + paperTooth * 18;
-      const paperG = 235 + paperTooth * 17;
-      const paperB = 211 + paperTooth * 15;
-
-      let r = softR[idx];
-      let g = softG[idx];
-      let b = softB[idx];
-
-      // Local unsharp tonal relief enhances eyelashes, eyebrows, glasses, hair locks & collar folds
-      const reliefDelta = localRelief[idx] * (92 * subjectWeight);
-      r += reliefDelta;
-      g += reliefDelta * 0.96;
-      b += reliefDelta * 0.9;
-
-      // Luminance-aware S-curve tonal separation without highlight clipping or shadow crush
-      const curLum = Math.max(
-        0,
-        Math.min(1, (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255),
-      );
-      const sContrast = (curLum - 0.52) * 0.26 * subjectWeight;
-      const shadowDeepen = -deepShadowMask * 0.065;
-      const targetLum = Math.max(
-        0.06,
-        Math.min(0.96, curLum + sContrast + shadowDeepen),
-      );
-      const lumRatio = curLum > 0.02 ? targetLum / curLum : 1.0;
-      const safeRatio = Math.max(0.68, Math.min(1.24, lumRatio));
-      r *= safeRatio;
-      g *= safeRatio;
-      b *= safeRatio;
-
-      // Selective chromatic vibrance enriches muted pencil tones while keeping skin natural
-      const maxCh = Math.max(r, g, b);
-      const minCh = Math.min(r, g, b);
-      const sat = maxCh > 1 ? (maxCh - minCh) / maxCh : 0;
-      const selectiveVib = 1.0 + (0.72 - 0.34 * sat) * midtoneMask;
-      const mean = (r + g + b) / 3;
-      r = mean + (r - mean) * selectiveVib;
-      g = mean + (g - mean) * selectiveVib;
-      b = mean + (b - mean) * selectiveVib;
-
-      // Three-zone pigment grading: deeper warm espresso/indigo shadows, balanced warm skin midtones
-      const midOnly = midtoneMask * (1 - deepShadowMask);
-      r += deepShadowMask * 8 - shadowMask * 3 + midOnly * 6;
-      g += -deepShadowMask * 2 + midOnly * 2;
-      b += deepShadowMask * 6 - midOnly * 5;
-
-      // Preserve soft pencil floor so deep shadows stay rich rather than crushing to flat black
-      const floorLift = smoothstep(0.18, 0.0, curLum);
-      r = lerp(r, Math.max(r, 22), floorLift * 0.5);
-      g = lerp(g, Math.max(g, 17), floorLift * 0.5);
-      b = lerp(b, Math.max(b, 20), floorLift * 0.5);
-
-      // Textured paper tooth shows selectively in valleys without diluting pigment richness
-      const toothExpose = Math.max(
-        0,
-        0.28 - primaryStroke * 0.3 - paperTooth * 0.2 - deepShadowMask * 0.35,
-      );
-      const pigmentCover = lerp(
-        0.98,
-        0.58,
-        toothExpose * smoothstep(0.18, 0.85, lVal),
-      );
-      r = lerp(paperR, r, pigmentCover);
-      g = lerp(paperG, g, pigmentCover);
-      b = lerp(paperB, b, pigmentCover);
-
-      // Directional strokes & dual cross-hatching with warm/cool pigment modulation
-      const toneDelta =
-        primaryStroke * (16 + 34 * midtoneMask) +
-        crossHatch1 * (30 * shadowMask) +
-        crossHatch2 * (24 * deepShadowMask) +
-        paperTooth * (12 + 8 * midtoneMask);
-
-      r += toneDelta;
-      g += toneDelta * (toneDelta >= 0 ? 0.96 : 1.01);
-      b += toneDelta * (toneDelta >= 0 ? 0.88 : 1.04);
-
-      // Highlight separation: warm cream sketchbook paper with delicate tooth & airy pencil wisps
-      const highlightLift = smoothstep(0.84, 0.98, lVal);
-      if (highlightLift > 0.01) {
-        const airHatch = primaryStroke * 7;
-        r = lerp(r, paperR + airHatch, highlightLift * 0.85);
-        g = lerp(g, paperG + airHatch * 0.95, highlightLift * 0.85);
-        b = lerp(b, paperB + airHatch * 0.84, highlightLift * 0.85);
-      }
-
-      // Crisp warm umber / graphite sketch contours following facial features, glasses, hair & collar
-      const pressure = 0.68 + 0.52 * (0.5 + primaryStroke * 0.5);
-      const contourStrength =
-        smoothstep(0.055, 0.3, grad) * smoothstep(0.96, 0.14, lVal);
-      if (contourStrength > 0.004) {
-        const lineInk = Math.min(0.84, contourStrength * 0.74 * pressure);
-        const sketchR = Math.max(28, r * 0.28 + 20);
-        const sketchG = Math.max(21, g * 0.21 + 11);
-        const sketchB = Math.max(20, b * 0.19 + 10);
-        r = lerp(r, sketchR, lineInk);
-        g = lerp(g, sketchG, lineInk);
-        b = lerp(b, sketchB, lineInk);
-      }
-
-      src[p] = clampByte(r);
-      src[p + 1] = clampByte(g);
-      src[p + 2] = clampByte(b);
-    }
-  }
-
-  ctx.putImageData(imageData, 0, 0);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.NoColorSpace;
-  texture.wrapS = THREE.ClampToEdgeWrapping;
-  texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.minFilter = THREE.LinearFilter;
-  texture.magFilter = THREE.LinearFilter;
-  texture.generateMipmaps = false;
-  texture.needsUpdate = true;
-
-  return { texture, canvas };
 }
 
 function getOptimizedImageUrl(
@@ -602,14 +281,9 @@ export function ProLiquidBlob({
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const motionDisabled = useProMotionDisabled();
-  const docVisible = useDocumentVisible();
+  const isFinePointer = useFinePointer();
   const [shaderReady, setShaderReady] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
-
-  const docVisibleRef = useRef(docVisible);
-  useEffect(() => {
-    docVisibleRef.current = docVisible;
-  }, [docVisible]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -620,15 +294,11 @@ export function ProLiquidBlob({
       !canvas ||
       !interactionEl ||
       motionDisabled ||
+      !isFinePointer ||
       webglFailed
     ) {
       return;
     }
-
-    const finePointerMq = window.matchMedia(
-      "(hover: hover) and (pointer: fine)",
-    );
-    if (!finePointerMq.matches) return;
 
     let disposed = false;
     let initialized = false;
@@ -641,9 +311,11 @@ export function ProLiquidBlob({
     let geometry: THREE.PlaneGeometry | null = null;
     let material: THREE.ShaderMaterial | null = null;
     let texture: THREE.Texture | null = null;
-    let pencilTexture: THREE.CanvasTexture | null = null;
-    let pencilCanvas: HTMLCanvasElement | null = null;
+    let pencilTexture: THREE.DataTexture | null = null;
     let portraitImg: HTMLImageElement | null = null;
+    let activeWorker: Worker | null = null;
+    let sliceTimerId = 0;
+    let bakeJobSeq = 0;
     let rafId = 0;
 
     const uMouse = new THREE.Vector2(0.5, 0.5);
@@ -686,7 +358,7 @@ export function ProLiquidBlob({
         disposed ||
         !texturesLoaded ||
         !inView ||
-        !docVisibleRef.current ||
+        document.hidden ||
         !material
       ) {
         lastTime = 0;
@@ -758,7 +430,7 @@ export function ProLiquidBlob({
         rafId !== 0 ||
         !texturesLoaded ||
         !inView ||
-        !docVisibleRef.current
+        document.hidden
       ) {
         return;
       }
@@ -828,10 +500,125 @@ export function ProLiquidBlob({
       let triedFallback = false;
       img.decoding = "async";
 
+      const stopBakeJobs = () => {
+        bakeJobSeq++;
+        if (sliceTimerId !== 0) {
+          window.clearTimeout(sliceTimerId);
+          sliceTimerId = 0;
+        }
+        if (activeWorker) {
+          activeWorker.onmessage = null;
+          activeWorker.onerror = null;
+          activeWorker.terminate();
+          activeWorker = null;
+        }
+      };
+
+      const applyBakedResult = (
+        buffer: ArrayBuffer,
+        w: number,
+        h: number,
+      ) => {
+        if (disposed || !material || !texture) return;
+        const bakedTex = createColoredPencilDataTexture(buffer, w, h);
+        pencilTexture = bakedTex;
+
+        uImageRes.set(w, h);
+        material.uniforms.uTexture.value = texture;
+        material.uniforms.uPencilTexture.value = pencilTexture;
+        texturesLoaded = true;
+
+        renderSingleFrame();
+        setShaderReady(true);
+        if (targetActive > 0) ensureLoop();
+      };
+
+      const runCooperativeMainThreadBake = (w: number, h: number) => {
+        if (disposed) return;
+        const imageData = extractImageDataOnTempCanvas(img, w, h);
+        if (!imageData) {
+          texture?.dispose();
+          texture = null;
+          setWebglFailed(true);
+          return;
+        }
+
+        const jobId = bakeJobSeq;
+        const ctx = createPencilBakeContext(imageData.data, w, h);
+        let stage: 0 | 1 | 2 = 0;
+        let row = 0;
+
+        const stepSlice = () => {
+          sliceTimerId = 0;
+          if (disposed || jobId !== bakeJobSeq) return;
+
+          const sliceStart = performance.now();
+          while (!disposed && jobId === bakeJobSeq) {
+            const rowStep = stage === 2 ? 4 : 16;
+            const nextRow = Math.min(h, row + rowStep);
+            if (stage === 0) {
+              runLuminanceRows(ctx, row, nextRow);
+            } else if (stage === 1) {
+              runPencilPass1Rows(ctx, row, nextRow);
+            } else {
+              runPencilPass2Rows(ctx, row, nextRow);
+            }
+
+            row = nextRow;
+            if (row >= h) {
+              if (stage < 2) {
+                stage = (stage + 1) as 0 | 1 | 2;
+                row = 0;
+              } else {
+                const doneBuffer = ctx.src.buffer as ArrayBuffer;
+                applyBakedResult(doneBuffer, w, h);
+                return;
+              }
+            }
+
+            if (performance.now() - sliceStart >= 6) {
+              sliceTimerId = window.setTimeout(stepSlice, 0);
+              return;
+            }
+          }
+        };
+
+        sliceTimerId = window.setTimeout(stepSlice, 0);
+      };
+
+      const startWorkerBufferBake = (
+        worker: Worker,
+        w: number,
+        h: number,
+        jobId: number,
+      ): boolean => {
+        const imageData = extractImageDataOnTempCanvas(img, w, h);
+        if (!imageData) return false;
+        const transferBuffer = imageData.data.buffer as ArrayBuffer;
+        const req: PencilWorkerRequest = {
+          jobId,
+          kind: "buffer",
+          buffer: transferBuffer,
+          width: w,
+          height: h,
+        };
+        worker.postMessage(req, [transferBuffer]);
+        return true;
+      };
+
       img.onload = () => {
         if (disposed || !material) return;
+        stopBakeJobs();
 
-        // Keep both textures in identical sRGB pass-through space (NoColorSpace)
+        const width = img.naturalWidth || img.width;
+        const height = img.naturalHeight || img.height;
+        if (width <= 0 || height <= 0) {
+          setWebglFailed(true);
+          return;
+        }
+
+        // Assign immediately so cleanup disposes baseTex even if unmounted mid-worker
+        texture?.dispose();
         const baseTex = new THREE.Texture(img);
         baseTex.colorSpace = THREE.NoColorSpace;
         baseTex.wrapS = THREE.ClampToEdgeWrapping;
@@ -840,26 +627,108 @@ export function ProLiquidBlob({
         baseTex.magFilter = THREE.LinearFilter;
         baseTex.generateMipmaps = false;
         baseTex.needsUpdate = true;
+        texture = baseTex;
 
-        const baked = createColoredPencilTexture(img);
-        if (!baked) {
-          baseTex.dispose();
-          setWebglFailed(true);
+        const jobId = ++bakeJobSeq;
+
+        if (typeof Worker !== "undefined") {
+          let worker: Worker;
+          try {
+            worker = new Worker(
+              new URL("./colored-pencil.worker.ts", import.meta.url),
+              { type: "module" },
+            );
+          } catch {
+            runCooperativeMainThreadBake(width, height);
+            return;
+          }
+
+          activeWorker = worker;
+          let triedBitmap = false;
+
+          const fallbackToSlices = () => {
+            if (activeWorker === worker) {
+              worker.onmessage = null;
+              worker.onerror = null;
+              worker.terminate();
+              activeWorker = null;
+            }
+            if (!disposed && jobId === bakeJobSeq) {
+              runCooperativeMainThreadBake(width, height);
+            }
+          };
+
+          worker.onmessage = (event: MessageEvent<PencilWorkerResponse>) => {
+            const data = event.data;
+            if (disposed || jobId !== bakeJobSeq || data.jobId !== jobId) {
+              return;
+            }
+
+            if (data.ok) {
+              worker.onmessage = null;
+              worker.onerror = null;
+              worker.terminate();
+              if (activeWorker === worker) activeWorker = null;
+              applyBakedResult(data.buffer, data.width, data.height);
+              return;
+            }
+
+            // If OffscreenCanvas/bitmap path returned ok:false, retry once using transferable pixel buffer in Worker
+            if (triedBitmap) {
+              triedBitmap = false;
+              if (startWorkerBufferBake(worker, width, height, jobId)) {
+                return;
+              }
+            }
+
+            fallbackToSlices();
+          };
+
+          worker.onerror = () => {
+            if (disposed || jobId !== bakeJobSeq) return;
+            fallbackToSlices();
+          };
+
+          const supportsOffscreenBitmap =
+            typeof OffscreenCanvas !== "undefined" &&
+            typeof createImageBitmap === "function";
+
+          if (supportsOffscreenBitmap) {
+            triedBitmap = true;
+            createImageBitmap(img)
+              .then((bitmap) => {
+                if (disposed || jobId !== bakeJobSeq || activeWorker !== worker) {
+                  bitmap.close();
+                  return;
+                }
+                const req: PencilWorkerRequest = {
+                  jobId,
+                  kind: "bitmap",
+                  bitmap,
+                  width,
+                  height,
+                };
+                worker.postMessage(req, [bitmap]);
+              })
+              .catch(() => {
+                if (disposed || jobId !== bakeJobSeq || activeWorker !== worker) {
+                  return;
+                }
+                triedBitmap = false;
+                if (!startWorkerBufferBake(worker, width, height, jobId)) {
+                  fallbackToSlices();
+                }
+              });
+            return;
+          }
+
+          if (!startWorkerBufferBake(worker, width, height, jobId)) {
+            fallbackToSlices();
+          }
           return;
         }
 
-        texture = baseTex;
-        pencilTexture = baked.texture;
-        pencilCanvas = baked.canvas;
-
-        uImageRes.set(img.naturalWidth || img.width, img.naturalHeight || img.height);
-        material.uniforms.uTexture.value = texture;
-        material.uniforms.uPencilTexture.value = pencilTexture;
-        texturesLoaded = true;
-
-        renderSingleFrame();
-        setShaderReady(true);
-        if (targetActive > 0) ensureLoop();
+        runCooperativeMainThreadBake(width, height);
       };
 
       img.onerror = () => {
@@ -882,7 +751,7 @@ export function ProLiquidBlob({
     };
 
     const handlePointerMove = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse" || !inView || !docVisibleRef.current) {
+      if (event.pointerType !== "mouse" || !inView || document.hidden) {
         return;
       }
       if (!initialized) initWebGL();
@@ -999,7 +868,18 @@ export function ProLiquidBlob({
 
     return () => {
       disposed = true;
+      bakeJobSeq++;
       stopLoop();
+      if (sliceTimerId !== 0) {
+        window.clearTimeout(sliceTimerId);
+        sliceTimerId = 0;
+      }
+      if (activeWorker) {
+        activeWorker.onmessage = null;
+        activeWorker.onerror = null;
+        activeWorker.terminate();
+        activeWorker = null;
+      }
       ro?.disconnect();
       io?.disconnect();
       window.removeEventListener("resize", resizeRenderer);
@@ -1016,18 +896,17 @@ export function ProLiquidBlob({
       }
 
       texture?.dispose();
-      pencilTexture?.dispose();
-      if (pencilCanvas) {
-        pencilCanvas.width = 0;
-        pencilCanvas.height = 0;
+      if (pencilTexture) {
+        pencilTexture.dispose();
+        (pencilTexture.image as { data: Uint8ClampedArray | null }).data = null;
       }
       geometry?.dispose();
       material?.dispose();
       renderer?.dispose();
     };
-  }, [motionDisabled, portraitRef, sizes, src, webglFailed]);
+  }, [isFinePointer, motionDisabled, portraitRef, sizes, src, webglFailed]);
 
-  if (motionDisabled || webglFailed) {
+  if (!isFinePointer || motionDisabled || webglFailed) {
     return null;
   }
 

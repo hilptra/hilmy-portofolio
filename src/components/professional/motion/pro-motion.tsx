@@ -3,13 +3,13 @@
 import {
   useEffect,
   useRef,
-  useState,
   useSyncExternalStore,
   type ReactNode,
   type RefObject,
 } from "react";
 import type { ProfessionalSectionId } from "@/data/professional/navigation";
-import { ScrollTrigger, gsap, useGSAP } from "@/lib/motion/gsap";
+import { useLocale } from "@/lib/i18n/locale-store";
+import { ScrollTrigger, SplitText, gsap, useGSAP } from "@/lib/motion/gsap";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
 
@@ -148,30 +148,81 @@ export const PRO_MOTION = {
   scrollStart: "top 86%",
 } as const;
 
-export const PRO_BREAKPOINTS = {
-  desktopMin: "(min-width: 1024px)",
-} as const;
+const DESKTOP_MIN_QUERY = "(min-width: 1024px)";
+const FINE_POINTER_QUERY = "(hover: hover) and (pointer: fine)";
 
-export function getProDesktopMotionQuery(): string {
-  return `${PRO_BREAKPOINTS.desktopMin} and ${MOTION_ALLOWED_QUERY}`;
+function createMediaQueryStore(
+  query: string,
+  mapMatches: (matches: boolean) => boolean = (matches) => matches,
+) {
+  let mq: MediaQueryList | null = null;
+  const listeners = new Set<() => void>();
+
+  const getMq = () => {
+    if (typeof window === "undefined") return null;
+    if (!mq) {
+      mq = window.matchMedia(query);
+    }
+    return mq;
+  };
+
+  const notify = () => {
+    listeners.forEach((listener) => listener());
+  };
+
+  return {
+    subscribe: (listener: () => void) => {
+      const mediaQuery = getMq();
+      if (!mediaQuery) return () => {};
+      if (listeners.size === 0) {
+        mediaQuery.addEventListener("change", notify);
+      }
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0) {
+          mediaQuery.removeEventListener("change", notify);
+        }
+      };
+    },
+    getSnapshot: () => {
+      const mediaQuery = getMq();
+      return mediaQuery ? mapMatches(mediaQuery.matches) : false;
+    },
+    getServerSnapshot: () => false,
+  };
+}
+
+const finePointerStore = createMediaQueryStore(FINE_POINTER_QUERY);
+const reducedMotionStore = createMediaQueryStore(
+  MOTION_ALLOWED_QUERY,
+  (matches) => !matches,
+);
+
+/**
+ * Reactive hook tracking `(hover: hover) and (pointer: fine)` via a single
+ * shared `MediaQueryList` listener across all Professional Mode consumers.
+ */
+export function useFinePointer(): boolean {
+  return useSyncExternalStore(
+    finePointerStore.subscribe,
+    finePointerStore.getSnapshot,
+    finePointerStore.getServerSnapshot,
+  );
 }
 
 /**
  * Reactive hook unifying global Motion Off state and OS `prefers-reduced-motion`.
- * Ensures live toggling of either preference immediately updates components and
- * clears GSAP animations cleanly without hiding content.
+ * Backed by a single shared `MediaQueryList` subscription so all consumers stay
+ * in sync without extra mount effects or duplicate listeners.
  */
 export function useProMotionDisabled(): boolean {
   const globalPaused = useGlobalMotionPaused();
-  const [reducedMotion, setReducedMotion] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
-    const sync = () => setReducedMotion(!mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
+  const reducedMotion = useSyncExternalStore(
+    reducedMotionStore.subscribe,
+    reducedMotionStore.getSnapshot,
+    reducedMotionStore.getServerSnapshot,
+  );
 
   return globalPaused || reducedMotion;
 }
@@ -182,7 +233,7 @@ export function useProMotionDisabled(): boolean {
  */
 export function prefersProMotionAllowed(motionDisabled: boolean): boolean {
   if (motionDisabled || typeof window === "undefined") return false;
-  return window.matchMedia(MOTION_ALLOWED_QUERY).matches;
+  return !reducedMotionStore.getSnapshot();
 }
 
 let pendingRefreshRaf = 0;
@@ -286,67 +337,11 @@ export function scrollToProTarget(
   return true;
 }
 
-export interface ProPinTimelineConfig {
-  trigger: HTMLElement;
-  pin?: HTMLElement | boolean;
-  start?: string;
-  end: string | (() => string | number);
-  scrub?: boolean | number;
-  build: (tl: gsap.core.Timeline) => void;
-}
-
-/**
- * Reusable helper for Phase 7.2+ desktop-only scrubbed/pinned timelines inside a
- * `useGSAP` / `gsap.matchMedia` lifecycle. Automatically skips below 1024px or
- * when motion is disabled so content flows naturally without ScrollTrigger traps.
- */
-export function registerProDesktopScrubTimeline(
-  mm: gsap.MatchMedia,
-  config: ProPinTimelineConfig,
-): void {
-  mm.add(getProDesktopMotionQuery(), () => {
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: config.trigger,
-        pin: config.pin ?? config.trigger,
-        start: config.start ?? "top top",
-        end: config.end,
-        scrub: config.scrub ?? 0.6,
-        invalidateOnRefresh: true,
-        anticipatePin: 1,
-      },
-    });
-    config.build(tl);
-    return () => {
-      tl.scrollTrigger?.kill();
-      tl.kill();
-    };
-  });
-}
-
-/**
- * Reusable imperative ScrollTrigger progress observer for ref-only scroll cues
- * and chapter indicators (zero per-frame React state updates).
- */
-export function registerProScrollProgress(
-  mm: gsap.MatchMedia,
-  trigger: HTMLElement,
-  onProgress: (progress: number) => void,
-  options?: { start?: string; end?: string },
-): void {
-  mm.add(MOTION_ALLOWED_QUERY, () => {
-    const st = ScrollTrigger.create({
-      trigger,
-      start: options?.start ?? "top bottom",
-      end: options?.end ?? "bottom top",
-      onUpdate: (self) => onProgress(self.progress),
-    });
-    return () => st.kill();
-  });
-}
-
 const ANIMATED_SELECTOR =
-  "[data-pro-reveal], [data-pro-stagger-item], [data-pro-line], [data-pro-kinetic], [data-pro-mask], [data-pro-mask-line], [data-pro-image-reveal], [data-project-visual], [data-pro-row]";
+  "[data-pro-reveal], [data-pro-blur], [data-pro-scramble], [data-pro-stagger-item], [data-pro-line], [data-pro-mask], [data-pro-image-reveal], [data-project-visual], [data-pro-row]";
+
+const SCRAMBLE_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const SCRAMBLE_DIGITS = "0123456789";
 
 export interface ProMagneticOptions {
   /** Maximum horizontal/vertical translation in px (capped at 6px). */
@@ -364,34 +359,33 @@ export function useProMagnetic<T extends HTMLElement>(
   options?: ProMagneticOptions,
 ): void {
   const motionDisabled = useProMotionDisabled();
+  const isFinePointer = useFinePointer();
   const enabled = options?.enabled ?? true;
   const maxOffset = Math.min(6, Math.max(1, options?.maxOffset ?? 6));
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || !enabled || motionDisabled) {
+    if (!el || !enabled || motionDisabled || !isFinePointer) {
       if (el) gsap.set(el, { clearProps: "transform" });
       return;
     }
 
-    const finePointerMq = window.matchMedia(
-      "(hover: hover) and (pointer: fine)",
-    );
-    let quickX: gsap.QuickToFunc | null = null;
-    let quickY: gsap.QuickToFunc | null = null;
-    let activeListeners = false;
+    const quickX = gsap.quickTo(el, "x", {
+      duration: 0.35,
+      ease: "power3.out",
+    });
+    const quickY = gsap.quickTo(el, "y", {
+      duration: 0.35,
+      ease: "power3.out",
+    });
 
     const resetPosition = () => {
-      if (quickX && quickY) {
-        quickX(0);
-        quickY(0);
-      } else {
-        gsap.set(el, { clearProps: "transform" });
-      }
+      quickX(0);
+      quickY(0);
     };
 
     const onPointerMove = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse" || !quickX || !quickY) return;
+      if (event.pointerType !== "mouse") return;
       const rect = el.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
 
@@ -408,54 +402,24 @@ export function useProMagnetic<T extends HTMLElement>(
       resetPosition();
     };
 
-    const attach = () => {
-      if (activeListeners || !finePointerMq.matches) return;
-      quickX = gsap.quickTo(el, "x", {
-        duration: 0.35,
-        ease: "power3.out",
-      });
-      quickY = gsap.quickTo(el, "y", {
-        duration: 0.35,
-        ease: "power3.out",
-      });
-      el.addEventListener("pointermove", onPointerMove, { passive: true });
-      el.addEventListener("pointerleave", onPointerLeave);
-      el.addEventListener("pointercancel", onPointerLeave);
-      activeListeners = true;
-    };
+    el.addEventListener("pointermove", onPointerMove, { passive: true });
+    el.addEventListener("pointerleave", onPointerLeave);
+    el.addEventListener("pointercancel", onPointerLeave);
 
-    const detach = () => {
-      if (!activeListeners) return;
+    return () => {
       el.removeEventListener("pointermove", onPointerMove);
       el.removeEventListener("pointerleave", onPointerLeave);
       el.removeEventListener("pointercancel", onPointerLeave);
-      quickX = null;
-      quickY = null;
-      activeListeners = false;
       gsap.set(el, { clearProps: "transform" });
     };
-
-    const syncPointerSupport = () => {
-      if (finePointerMq.matches) attach();
-      else detach();
-    };
-
-    syncPointerSupport();
-    finePointerMq.addEventListener("change", syncPointerSupport);
-
-    return () => {
-      finePointerMq.removeEventListener("change", syncPointerSupport);
-      detach();
-      gsap.set(el, { clearProps: "transform" });
-    };
-  }, [ref, enabled, maxOffset, motionDisabled]);
+  }, [ref, enabled, maxOffset, motionDisabled, isFinePointer]);
 }
 
 function clearAnimatedProps(root: HTMLElement) {
   const targets = root.querySelectorAll<HTMLElement>(ANIMATED_SELECTOR);
   if (targets.length > 0) {
     gsap.set(targets, {
-      clearProps: "transform,opacity,clipPath,scaleX,willChange",
+      clearProps: "transform,opacity,clipPath,scaleX,filter,minWidth,willChange",
     });
   }
 }
@@ -474,10 +438,11 @@ interface ProMotionScopeProps {
 export function ProMotionScope({ children, className }: ProMotionScopeProps) {
   const scopeRef = useRef<HTMLDivElement>(null);
   const motionDisabled = useProMotionDisabled();
+  const locale = useLocale();
 
   useEffect(() => {
     return scheduleProScrollRefresh();
-  }, []);
+  }, [locale]);
 
   useGSAP(
     () => {
@@ -492,6 +457,9 @@ export function ProMotionScope({ children, className }: ProMotionScopeProps) {
       const mm = gsap.matchMedia();
 
       mm.add(MOTION_ALLOWED_QUERY, () => {
+        const splits: SplitText[] = [];
+        const scrambleCleanups: Array<() => void> = [];
+
         // 1. Single editorial block reveals
         const reveals = root.querySelectorAll<HTMLElement>("[data-pro-reveal]");
         for (const el of reveals) {
@@ -527,6 +495,135 @@ export function ProMotionScope({ children, className }: ProMotionScopeProps) {
                   }),
             },
           );
+        }
+
+        // 1b. Subtle Blur-to-Focus typography reveals for introductions, metadata & supporting copy
+        const blurEls = root.querySelectorAll<HTMLElement>("[data-pro-blur]");
+        for (const el of blurEls) {
+          if (el.dataset.proRevealed === "true") continue;
+          const isHero = el.dataset.proBlur === "hero";
+
+          gsap.fromTo(
+            el,
+            { y: 12, opacity: 0, filter: "blur(5px)" },
+            {
+              y: 0,
+              opacity: 1,
+              filter: "blur(0px)",
+              duration: PRO_MOTION.duration.reveal,
+              ease: PRO_MOTION.ease.editorial,
+              force3D: true,
+              clearProps: "transform,opacity,filter,willChange",
+              onStart: () => {
+                el.style.willChange = "transform, opacity, filter";
+              },
+              onComplete: () => {
+                el.dataset.proRevealed = "true";
+              },
+              ...(isHero
+                ? {}
+                : {
+                    scrollTrigger: {
+                      trigger: el,
+                      start: PRO_MOTION.scrollStart,
+                      once: true,
+                    },
+                  }),
+            },
+          );
+        }
+
+        // 1c. Restrained Text Scramble / Decrypt for monospace kickers & selected short editorial labels
+        const scrambleEls =
+          root.querySelectorAll<HTMLElement>("[data-pro-scramble]");
+        for (const el of scrambleEls) {
+          if (el.hasAttribute("data-pro-mask") || el.hasAttribute("data-pro-blur")) {
+            continue;
+          }
+          if (el.dataset.proRevealed === "true") continue;
+
+          const finalText = el.textContent ?? "";
+          if (!finalText.trim()) continue;
+
+          const len = finalText.length;
+          const isHero = el.dataset.proScramble === "hero";
+          const progressState = { p: 0 };
+          let lastTickStep = -1;
+          let activeVisualSpan: HTMLSpanElement | null = null;
+
+          const restoreFinal = () => {
+            activeVisualSpan = null;
+            if (!el.isConnected) return;
+            el.style.minWidth = "";
+            el.style.willChange = "";
+            if (el.textContent !== finalText) {
+              el.textContent = finalText;
+            }
+            el.removeAttribute("aria-label");
+          };
+          scrambleCleanups.push(restoreFinal);
+
+          gsap.to(progressState, {
+            p: 1,
+            duration: 0.56,
+            ease: "power2.out",
+            onStart: () => {
+              const rawWidth = Math.ceil(el.getBoundingClientRect().width);
+              const maxParentWidth = el.parentElement?.clientWidth || rawWidth;
+              const lockedWidth = Math.min(rawWidth, maxParentWidth);
+              if (lockedWidth > 0) {
+                el.style.minWidth = `${lockedWidth}px`;
+              }
+              el.style.willChange = "opacity";
+              el.setAttribute("aria-label", finalText);
+
+              const span = document.createElement("span");
+              span.setAttribute("aria-hidden", "true");
+              span.textContent = finalText;
+              el.textContent = "";
+              el.appendChild(span);
+              activeVisualSpan = span;
+              lastTickStep = -1;
+            },
+            onUpdate: () => {
+              if (!activeVisualSpan) return;
+              const p = progressState.p;
+              // Step character cycling gently (~44ms cadence) to avoid high-frequency strobing
+              const step = Math.floor(p * 13);
+              if (step === lastTickStep) return;
+              lastTickStep = step;
+
+              const resolvedCount = Math.floor(Math.pow(p, 0.85) * len);
+              let out = "";
+              for (let i = 0; i < len; i++) {
+                const ch = finalText[i];
+                if (i < resolvedCount || !/[A-Za-z0-9]/.test(ch)) {
+                  out += ch;
+                } else {
+                  const seed = (i * 19 + step * 7) >>> 0;
+                  if (/\d/.test(ch)) {
+                    out += SCRAMBLE_DIGITS[seed % SCRAMBLE_DIGITS.length];
+                  } else {
+                    out += SCRAMBLE_LETTERS[seed % SCRAMBLE_LETTERS.length];
+                  }
+                }
+              }
+              activeVisualSpan.textContent = out;
+            },
+            onComplete: () => {
+              el.dataset.proRevealed = "true";
+              restoreFinal();
+            },
+            ...(isHero
+              ? {}
+              : {
+                  scrollTrigger: {
+                    trigger: el,
+                    start: PRO_MOTION.scrollStart,
+                    once: true,
+                  },
+                }),
+          });
         }
 
         // 2. Staggered editorial groups
@@ -591,85 +688,65 @@ export function ProMotionScope({ children, className }: ProMotionScopeProps) {
           );
         }
 
-        // 4. Optional kinetic display line reveal (skipped if upgraded to [data-pro-mask])
-        const kinetics =
-          root.querySelectorAll<HTMLElement>("[data-pro-kinetic]");
-        for (const el of kinetics) {
-          if (el.hasAttribute("data-pro-mask")) continue;
-          if (el.dataset.proRevealed === "true") continue;
-
-          gsap.fromTo(
-            el,
-            { yPercent: 22, opacity: 0 },
-            {
-              yPercent: 0,
-              opacity: 1,
-              duration: PRO_MOTION.duration.line,
-              ease: PRO_MOTION.ease.expo,
-              force3D: true,
-              clearProps: "transform,opacity,willChange",
-              onComplete: () => {
-                el.dataset.proRevealed = "true";
-              },
-              scrollTrigger: {
-                trigger: el,
-                start: PRO_MOTION.scrollStart,
-                once: true,
-              },
-            },
-          );
-        }
-
-        // 5. Masked kinetic typography reveal (`[data-pro-mask]` + optional `[data-pro-mask-line]`)
+        // 4. Dynamic SplitText line reveal (`[data-pro-mask]`)
         const maskedEls = root.querySelectorAll<HTMLElement>("[data-pro-mask]");
         for (const el of maskedEls) {
           if (el.dataset.proRevealed === "true") continue;
 
-          const lineNodes = Array.from(
-            el.querySelectorAll<HTMLElement>("[data-pro-mask-line]"),
-          ).filter((line) => line.dataset.proRevealed !== "true");
+          // Split lines dynamically with responsive autoSplit & semantic aria preservation
+          const split = SplitText.create(el, {
+            type: "lines",
+            mask: "lines",
+            aria: "auto",
+            autoSplit: true,
+            deepSlice: true,
+            linesClass: "pro-split-line",
+            onSplit: (self) => {
+              if (el.dataset.proRevealed === "true") {
+                gsap.set(self.lines, {
+                  yPercent: 0,
+                  opacity: 1,
+                  clearProps: "transform,opacity,willChange",
+                });
+                return;
+              }
 
-          const targets = lineNodes.length > 0 ? lineNodes : [el];
-          const isHero = el.dataset.proMask === "hero";
-
-          gsap.fromTo(
-            targets,
-            {
-              clipPath: "inset(0% 0% 100% 0%)",
-              yPercent: 32,
-              opacity: 0,
+              return gsap.fromTo(
+                self.lines,
+                {
+                  yPercent: 108,
+                  opacity: 0,
+                },
+                {
+                  yPercent: 0,
+                  opacity: 1,
+                  duration: PRO_MOTION.duration.line,
+                  stagger: self.lines.length > 1 ? 0.075 : 0,
+                  ease: PRO_MOTION.ease.expo,
+                  force3D: true,
+                  clearProps: "transform,opacity,willChange",
+                  onStart: () => {
+                    for (const line of self.lines) {
+                      (line as HTMLElement).style.willChange =
+                        "transform, opacity";
+                    }
+                  },
+                  onComplete: () => {
+                    el.dataset.proRevealed = "true";
+                    for (const line of self.lines) {
+                      (line as HTMLElement).dataset.proRevealed = "true";
+                    }
+                  },
+                  scrollTrigger: {
+                    trigger: el,
+                    start: PRO_MOTION.scrollStart,
+                    once: true,
+                  },
+                },
+              );
             },
-            {
-              clipPath: "inset(0% 0% 0% 0%)",
-              yPercent: 0,
-              opacity: 1,
-              duration: PRO_MOTION.duration.line,
-              stagger: lineNodes.length > 1 ? PRO_MOTION.stagger.tight : 0,
-              ease: PRO_MOTION.ease.expo,
-              force3D: true,
-              clearProps: "transform,opacity,clipPath,willChange",
-              onStart: () => {
-                for (const t of targets) {
-                  t.style.willChange = "transform, opacity, clip-path";
-                }
-              },
-              onComplete: () => {
-                el.dataset.proRevealed = "true";
-                for (const t of targets) {
-                  t.dataset.proRevealed = "true";
-                }
-              },
-              ...(isHero
-                ? {}
-                : {
-                    scrollTrigger: {
-                      trigger: el,
-                      start: PRO_MOTION.scrollStart,
-                      once: true,
-                    },
-                  }),
-            },
-          );
+          });
+          splits.push(split);
         }
 
         // 6. Masked editorial media reveal (`[data-pro-image-reveal]`) for natural-flow image frames
@@ -729,9 +806,7 @@ export function ProMotionScope({ children, className }: ProMotionScopeProps) {
         const rowGroups = root.querySelectorAll<HTMLElement>(
           "[data-pro-row-group]",
         );
-        const isDesktopViewport = window.matchMedia(
-          PRO_BREAKPOINTS.desktopMin,
-        ).matches;
+        const isDesktopViewport = window.matchMedia(DESKTOP_MIN_QUERY).matches;
 
         for (const group of rowGroups) {
           if (group.dataset.proRevealed === "true") continue;
@@ -771,6 +846,15 @@ export function ProMotionScope({ children, className }: ProMotionScopeProps) {
             },
           );
         }
+
+        return () => {
+          for (const s of splits) {
+            s.revert();
+          }
+          for (const cleanupScramble of scrambleCleanups) {
+            cleanupScramble();
+          }
+        };
       });
 
       return () => {
@@ -778,7 +862,7 @@ export function ProMotionScope({ children, className }: ProMotionScopeProps) {
         clearAnimatedProps(root);
       };
     },
-    { scope: scopeRef, dependencies: [motionDisabled], revertOnUpdate: true },
+    { scope: scopeRef, dependencies: [motionDisabled, locale], revertOnUpdate: true },
   );
 
   return (

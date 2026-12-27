@@ -30,14 +30,15 @@ export function ProCertifications() {
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-4">
               <span
-                className="pro-kicker text-[var(--pro-signal)]"
-                data-pro-reveal
+                key={`certifications-eyebrow-${locale}`}
+                className="pro-kicker text-[var(--pro-signal)] inline-block tabular-nums"
+                data-pro-scramble
               >
                 07 / {ui.certifications.eyebrow}
               </span>
               <span
                 className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--pro-ivory-subtle)] tabular-nums"
-                data-pro-reveal
+                data-pro-blur
               >
                 {String(certifications.entries.length).padStart(2, "0")}{" "}
                 {ui.certifications.title}
@@ -46,6 +47,7 @@ export function ProCertifications() {
 
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <h2
+                key={`certifications-title-${locale}`}
                 id="pro-certifications-title"
                 data-pro-mask
                 className="pro-display-section text-[var(--pro-ivory)]"
@@ -54,7 +56,7 @@ export function ProCertifications() {
               </h2>
 
               <p
-                data-pro-reveal
+                data-pro-blur
                 className="font-sans text-sm sm:text-base leading-relaxed text-[var(--pro-ivory-muted)] max-w-md"
               >
                 {ui.certifications.subtitle}

@@ -94,14 +94,15 @@ export function ProSkills() {
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-4">
               <span
-                className="pro-kicker text-[var(--pro-signal)]"
-                data-pro-reveal
+                key={`skills-eyebrow-${locale}`}
+                className="pro-kicker text-[var(--pro-signal)] inline-block tabular-nums"
+                data-pro-scramble
               >
                 04 / {ui.skills.eyebrow}
               </span>
               <span
                 className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--pro-lime)] tabular-nums"
-                data-pro-reveal
+                data-pro-blur
               >
                 {ui.skills.categoriesCountLabel(
                   skills.categories.length,
@@ -112,6 +113,7 @@ export function ProSkills() {
 
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <h2
+                key={`skills-title-${locale}`}
                 id="pro-skills-title"
                 data-pro-mask
                 className="pro-display-section text-[var(--pro-ivory)]"
@@ -120,7 +122,7 @@ export function ProSkills() {
               </h2>
 
               <p
-                data-pro-reveal
+                data-pro-blur
                 className="font-sans text-sm sm:text-base leading-relaxed text-[var(--pro-ivory-muted)] max-w-md"
               >
                 {ui.skills.subtitle}

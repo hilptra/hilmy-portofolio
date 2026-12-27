@@ -979,14 +979,15 @@ export function ProProjects() {
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-4">
               <span
-                className="pro-kicker text-[var(--pro-signal)]"
-                data-pro-reveal
+                key={`projects-eyebrow-${locale}`}
+                className="pro-kicker text-[var(--pro-signal)] inline-block tabular-nums"
+                data-pro-scramble
               >
                 03 / {ui.projects.eyebrow}
               </span>
               <span
                 className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--pro-ivory-subtle)] tabular-nums"
-                data-pro-reveal
+                data-pro-blur
               >
                 {String(projects.length).padStart(2, "0")} {ui.projects.eyebrow}
               </span>
@@ -994,6 +995,7 @@ export function ProProjects() {
 
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <h2
+                key={`projects-title-${locale}`}
                 id="pro-projects-title"
                 data-pro-mask
                 className="pro-display-section text-[var(--pro-ivory)]"
@@ -1002,7 +1004,7 @@ export function ProProjects() {
               </h2>
 
               <p
-                data-pro-reveal
+                data-pro-blur
                 className="font-sans text-sm sm:text-base leading-relaxed text-[var(--pro-ivory-muted)] max-w-md"
               >
                 {ui.projects.subtitle}
@@ -1271,7 +1273,11 @@ export function ProProjects() {
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                      <h3 className="font-sans text-3xl sm:text-4xl font-bold tracking-tight text-[var(--pro-ivory)]">
+                      <h3
+                        key={`${locale}-${featuredProject.slug}`}
+                        data-pro-mask
+                        className="font-sans text-3xl sm:text-4xl font-bold tracking-tight text-[var(--pro-ivory)]"
+                      >
                         {featuredProject.title}
                       </h3>
                       <p className="font-sans text-base font-medium text-[var(--pro-ivory-muted)]">
@@ -1279,7 +1285,10 @@ export function ProProjects() {
                       </p>
                     </div>
 
-                    <p className="font-sans text-sm sm:text-base leading-relaxed text-[var(--pro-ivory-muted)] text-pretty">
+                    <p
+                      data-pro-blur
+                      className="font-sans text-sm sm:text-base leading-relaxed text-[var(--pro-ivory-muted)] text-pretty"
+                    >
                       {featuredProject.objective}
                     </p>
 
@@ -1362,7 +1371,11 @@ export function ProProjects() {
                           </div>
 
                           <div className="flex flex-col gap-1">
-                            <h3 className="font-sans text-2xl sm:text-3xl font-bold tracking-tight text-[var(--pro-ivory)]">
+                            <h3
+                              key={`${locale}-${project.slug}`}
+                              data-pro-mask
+                              className="font-sans text-2xl sm:text-3xl font-bold tracking-tight text-[var(--pro-ivory)]"
+                            >
                               {project.title}
                             </h3>
                             <p className="font-sans text-sm sm:text-base font-medium text-[var(--pro-lime)]">
@@ -1370,7 +1383,10 @@ export function ProProjects() {
                             </p>
                           </div>
 
-                          <p className="font-sans text-sm sm:text-base leading-relaxed text-[var(--pro-ivory-muted)] text-pretty">
+                          <p
+                            data-pro-blur
+                            className="font-sans text-sm sm:text-base leading-relaxed text-[var(--pro-ivory-muted)] text-pretty"
+                          >
                             {project.objective}
                           </p>
 
@@ -1435,7 +1451,11 @@ export function ProProjects() {
                       </div>
 
                       <div>
-                        <h3 className="font-sans text-2xl sm:text-3xl font-bold tracking-tight text-[var(--pro-ivory)]">
+                        <h3
+                          key={`${locale}-${project.slug}`}
+                          data-pro-mask
+                          className="font-sans text-2xl sm:text-3xl font-bold tracking-tight text-[var(--pro-ivory)]"
+                        >
                           {project.title}
                         </h3>
                         <p className="font-sans text-sm sm:text-base font-medium text-[var(--pro-ivory-muted)] mt-1">
@@ -1449,7 +1469,10 @@ export function ProProjects() {
                     </div>
 
                     <div className="lg:col-span-7 flex flex-col gap-5">
-                      <p className="font-sans text-sm sm:text-base leading-relaxed text-[var(--pro-ivory-muted)]">
+                      <p
+                        data-pro-blur
+                        className="font-sans text-sm sm:text-base leading-relaxed text-[var(--pro-ivory-muted)]"
+                      >
                         {project.objective}
                       </p>
 

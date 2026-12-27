@@ -37,9 +37,7 @@ html:has(.pro-shell)[data-theme="pink"] {
   --pro-bg: var(--pro-near-black);
   --pro-text: var(--pro-ivory);
 
-  /* Global Token Guards & Shared Skip-Link Overrides */
-  --background: var(--pro-near-black);
-  --foreground: var(--pro-ivory);
+  /* Shared Skip-Link Overrides */
   --skip-bg: var(--pro-lime);
   --skip-fg: var(--pro-near-black);
   --skip-border: var(--pro-near-black);
@@ -114,6 +112,13 @@ html:has(.pro-shell)[data-theme="pink"] {
   font-weight: 700;
   line-height: 1.02;
   letter-spacing: -0.03em;
+}
+
+/* Preserve descender clearance (`g`, `y`, `p`) inside SplitText line clipping wrappers */
+.pro-shell [data-pro-mask] .pro-split-line-mask,
+.pro-shell [data-pro-mask] > div:has(> .pro-split-line) {
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
 }
 
 .pro-shell .pro-kicker {
@@ -272,5 +277,57 @@ body.motion-paused .pro-shell .pro-panel-enter {
   .pro-shell .pro-dialog-enter,
   .pro-shell .pro-panel-enter {
     animation: none;
+  }
+}
+
+/* Scoped Custom Cursor Suppression (desktop fine-pointer + active motion only) */
+@media (hover: hover) and (pointer: fine) {
+  body:not(.motion-paused) .pro-shell[data-pro-cursor="active"],
+  body:not(.motion-paused) .pro-shell[data-pro-cursor="active"] a,
+  body:not(.motion-paused) .pro-shell[data-pro-cursor="active"] button,
+  body:not(.motion-paused) .pro-shell[data-pro-cursor="active"] [role="button"],
+  body:not(.motion-paused) .pro-shell[data-pro-cursor="active"] [data-cursor] {
+    cursor: none;
+  }
+
+  /* Native I-beam cursor over readable/selectable text outside interactive controls */
+  body:not(.motion-paused)
+    .pro-shell
+    :is(h1, h2, h3, h4, h5, h6, p, li, dd, dt, blockquote, figcaption, code, pre):not(
+      a,
+      a *,
+      button,
+      button *,
+      [role="button"],
+      [role="button"] *,
+      [data-cursor],
+      [data-cursor] *,
+      [aria-hidden="true"],
+      [aria-hidden="true"] *
+    ) {
+    cursor: text;
+  }
+
+  /* Preserve native text selection cursor during pointer drag selection */
+  body:not(.motion-paused) .pro-shell[data-pro-cursor="selecting"],
+  body:not(.motion-paused) .pro-shell[data-pro-cursor="selecting"] * {
+    cursor: text !important;
+  }
+
+  body:not(.motion-paused) .pro-shell[data-pro-cursor="active"] input,
+  body:not(.motion-paused) .pro-shell[data-pro-cursor="active"] textarea,
+  body:not(.motion-paused) .pro-shell[data-pro-cursor="active"] select,
+  body:not(.motion-paused) .pro-shell[data-pro-cursor="active"] [contenteditable="true"],
+  body:not(.motion-paused) .pro-shell[data-pro-cursor="active"] :disabled,
+  body:not(.motion-paused) .pro-shell[data-pro-cursor="active"]:has(dialog[open]),
+  body:not(.motion-paused) .pro-shell[data-pro-cursor="active"]:has(dialog[open]) * {
+    cursor: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pro-shell[data-pro-cursor="active"],
+  .pro-shell[data-pro-cursor="active"] * {
+    cursor: auto !important;
   }
 }

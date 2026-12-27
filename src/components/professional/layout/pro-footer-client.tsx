@@ -50,10 +50,15 @@ export function ProFooterClient({ year }: ProFooterClientProps) {
           {/* Upper Band — Editorial Developer Statement & Direct Email CTA */}
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-8 flex flex-col gap-4">
-              <span className="pro-kicker text-[var(--pro-signal)]" data-pro-reveal>
+              <span
+                key={`footer-kicker-${locale}`}
+                className="pro-kicker text-[var(--pro-signal)] inline-block self-start"
+                data-pro-scramble
+              >
                 {ui.footer.kicker}
               </span>
               <p
+                key={`footer-statement-${locale}`}
                 data-pro-mask
                 className="pro-display-section text-[var(--pro-ivory)] max-w-4xl"
               >

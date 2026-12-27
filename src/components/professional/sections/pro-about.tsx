@@ -23,15 +23,20 @@ export function ProAbout() {
           {/* Section Header */}
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-4">
-              <span className="pro-kicker text-[var(--pro-signal)]" data-pro-reveal>
+              <span
+                key={`about-eyebrow-${locale}`}
+                className="pro-kicker text-[var(--pro-signal)] inline-block tabular-nums"
+                data-pro-scramble
+              >
                 02 / {ui.about.eyebrow}
               </span>
-              <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--pro-ivory-subtle)]" data-pro-reveal>
+              <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--pro-ivory-subtle)]" data-pro-blur>
                 {about.sidebar.roleValue}
               </span>
             </div>
 
             <h2
+              key={`about-title-${locale}`}
               id="pro-about-title"
               data-pro-mask
               className="pro-display-section text-[var(--pro-ivory)]"
@@ -116,21 +121,20 @@ export function ProAbout() {
             <div className="lg:col-span-8 flex flex-col gap-10 lg:gap-12">
               <div className="flex flex-col gap-6">
                 <p
+                  key={`about-statement-${locale}`}
                   data-pro-mask
                   className="font-sans text-[clamp(1.625rem,1.1rem+2vw,2.75rem)] font-bold tracking-[-0.025em] text-[var(--pro-ivory)] leading-[1.12] max-w-2xl"
                 >
                   {about.headlineLines.map((line, idx) => (
                     <span
                       key={line}
-                      data-pro-mask-line
-                      className={`inline-block ${
-                        idx < about.headlineLines.length - 1 ? "mr-[0.26em]" : ""
-                      } ${
+                      className={
                         idx === about.headlineLines.length - 1
                           ? "text-[var(--pro-signal)]"
                           : ""
-                      }`}
+                      }
                     >
+                      {idx > 0 ? " " : ""}
                       {line}
                     </span>
                   ))}
@@ -145,7 +149,7 @@ export function ProAbout() {
                 {about.paragraphs.map((paragraph) => (
                   <p
                     key={paragraph}
-                    data-pro-reveal
+                    data-pro-blur
                     className="font-sans text-base sm:text-lg leading-relaxed text-[var(--pro-ivory-muted)] max-w-2xl text-pretty"
                   >
                     {paragraph}
@@ -155,7 +159,11 @@ export function ProAbout() {
 
               {/* Engineering Principles — Architectural Ruled Index (no generic cards) */}
               <div className="flex flex-col gap-4">
-                <h3 className="pro-kicker" data-pro-reveal>
+                <h3
+                  key={`about-principles-heading-${locale}`}
+                  className="pro-kicker inline-block"
+                  data-pro-scramble
+                >
                   {ui.about.principlesHeading}
                 </h3>
 

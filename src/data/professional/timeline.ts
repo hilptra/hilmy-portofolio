@@ -29,10 +29,6 @@ export interface ProfessionalEducationItem {
   summary: string;
 }
 
-export type ProfessionalTimelineItem =
-  | ProfessionalExperienceItem
-  | ProfessionalEducationItem;
-
 function normalizeExperienceStatus(
   rawStatus: string,
   featured: boolean | undefined,
@@ -112,18 +108,5 @@ export function getProfessionalEducation(
           ? "Fokus pada pengembangan web full-stack, arsitektur perangkat lunak yang terstruktur, serta kerja kolaboratif melalui studi akademik dan proyek nyata."
           : "Focusing on full-stack web development, structured software architecture, and collaborative engineering through coursework and applied projects.",
     },
-  ];
-}
-
-/**
- * Combined timeline feed (work experiences followed by formal education)
- * for Section 5 (Experience & Education).
- */
-export function getProfessionalTimeline(
-  locale: Locale,
-): readonly ProfessionalTimelineItem[] {
-  return [
-    ...getProfessionalExperience(locale),
-    ...getProfessionalEducation(locale),
   ];
 }
