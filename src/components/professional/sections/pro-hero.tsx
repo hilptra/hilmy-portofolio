@@ -27,6 +27,23 @@ import {
   useProMotionDisabled,
 } from "@/components/professional/motion/pro-motion";
 import {
+  renderInteractiveKeywords,
+  type InteractiveKeywordEntry,
+} from "@/components/professional/typography/pro-interactive-keyword";
+
+const HERO_KEYWORDS: readonly InteractiveKeywordEntry[] = [
+  {
+    phrase: "Next.js",
+    imageSrc: "/images/web-preview/pakelagi.png",
+    caption: "Pakelagi · Next.js",
+  },
+  {
+    phrase: "Laravel",
+    imageSrc: "/images/web-preview/city-library.png",
+    caption: "City Library · Laravel",
+  },
+];
+import {
   getProfessionalAbout,
   getProfessionalContact,
 } from "@/data/professional/shared";
@@ -663,7 +680,7 @@ export function ProHero() {
                 data-hero-summary
                 className="font-sans text-sm sm:text-base leading-relaxed text-[var(--pro-ivory-muted)] text-pretty"
               >
-                {ui.hero.summary}
+                {renderInteractiveKeywords(ui.hero.summary, HERO_KEYWORDS)}
               </p>
             </div>
 

@@ -130,6 +130,54 @@ html:has(.pro-shell)[data-theme="pink"] {
   color: var(--pro-ivory-subtle);
 }
 
+/* Editorial Interactive Keyword (left-to-right transform underline) */
+.pro-shell .pro-keyword {
+  position: relative;
+  display: inline-block;
+  color: var(--pro-ivory);
+  font-weight: 500;
+  border-bottom: 1px solid var(--pro-hairline-strong);
+  transition: color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pro-shell .pro-keyword::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1.5px;
+  background-color: var(--pro-lime);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.pro-shell .pro-keyword:hover,
+.pro-shell .pro-keyword:focus-visible,
+.pro-shell .pro-keyword[data-open="true"] {
+  color: var(--pro-lime);
+}
+
+.pro-shell .pro-keyword:hover::after,
+.pro-shell .pro-keyword:focus-visible::after,
+.pro-shell .pro-keyword[data-open="true"]::after {
+  transform: scaleX(1);
+}
+
+body.motion-paused .pro-shell .pro-keyword,
+body.motion-paused .pro-shell .pro-keyword::after {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pro-shell .pro-keyword,
+  .pro-shell .pro-keyword::after {
+    transition: none;
+  }
+}
+
 /* Directional Arrow Micro-Interaction (GPU transform, disabled under reduced-motion & Motion Off) */
 .pro-shell .pro-arrow-ne,
 .pro-shell .pro-arrow-e,
