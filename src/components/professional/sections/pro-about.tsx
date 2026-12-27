@@ -1,6 +1,24 @@
 "use client";
 
 import { ProMotionScope } from "@/components/professional/motion/pro-motion";
+import { ProScrambleText } from "@/components/professional/typography/pro-scramble-text";
+import {
+  renderInteractiveKeywords,
+  type InteractiveKeywordEntry,
+} from "@/components/professional/typography/pro-interactive-keyword";
+
+const ABOUT_KEYWORDS: readonly InteractiveKeywordEntry[] = [
+  {
+    phrase: "hands-on projects",
+    imageSrc: "/images/web-preview/gamevo.png",
+    caption: "Gamevo · Full-Stack",
+  },
+  {
+    phrase: "proyek nyata",
+    imageSrc: "/images/web-preview/gamevo.png",
+    caption: "Gamevo · Full-Stack",
+  },
+];
 import { getProfessionalAbout } from "@/data/professional/shared";
 import { getProfessionalEducation } from "@/data/professional/timeline";
 import { getProfessionalUi } from "@/data/professional/ui";
@@ -23,13 +41,11 @@ export function ProAbout() {
           {/* Section Header */}
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-4">
-              <span
-                key={`about-eyebrow-${locale}`}
+              <ProScrambleText
+                id="about-eyebrow"
+                text={`02 / ${ui.about.eyebrow}`}
                 className="pro-kicker text-[var(--pro-signal)] inline-block tabular-nums"
-                data-pro-scramble
-              >
-                02 / {ui.about.eyebrow}
-              </span>
+              />
               <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--pro-ivory-subtle)]" data-pro-blur>
                 {about.sidebar.roleValue}
               </span>
@@ -152,20 +168,19 @@ export function ProAbout() {
                     data-pro-blur
                     className="font-sans text-base sm:text-lg leading-relaxed text-[var(--pro-ivory-muted)] max-w-2xl text-pretty"
                   >
-                    {paragraph}
+                    {renderInteractiveKeywords(paragraph, ABOUT_KEYWORDS)}
                   </p>
                 ))}
               </div>
 
               {/* Engineering Principles — Architectural Ruled Index (no generic cards) */}
               <div className="flex flex-col gap-4">
-                <h3
-                  key={`about-principles-heading-${locale}`}
+                <ProScrambleText
+                  id="about-principles-heading"
+                  as="h3"
+                  text={ui.about.principlesHeading}
                   className="pro-kicker inline-block"
-                  data-pro-scramble
-                >
-                  {ui.about.principlesHeading}
-                </h3>
+                />
 
                 <ol
                   data-pro-stagger

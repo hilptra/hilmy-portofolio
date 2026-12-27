@@ -18,6 +18,8 @@ import {
   useHighlightedProProject,
   useProMotionDisabled,
 } from "@/components/professional/motion/pro-motion";
+import { ProScrambleText } from "@/components/professional/typography/pro-scramble-text";
+import { useProTilt } from "@/components/professional/motion/use-pro-tilt";
 import type { ProjectEntry } from "@/data/projects";
 import { getProfessionalProjects } from "@/data/professional/shared";
 import { getProfessionalUi } from "@/data/professional/ui";
@@ -70,8 +72,13 @@ function EditorialSpecBoard({
   compact?: boolean;
   motionPaused?: boolean;
 }) {
+  const boardRef = useRef<HTMLDivElement>(null);
+
+  useProTilt(boardRef, { resetKey: project.slug });
+
   return (
     <div
+      ref={boardRef}
       className={`group relative flex flex-col justify-between border border-[var(--pro-hairline-strong)] bg-[var(--pro-surface-1)] ${
         motionPaused
           ? "transition-none"
@@ -82,6 +89,15 @@ function EditorialSpecBoard({
           : "gap-5 p-6 sm:p-7"
       }`}
     >
+      <span
+        aria-hidden="true"
+        style={{
+          opacity: "var(--pro-tilt-glow, 0)",
+          background:
+            "radial-gradient(420px circle at var(--pro-tilt-gx, 50%) var(--pro-tilt-gy, 50%), rgba(213, 243, 106, 0.06), transparent 65%)",
+        }}
+        className="pointer-events-none absolute inset-0 z-10"
+      />
       <span
         aria-hidden="true"
         className={`pointer-events-none absolute top-0 left-0 h-3.5 w-3.5 border-t-2 border-l-2 border-[var(--pro-lime)] ${
@@ -813,13 +829,11 @@ export function ProProjects() {
           {/* Editorial Section Header */}
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-4">
-              <span
-                key={`projects-eyebrow-${locale}`}
+              <ProScrambleText
+                id="projects-eyebrow"
+                text={`03 / ${ui.projects.eyebrow}`}
                 className="pro-kicker text-[var(--pro-signal)] inline-block tabular-nums"
-                data-pro-scramble
-              >
-                03 / {ui.projects.eyebrow}
-              </span>
+              />
               <span
                 className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--pro-ivory-subtle)] tabular-nums"
                 data-pro-blur

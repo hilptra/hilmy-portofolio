@@ -30,6 +30,14 @@ import {
   renderInteractiveKeywords,
   type InteractiveKeywordEntry,
 } from "@/components/professional/typography/pro-interactive-keyword";
+import { ProTypewriter } from "@/components/professional/typography/pro-typewriter";
+
+const HERO_SPECIALIZATIONS = [
+  "Full-Stack Developer",
+  "Web Developer",
+  "Laravel Developer",
+  "Next.js Developer",
+] as const;
 
 const HERO_KEYWORDS: readonly InteractiveKeywordEntry[] = [
   {
@@ -673,7 +681,7 @@ export function ProHero() {
                 data-hero-role
                 className="font-sans text-lg sm:text-xl lg:text-2xl font-medium tracking-tight text-[var(--pro-ivory)] leading-snug"
               >
-                {ui.hero.role}
+                <ProTypewriter words={HERO_SPECIALIZATIONS} />
               </p>
 
               <p

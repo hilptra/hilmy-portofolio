@@ -5,6 +5,7 @@ import {
   useProMotionDisabled,
 } from "@/components/professional/motion/pro-motion";
 import { ProScrambleText } from "@/components/professional/typography/pro-scramble-text";
+import { ProSplitReveal } from "@/components/professional/typography/pro-split-reveal";
 import { getProfessionalCertifications } from "@/data/professional/shared";
 import { getProfessionalUi } from "@/data/professional/ui";
 import { useLocale } from "@/lib/i18n/locale-store";
@@ -112,7 +113,7 @@ export function ProCertifications() {
                     </div>
 
                     <h3 className="font-sans text-lg sm:text-xl font-bold tracking-tight text-[var(--pro-ivory)] leading-snug group-hover:text-[var(--pro-lime)]">
-                      {entry.title}
+                      <ProSplitReveal text={entry.title} />
                     </h3>
 
                     <p className="font-sans text-sm leading-relaxed text-[var(--pro-ivory-muted)]">

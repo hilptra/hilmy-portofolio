@@ -5,6 +5,7 @@ import {
   useProMotionDisabled,
 } from "@/components/professional/motion/pro-motion";
 import { ProScrambleText } from "@/components/professional/typography/pro-scramble-text";
+import { ProSplitReveal } from "@/components/professional/typography/pro-split-reveal";
 import { getProfessionalActivities } from "@/data/professional/shared";
 import { getProfessionalUi } from "@/data/professional/ui";
 import { useLocale } from "@/lib/i18n/locale-store";
@@ -123,7 +124,7 @@ export function ProActivities() {
                   {/* Column 2: Role / Activity Title & Organization */}
                   <div className="lg:col-span-4 flex flex-col gap-1">
                     <h3 className="font-sans text-lg sm:text-xl font-bold tracking-tight text-[var(--pro-ivory)] group-hover:text-[var(--pro-lime)]">
-                      {entry.title}
+                      <ProSplitReveal text={entry.title} />
                     </h3>
                     <p className="font-sans text-sm font-semibold text-[var(--pro-lime)]">
                       {entry.organization}
