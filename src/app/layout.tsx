@@ -1,18 +1,7 @@
 import type { Metadata } from "next";
-import {
-  Instrument_Sans,
-  Pixelify_Sans,
-  Spline_Sans_Mono,
-} from "next/font/google";
+import { Instrument_Sans, Spline_Sans_Mono } from "next/font/google";
 import { SkipToContentLink } from "@/components/layout/skip-link";
 import "./globals.css";
-
-const pixelifySans = Pixelify_Sans({
-  variable: "--font-pixelify",
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  display: "swap",
-});
 
 const instrumentSans = Instrument_Sans({
   variable: "--font-instrument",
@@ -54,7 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${pixelifySans.variable} ${instrumentSans.variable} ${splineSansMono.variable} h-full antialiased`}
+      className={`${instrumentSans.variable} ${splineSansMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <SkipToContentLink />

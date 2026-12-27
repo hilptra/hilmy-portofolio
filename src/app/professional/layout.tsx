@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { ProInteractiveCursor } from "@/components/professional/cursor/pro-interactive-cursor";
+import { ProInteractiveCursorLoader } from "@/components/professional/cursor/pro-interactive-cursor-loader";
 import { ProChapterRail } from "@/components/professional/layout/pro-chapter-rail";
 import { ProFooter } from "@/components/professional/layout/pro-footer";
 import { ProNavbar } from "@/components/professional/layout/pro-navbar";
@@ -47,7 +47,7 @@ export default function ProfessionalLayout({
       />
       <ProNavbar />
       <ProChapterRail />
-      <ProInteractiveCursor />
+      <ProInteractiveCursorLoader />
       <main id="main" className="flex flex-1 flex-col">
         {children}
       </main>
