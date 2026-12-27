@@ -1,10 +1,23 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useRef, useState, type MouseEvent } from "react";
 import type { ProjectEntry } from "@/data/projects";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
+import {
+  PROJECT_CARD_THEMES,
+  ProjectPreviewPlate,
+} from "./project-preview-plate";
+
+const ProjectDetailModal = dynamic(
+  () => import("./project-detail-modal").then((mod) => mod.ProjectDetailModal),
+  { ssr: false },
+);
+
+const preloadProjectModal = () => {
+  void import("./project-detail-modal");
+};
 
 interface ProjectShowcaseProps {
   projects: readonly ProjectEntry[];
@@ -12,161 +25,9 @@ interface ProjectShowcaseProps {
 
 const PROJECTS_PER_PAGE = 3;
 
-const cardThemes = [
-  {
-    border: "border-pixel-yellow/80 hover:border-pixel-yellow",
-    plateBorder: "border-pixel-yellow/50",
-    accentText: "text-pixel-yellow",
-    dotBg: "bg-pixel-yellow",
-  },
-  {
-    border: "border-sunset-orange/80 hover:border-sunset-orange",
-    plateBorder: "border-sunset-orange/50",
-    accentText: "text-sunset-orange",
-    dotBg: "bg-sunset-orange",
-  },
-  {
-    border: "border-candy-pink/80 hover:border-candy-pink",
-    plateBorder: "border-candy-pink/50",
-    accentText: "text-candy-pink",
-    dotBg: "bg-candy-pink",
-  },
-  {
-    border: "border-meadow-green/80 hover:border-meadow-green",
-    plateBorder: "border-meadow-green/50",
-    accentText: "text-meadow-green",
-    dotBg: "bg-meadow-green",
-  },
-] as const;
-
-interface ProjectPreviewPlateProps {
-  project: ProjectEntry;
-  theme: (typeof cardThemes)[number];
-  variant: "card" | "modal";
-  featuredLabel: string;
-  previewAlt: string;
-}
-
-/**
- * Pixel RPG specification plate used as the visual preview surface when no
- * raster screenshot asset is available for a project.
- */
-function ProjectPreviewPlate({
-  project,
-  theme,
-  variant,
-  featuredLabel,
-  previewAlt,
-}: ProjectPreviewPlateProps) {
-  const isModal = variant === "modal";
-
-  if (project.previewImage) {
-    return (
-      <div
-        className={`relative w-full bg-midnight-navy border-b-2 ${theme.plateBorder} overflow-hidden aspect-2/1 ${
-          isModal ? "rounded-sm border-2 max-h-85" : ""
-        }`}
-      >
-        <Image
-          src={project.previewImage}
-          alt={previewAlt}
-          fill
-          sizes={
-            isModal
-              ? "(max-width: 768px) 95vw, 640px"
-              : "(max-width: 767px) 95vw, (max-width: 1023px) 46vw, 30vw"
-          }
-          className="object-contain object-center"
-        />
-
-        {/* Subtle RPG region badge overlay */}
-        <div className="pointer-events-none absolute inset-x-2.5 top-2.5 flex items-center justify-between gap-2">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-xs border border-outline-variant bg-midnight-navy/90 px-2 py-0.5 font-label text-[11px] ${theme.accentText}`}
-          >
-            <span
-              aria-hidden="true"
-              className={`size-1.5 rounded-xs ${theme.dotBg}`}
-            />
-            REGION {project.index}
-          </span>
-          {project.featured && (
-            <span className="rounded-xs bg-pixel-yellow px-1.5 py-0.5 font-label text-[11px] font-semibold leading-none text-midnight-navy">
-              {featuredLabel}
-            </span>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className={`relative w-full bg-midnight-navy pixel-grid-bg border-b-2 ${theme.plateBorder} flex flex-col justify-between overflow-hidden ${
-        isModal
-          ? "rounded-sm border-2 p-4 sm:p-5 min-h-37.5 sm:min-h-45"
-          : "aspect-16/10 p-3.5"
-      }`}
-    >
-      {/* Retro cartridge / window top bar */}
-      <div className="flex items-center justify-between gap-2 pb-2 border-b border-outline-variant/70">
-        <div className="flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className={`size-2 rounded-xs ${theme.dotBg}`}
-          />
-          <span className={`font-label text-label-sm ${theme.accentText}`}>
-            REGION {project.index}
-          </span>
-        </div>
-
-        {project.featured ? (
-          <span className="px-1.5 py-0.5 rounded-xs bg-pixel-yellow text-midnight-navy font-label text-[11px] font-semibold leading-none">
-            {featuredLabel}
-          </span>
-        ) : (
-          <span className="font-label text-[11px] text-turquoise truncate max-w-[55%] text-right">
-            {project.status}
-          </span>
-        )}
-      </div>
-
-      {/* Center visual title / focus */}
-      <div className="my-auto py-2 flex flex-col gap-1">
-        <p
-          className={`font-display text-warm-cream ${
-            isModal ? "text-headline-lg sm:text-display-md" : "text-headline-md"
-          } line-clamp-2`}
-        >
-          {project.subtitle}
-        </p>
-        {isModal && (
-          <p className="font-body text-body-sm text-on-surface-variant">
-            {project.projectFocus}
-          </p>
-        )}
-      </div>
-
-      {/* Bottom pixel scanline bar */}
-      <div
-        aria-hidden="true"
-        className="flex items-center justify-between gap-2 pt-1.5 border-t border-outline-variant/50"
-      >
-        <span className="font-label text-[11px] text-on-surface-variant/85 truncate">
-          {project.technologies.slice(0, 2).join(" · ")}
-        </span>
-        <span className={`font-label text-[11px] ${theme.accentText}`}>
-          {project.liveUrl ? "LIVE" : "REPO"}
-        </span>
-      </div>
-    </div>
-  );
-}
-
 export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const motionPaused = useGlobalMotionPaused();
   const { t } = useTranslations();
@@ -184,56 +45,18 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
   );
   const activeProject = activeIndex >= 0 ? projects[activeIndex] : null;
   const activeTheme =
-    cardThemes[(activeIndex >= 0 ? activeIndex : 0) % cardThemes.length];
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (!activeSlug) {
-      if (dialog.open) dialog.close();
-      return;
-    }
-
-    const scrollbarWidth =
-      window.innerWidth - document.documentElement.clientWidth;
-    const prevOverflow = document.body.style.overflow;
-    const prevPaddingRight = document.body.style.paddingRight;
-
-    document.body.style.overflow = "hidden";
-    if (scrollbarWidth > 0) {
-      document.body.style.paddingRight = `${scrollbarWidth}px`;
-    }
-
-    if (!dialog.open) {
-      dialog.showModal();
-    }
-
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      document.body.style.paddingRight = prevPaddingRight;
-    };
-  }, [activeSlug]);
+    PROJECT_CARD_THEMES[
+      (activeIndex >= 0 ? activeIndex : 0) % PROJECT_CARD_THEMES.length
+    ];
 
   function openProject(slug: string, event: MouseEvent<HTMLButtonElement>) {
     triggerRef.current = event.currentTarget;
     setActiveSlug(slug);
   }
 
-  function closeProject() {
-    dialogRef.current?.close();
-  }
-
-  function handleDialogClose() {
+  const handleCloseModal = useCallback(() => {
     setActiveSlug(null);
-    triggerRef.current?.focus();
-  }
-
-  function handleBackdropClick(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === dialogRef.current) {
-      closeProject();
-    }
-  }
+  }, []);
 
   const transitionClass = motionPaused
     ? "transition-none"
@@ -249,7 +72,8 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
       >
         {visibleProjects.map((project, idx) => {
           const globalIndex = startIndex + idx;
-          const theme = cardThemes[globalIndex % cardThemes.length];
+          const theme =
+            PROJECT_CARD_THEMES[globalIndex % PROJECT_CARD_THEMES.length];
           const primaryTechs = project.technologies.slice(0, 3);
           const extraCount = project.technologies.length - primaryTechs.length;
 
@@ -264,6 +88,8 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
               >
                 <button
                   type="button"
+                  onMouseEnter={preloadProjectModal}
+                  onFocus={preloadProjectModal}
                   onClick={(event) => openProject(project.slug, event)}
                   aria-label={t.projects.inspectCardAria(
                     project.title,
@@ -312,6 +138,8 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                 <div className="w-full px-4 py-2 border-t border-outline-variant flex items-center justify-between gap-2 bg-midnight-navy/35">
                   <button
                     type="button"
+                    onMouseEnter={preloadProjectModal}
+                    onFocus={preloadProjectModal}
                     onClick={(event) => openProject(project.slug, event)}
                     className={`inline-flex min-h-11 items-center gap-1.5 rounded-xs font-label text-label-sm text-on-surface-variant hover:text-warm-cream cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
                       project.liveUrl ? "" : "w-full justify-between"
@@ -380,161 +208,15 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
         </nav>
       )}
 
-      {/* Case Study Inspection Dialog */}
-      <dialog
-        ref={dialogRef}
-        onClose={handleDialogClose}
-        onClick={handleBackdropClick}
-        aria-labelledby="project-dialog-title"
-        className="m-auto w-[calc(100%-1.5rem)] max-w-2xl rounded bg-deep-blue border-2 border-pixel-yellow text-warm-cream rpg-shadow-lg p-0 backdrop:bg-midnight-navy/80"
-      >
-        {activeProject && (
-          <div className="flex max-h-[85dvh] flex-col gap-5 overflow-y-auto p-5 sm:p-7">
-            <div className="flex items-start justify-between gap-4 border-b border-outline-variant pb-4">
-              <div className="flex flex-col gap-1">
-                <p className="font-label text-label-sm uppercase text-pixel-yellow">
-                  REGION {activeProject.index} {"//"} {activeProject.category}
-                </p>
-                <h3
-                  id="project-dialog-title"
-                  className="font-display text-display-md text-warm-cream"
-                >
-                  {activeProject.title}
-                </h3>
-                <p className="font-body text-body-sm text-on-surface-variant">
-                  {activeProject.subtitle}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={closeProject}
-                aria-label={t.projects.closeModalAria}
-                className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-sm border-2 border-outline-variant bg-midnight-navy font-label text-label-md text-warm-cream hover:border-coral-red hover:text-coral-red cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
-              >
-                ✕
-              </button>
-            </div>
-
-            <ProjectPreviewPlate
-              project={activeProject}
-              theme={activeTheme}
-              variant="modal"
-              featuredLabel={t.projects.featuredBadge}
-              previewAlt={t.projects.previewAlt(activeProject.title)}
-            />
-
-            <dl className="grid grid-cols-1 gap-4 border-b border-outline-variant pb-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-1">
-                <dt className="font-label text-label-sm uppercase text-turquoise">
-                  {t.projects.roleLabel}
-                </dt>
-                <dd className="font-body text-body-sm text-warm-cream">
-                  {activeProject.role}
-                </dd>
-              </div>
-              <div className="flex flex-col gap-1">
-                <dt className="font-label text-label-sm uppercase text-turquoise">
-                  {t.projects.statusLabel}
-                </dt>
-                <dd className="font-body text-body-sm text-warm-cream">
-                  {activeProject.status}
-                </dd>
-              </div>
-            </dl>
-
-            <div className="flex flex-col gap-2">
-              <h4 className="font-label text-label-sm uppercase text-sunset-orange">
-                {t.projects.objectiveLabel}
-              </h4>
-              <p className="font-body text-body-md text-on-surface-variant">
-                {activeProject.objective}
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-3">
-              <h4 className="font-label text-label-sm uppercase text-sunset-orange">
-                {t.projects.featuresLabel}
-              </h4>
-              <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {activeProject.features.map((item, idx) => (
-                  <li
-                    key={item}
-                    className="flex items-start gap-2.5 rounded-xs border border-outline-variant bg-midnight-navy/70 px-3 py-2 font-body text-body-sm text-warm-cream"
-                  >
-                    <span className="font-label text-label-sm text-pixel-yellow">
-                      {String(idx + 1).padStart(2, "0")}
-                    </span>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <h4 className="font-label text-label-sm uppercase text-sunset-orange">
-                {t.projects.contributionLabel}
-              </h4>
-              <p className="font-body text-body-md text-on-surface-variant">
-                {activeProject.contribution}
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-3">
-              <h4 className="font-label text-label-sm uppercase text-sunset-orange">
-                {t.projects.technologiesLabel}
-              </h4>
-              <ul className="flex flex-wrap gap-2">
-                {activeProject.technologies.map((tech) => (
-                  <li
-                    key={tech}
-                    className="rounded-xs border border-sky-blue/50 bg-midnight-navy px-2.5 py-1 font-label text-label-sm text-sky-blue"
-                  >
-                    {tech}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="flex flex-col gap-2 border-t border-outline-variant pt-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-3">
-                  {activeProject.liveUrl && (
-                    <a
-                      href={activeProject.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`inline-flex min-h-11 items-center gap-2 rounded-sm bg-pixel-yellow px-4 py-2 font-label text-label-md font-semibold text-midnight-navy border-2 border-warm-cream rpg-shadow rpg-btn-press hover:bg-sunset-orange ${transitionClass}`}
-                    >
-                      {t.projects.visitLiveSite}
-                      <span aria-hidden="true">↗</span>
-                    </a>
-                  )}
-                  {activeProject.repositoryUrl && (
-                    <a
-                      href={activeProject.repositoryUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`inline-flex min-h-11 items-center gap-2 rounded-sm border-2 border-turquoise bg-dark-teal px-4 py-2 font-label text-label-md text-warm-cream hover:bg-turquoise hover:text-midnight-navy ${transitionClass}`}
-                    >
-                      {t.projects.viewRepository}
-                      <span aria-hidden="true">↗</span>
-                    </a>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={closeProject}
-                  className={`inline-flex min-h-11 items-center rounded-sm border-2 border-outline-variant bg-midnight-navy px-4 py-2 font-label text-label-md text-warm-cream hover:border-pixel-yellow cursor-pointer ${transitionClass}`}
-                >
-                  {t.common.close}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </dialog>
+      {activeProject && (
+        <ProjectDetailModal
+          project={activeProject}
+          theme={activeTheme}
+          triggerRef={triggerRef}
+          transitionClass={transitionClass}
+          onClose={handleCloseModal}
+        />
+      )}
     </>
   );
 }

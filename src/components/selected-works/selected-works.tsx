@@ -1,13 +1,31 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { CollectiblePickup } from "@/components/rpg/collectible-pickup";
+import {
+  DeferredStageSlot,
+  StageSlotPlaceholder,
+} from "@/components/rpg/deferred-stage-slot";
 import { RealmLandmarkBadge } from "@/components/rpg/realm-landmark-badge";
 import { getProjects } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { ProjectShowcase } from "./project-showcase";
-import { ProjectsPatrolStage } from "./projects-patrol-stage";
+
+const PROJECTS_STAGE_SLOT_CLASS =
+  "pointer-events-none relative h-16 w-full mb-gutter-lg z-20";
+
+const ProjectsPatrolStage = dynamic(
+  () =>
+    import("./projects-patrol-stage").then((mod) => mod.ProjectsPatrolStage),
+  {
+    ssr: false,
+    loading: () => (
+      <StageSlotPlaceholder className={PROJECTS_STAGE_SLOT_CLASS} />
+    ),
+  },
+);
 
 export function SelectedWorks() {
   const { locale, t } = useTranslations();
@@ -65,7 +83,9 @@ export function SelectedWorks() {
           <CollectiblePickup id="mjolnir-fragment" />
         </div>
 
-        <ProjectsPatrolStage />
+        <DeferredStageSlot placeholderClassName={PROJECTS_STAGE_SLOT_CLASS}>
+          <ProjectsPatrolStage />
+        </DeferredStageSlot>
 
         <ProjectShowcase projects={projects} />
       </div>

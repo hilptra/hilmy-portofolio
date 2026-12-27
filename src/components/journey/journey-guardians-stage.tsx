@@ -186,27 +186,32 @@ export function JourneyGuardiansStage() {
       return;
     }
 
-    const getBounds = () => {
+    const bounds = { capMin: 6, capMax: 120, pantherMin: 180, pantherMax: 270 };
+    const measureBounds = () => {
       const w = stage.clientWidth || 340;
       const spriteW = capBtn.offsetWidth || 56;
       const capMin = 6;
       const capMax = Math.max(capMin + 28, Math.floor(w * 0.44) - spriteW);
       const pantherMax = Math.max(capMax + 24, w - spriteW - 6);
       const pantherMin = Math.max(capMax + 14, Math.floor(w * 0.56));
-      return { capMin, capMax, pantherMin, pantherMax };
+      bounds.capMin = capMin;
+      bounds.capMax = capMax;
+      bounds.pantherMin = pantherMin;
+      bounds.pantherMax = pantherMax;
     };
 
+    measureBounds();
+
     const p = patrolRef.current;
-    const init = getBounds();
     if (!p.initialized) {
-      p.capX = Math.min(init.capMax, 20);
-      p.pantherX = Math.max(init.pantherMin, init.pantherMax - 20);
+      p.capX = Math.min(bounds.capMax, 20);
+      p.pantherX = Math.max(bounds.pantherMin, bounds.pantherMax - 20);
       p.initialized = true;
     } else {
-      p.capX = Math.max(init.capMin, Math.min(init.capMax, p.capX));
+      p.capX = Math.max(bounds.capMin, Math.min(bounds.capMax, p.capX));
       p.pantherX = Math.max(
-        init.pantherMin,
-        Math.min(init.pantherMax, p.pantherX),
+        bounds.pantherMin,
+        Math.min(bounds.pantherMax, p.pantherX),
       );
     }
 
@@ -215,7 +220,28 @@ export function JourneyGuardiansStage() {
     capFlip.style.transform = `scaleX(${p.capDir})`;
     pantherFlip.style.transform = `scaleX(${p.pantherDir})`;
 
-    if (motionDisabled || !inView || !docVisible) return;
+    let resizeObserver: ResizeObserver | null = null;
+    if ("ResizeObserver" in window) {
+      resizeObserver = new ResizeObserver(() => {
+        measureBounds();
+        if (motionDisabled || !inView || !docVisible) {
+          p.capX = Math.max(bounds.capMin, Math.min(bounds.capMax, p.capX));
+          p.pantherX = Math.max(
+            bounds.pantherMin,
+            Math.min(bounds.pantherMax, p.pantherX),
+          );
+          capPos.style.transform = `translate3d(${p.capX}px, 0px, 0)`;
+          pantherPos.style.transform = `translate3d(${p.pantherX}px, 0px, 0)`;
+        }
+      });
+      resizeObserver.observe(stage);
+    }
+
+    if (motionDisabled || !inView || !docVisible) {
+      return () => {
+        resizeObserver?.disconnect();
+      };
+    }
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -228,7 +254,7 @@ export function JourneyGuardiansStage() {
       const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
 
-      const { capMin, capMax, pantherMin, pantherMax } = getBounds();
+      const { capMin, capMax, pantherMin, pantherMax } = bounds;
 
       // Captain America left-zone patrol
       if (!capBusyRef.current && !p.capHovered && !p.capFocused) {
@@ -311,7 +337,10 @@ export function JourneyGuardiansStage() {
     };
 
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
+    };
   }, [motionDisabled, inView, docVisible]);
 
   const showCapBubble = useCallback((text: string, durationMs = 1500) => {

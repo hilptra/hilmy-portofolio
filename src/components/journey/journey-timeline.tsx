@@ -1,15 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
-import { gsap, useGSAP } from "@/lib/motion/gsap";
+import { gsap } from "@/lib/motion/gsap";
 import {
   MOTION_ALLOWED_QUERY,
   MOTION_EASE,
 } from "@/lib/motion/motion-config";
 import { useRpgReducedMotion } from "@/lib/rpg/reduced-motion";
 import type { JourneyEntry, JourneyType } from "@/data/journey";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+function clearTimelineCardStyles(cards: Iterable<HTMLElement>) {
+  for (const card of cards) {
+    if (card.style.opacity) card.style.removeProperty("opacity");
+    if (card.style.transform) card.style.removeProperty("transform");
+    if (card.style.willChange) card.style.removeProperty("will-change");
+  }
+}
 
 interface JourneyTimelineProps {
   entries: readonly JourneyEntry[];
@@ -64,73 +75,100 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
   const motionPaused = useGlobalMotionPaused();
   const reducedMotion = useRpgReducedMotion();
+  const motionDisabled = motionPaused || reducedMotion;
+  const mmRef = useRef<gsap.MatchMedia | null>(null);
+  const trackedCardsRef = useRef<HTMLElement[]>([]);
   const { t } = useTranslations();
 
-  useGSAP(
-    () => {
-      const timeline = timelineRef.current;
-      if (!timeline) return;
+  // Reserve full GSAP context revert for unmount/Strict Mode only so Motion Off
+  // toggles do not run synchronous revert + getComputedStyle across cards.
+  useIsomorphicLayoutEffect(() => {
+    return () => {
+      mmRef.current?.revert();
+      mmRef.current = null;
+      trackedCardsRef.current = [];
+    };
+  }, []);
 
-      const unrevealedCards = cardRefs.current.filter(
-        (card): card is HTMLElement =>
-          card !== null && card.dataset.questRevealed !== "true",
-      );
-      if (unrevealedCards.length === 0) return;
+  useIsomorphicLayoutEffect(() => {
+    const timeline = timelineRef.current;
+    if (!timeline) return;
 
-      if (motionPaused) {
-        gsap.set(unrevealedCards, { clearProps: "transform,opacity,willChange" });
-        return;
+    if (motionDisabled) {
+      if (mmRef.current) {
+        mmRef.current.kill();
+        mmRef.current = null;
       }
+      if (trackedCardsRef.current.length > 0) {
+        clearTimelineCardStyles(trackedCardsRef.current);
+        trackedCardsRef.current = [];
+      }
+      return;
+    }
 
-      const mm = gsap.matchMedia();
+    const unrevealedCards = cardRefs.current.filter(
+      (card): card is HTMLElement =>
+        card !== null && card.dataset.questRevealed !== "true",
+    );
+    if (unrevealedCards.length === 0) return;
 
-      const registerCardReveals = (isDesktop: boolean) => {
-        // Each quest <article> gets its own independent ScrollTrigger & tween,
-        // revealing only when that specific card approaches the viewport.
-        cardRefs.current.forEach((card, idx) => {
-          if (!card || card.dataset.questRevealed === "true") return;
+    if (mmRef.current) {
+      mmRef.current.kill();
+      mmRef.current = null;
+    }
 
-          gsap.fromTo(
-            card,
-            {
-              x: isDesktop ? (idx % 2 === 0 ? -20 : 20) : 0,
-              y: 22,
-              opacity: 0,
+    const mm = gsap.matchMedia(timeline);
+    mmRef.current = mm;
+
+    const registerCardReveals = (isDesktop: boolean) => {
+      const tracked: HTMLElement[] = [];
+      trackedCardsRef.current = tracked;
+
+      // Each quest <article> gets its own independent ScrollTrigger & tween,
+      // revealing only when that specific card approaches the viewport.
+      cardRefs.current.forEach((card, idx) => {
+        if (!card || card.dataset.questRevealed === "true") return;
+        tracked.push(card);
+
+        gsap.fromTo(
+          card,
+          {
+            x: isDesktop ? (idx % 2 === 0 ? -20 : 20) : 0,
+            y: 22,
+            opacity: 0,
+          },
+          {
+            x: 0,
+            y: 0,
+            opacity: 1,
+            duration: QUEST_REVEAL_DURATION,
+            ease: MOTION_EASE.editorial,
+            force3D: true,
+            clearProps: "transform,opacity,willChange",
+            onStart: () => {
+              card.style.willChange = "transform, opacity";
             },
-            {
-              x: 0,
-              y: 0,
-              opacity: 1,
-              duration: QUEST_REVEAL_DURATION,
-              ease: MOTION_EASE.editorial,
-              force3D: true,
-              clearProps: "transform,opacity,willChange",
-              onStart: () => {
-                card.style.willChange = "transform, opacity";
-              },
-              onComplete: () => {
-                card.dataset.questRevealed = "true";
-              },
-              scrollTrigger: {
-                trigger: card,
-                start: QUEST_REVEAL_START,
-                once: true,
-              },
+            onComplete: () => {
+              card.dataset.questRevealed = "true";
             },
-          );
-        });
-      };
-
-      mm.add(`(min-width: 1024px) and ${MOTION_ALLOWED_QUERY}`, () => {
-        registerCardReveals(true);
+            scrollTrigger: {
+              trigger: card,
+              start: QUEST_REVEAL_START,
+              once: true,
+            },
+          },
+        );
       });
+    };
 
-      mm.add(`(max-width: 1023px) and ${MOTION_ALLOWED_QUERY}`, () => {
-        registerCardReveals(false);
-      });
-    },
-    { scope: timelineRef, dependencies: [motionPaused], revertOnUpdate: true },
-  );
+    mm.add(`(min-width: 1024px) and ${MOTION_ALLOWED_QUERY}`, () => {
+      registerCardReveals(true);
+    });
+
+    mm.add(`(max-width: 1023px) and ${MOTION_ALLOWED_QUERY}`, () => {
+      registerCardReveals(false);
+    });
+  }, [motionDisabled]);
 
   useEffect(() => {
     const timeline = timelineRef.current;

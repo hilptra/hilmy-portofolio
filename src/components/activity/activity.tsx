@@ -1,12 +1,30 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { MilestoneCatalog } from "@/components/milestones/milestone-catalog";
+import {
+  DeferredStageSlot,
+  StageSlotPlaceholder,
+} from "@/components/rpg/deferred-stage-slot";
 import { RealmLandmarkBadge } from "@/components/rpg/realm-landmark-badge";
 import { getActivityContent } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
-import { ActivityHeroesStage } from "./activity-heroes-stage";
+
+const ACTIVITY_STAGE_SLOT_CLASS =
+  "relative h-20 sm:h-24 w-full -mb-1.5 select-none";
+
+const ActivityHeroesStage = dynamic(
+  () =>
+    import("./activity-heroes-stage").then((mod) => mod.ActivityHeroesStage),
+  {
+    ssr: false,
+    loading: () => (
+      <StageSlotPlaceholder className={ACTIVITY_STAGE_SLOT_CLASS} />
+    ),
+  },
+);
 
 export function Activity() {
   const { locale, t } = useTranslations();
@@ -71,7 +89,11 @@ export function Activity() {
                 </span>
               </div>
 
-              <ActivityHeroesStage />
+              <DeferredStageSlot
+                placeholderClassName={ACTIVITY_STAGE_SLOT_CLASS}
+              >
+                <ActivityHeroesStage />
+              </DeferredStageSlot>
             </>
           }
         />

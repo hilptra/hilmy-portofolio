@@ -255,7 +255,7 @@ export function TechExplorer({
             role="tab"
             aria-selected={activeFilter === "all"}
             onClick={() => handleFilterSelect("all")}
-            className={`shrink-0 whitespace-nowrap min-h-9 sm:min-h-10 px-2.5 py-1 rounded-sm border font-label text-label-sm transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+            className={`shrink-0 whitespace-nowrap min-h-11 lg:min-h-10 px-2.5 py-1 rounded-sm border font-label text-label-sm transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
               activeFilter === "all"
                 ? "border-pixel-yellow bg-pixel-yellow text-midnight-navy font-semibold"
                 : "border-outline-variant/40 bg-midnight-navy/40 text-on-surface-variant hover:text-warm-cream"
@@ -274,7 +274,7 @@ export function TechExplorer({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => handleFilterSelect(category.id)}
-                className={`shrink-0 whitespace-nowrap min-h-9 sm:min-h-10 px-2.5 py-1 rounded-sm border font-label text-label-sm transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+                className={`shrink-0 whitespace-nowrap min-h-11 lg:min-h-10 px-2.5 py-1 rounded-sm border font-label text-label-sm transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
                   isActive
                     ? "border-pixel-yellow bg-pixel-yellow text-midnight-navy font-semibold"
                     : `border-outline-variant/40 bg-midnight-navy/40 ${style.tabText} hover:text-warm-cream`

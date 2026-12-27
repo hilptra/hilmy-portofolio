@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { PixelHeroGuardian } from "@/components/pixel-sprites/pixel-hero-guardian";
 import { CollectiblePickup } from "@/components/rpg/collectible-pickup";
 import { useTranslations } from "@/lib/i18n/use-translations";
+import { useDocumentVisible } from "@/lib/motion/global-motion";
 import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
 
 type PortraitFrame = "idle" | "smile" | "talk";
@@ -33,6 +34,7 @@ export function AboutCharacterCard({
         ];
 
   const motionDisabled = useRpgMotionDisabled();
+  const docVisible = useDocumentVisible();
   const [dialogueIdx, setDialogueIdx] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
@@ -41,21 +43,7 @@ export function AboutCharacterCard({
   const talkIntervalRef = useRef<number | null>(null);
   const talkStopTimerRef = useRef<number | null>(null);
 
-  useEffect(() => {
-    return () => {
-      if (talkIntervalRef.current !== null) {
-        window.clearInterval(talkIntervalRef.current);
-      }
-      if (talkStopTimerRef.current !== null) {
-        window.clearTimeout(talkStopTimerRef.current);
-      }
-    };
-  }, []);
-
-  function handlePortraitClick() {
-    setHasInteracted(true);
-    setDialogueIdx((prev) => (prev + 1) % dialogueLines.length);
-
+  const clearTalkTimers = () => {
     if (talkIntervalRef.current !== null) {
       window.clearInterval(talkIntervalRef.current);
       talkIntervalRef.current = null;
@@ -64,8 +52,30 @@ export function AboutCharacterCard({
       window.clearTimeout(talkStopTimerRef.current);
       talkStopTimerRef.current = null;
     }
+  };
 
-    if (motionDisabled) {
+  useEffect(() => {
+    return () => {
+      clearTalkTimers();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!motionDisabled && docVisible) return;
+    clearTalkTimers();
+    const resetRaf = window.requestAnimationFrame(() => {
+      setTalkStep((prev) => (prev === null ? prev : null));
+    });
+    return () => window.cancelAnimationFrame(resetRaf);
+  }, [docVisible, motionDisabled]);
+
+  function handlePortraitClick() {
+    setHasInteracted(true);
+    setDialogueIdx((prev) => (prev + 1) % dialogueLines.length);
+
+    clearTalkTimers();
+
+    if (motionDisabled || !docVisible) {
       setTalkStep(0);
       talkStopTimerRef.current = window.setTimeout(() => {
         setTalkStep(null);
@@ -115,7 +125,7 @@ export function AboutCharacterCard({
             <PixelHeroGuardian
               hero="ironman"
               ariaLabel={t.about.ironManAria}
-              className="animate-float-slow min-w-10 min-h-10 p-1.5 -m-1.5"
+              className="animate-float-slow min-w-11 min-h-11 p-2.5 -m-2.5"
               spriteClassName="w-6 h-6"
             />
             <span className="px-2 py-0.5 rounded-xs bg-meadow-green text-midnight-navy font-label text-label-sm transition-colors duration-120">

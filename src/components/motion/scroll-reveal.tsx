@@ -1,12 +1,43 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
-import { gsap, useGSAP } from "@/lib/motion/gsap";
-import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+} from "react";
+import { gsap } from "@/lib/motion/gsap";
+import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
 import {
   MOTION_ALLOWED_QUERY,
   MOTION_EASE,
 } from "@/lib/motion/motion-config";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+interface TrackedAssemblyEntry {
+  anim: gsap.core.Tween | gsap.core.Timeline;
+  targets: HTMLElement[];
+  group?: HTMLElement;
+}
+
+interface TrackedAssemblyState {
+  entries: TrackedAssemblyEntry[];
+  targets: Set<HTMLElement>;
+}
+
+function createEmptyTrackedState(): TrackedAssemblyState {
+  return { entries: [], targets: new Set() };
+}
+
+function clearInlineMotionStyles(targets: Iterable<HTMLElement>) {
+  for (const el of targets) {
+    if (el.style.opacity) el.style.removeProperty("opacity");
+    if (el.style.transform) el.style.removeProperty("transform");
+    if (el.style.willChange) el.style.removeProperty("will-change");
+  }
+}
 
 interface ScrollRevealProps {
   children: ReactNode;
@@ -143,223 +174,272 @@ function getItemOffsetY(preset: ScrubPreset, index: number): number {
  */
 export function ScrollReveal({ children, className }: ScrollRevealProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const motionPaused = useGlobalMotionPaused();
+  const motionDisabled = useRpgMotionDisabled();
+  const mmRef = useRef<gsap.MatchMedia | null>(null);
+  const trackedRef = useRef<TrackedAssemblyState>(createEmptyTrackedState());
 
-  useGSAP(
-    () => {
-      const root = containerRef.current;
-      if (!root) return;
+  // Full GSAP context revert is reserved strictly for component unmount (and
+  // React Strict Mode simulated unmount) so toggling Motion Off / reduced motion
+  // does not run hundreds of interleaved clearProps + getComputedStyle passes.
+  useIsomorphicLayoutEffect(() => {
+    const tracked = trackedRef;
+    return () => {
+      mmRef.current?.revert();
+      mmRef.current = null;
+      tracked.current = createEmptyTrackedState();
+    };
+  }, []);
 
-      if (motionPaused) {
-        const allAnimated = root.querySelectorAll<HTMLElement>(
-          "[data-scrub], [data-scrub-item], [data-hero-depth]",
-        );
-        if (allAnimated.length > 0) {
-          gsap.set(allAnimated, { clearProps: "transform,opacity,willChange" });
+  useIsomorphicLayoutEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+
+    if (motionDisabled) {
+      const { entries, targets } = trackedRef.current;
+      // Complete lifecycle flags for animations already in progress so finished
+      // reveals do not replay if Motion On is later restored; leave pending
+      // below-fold items unassembled so they can reveal naturally on scroll.
+      for (let i = 0; i < entries.length; i += 1) {
+        const entry = entries[i];
+        const progress = entry.anim.progress();
+        if (entry.anim.isActive() || (progress > 0 && progress < 1)) {
+          for (let j = 0; j < entry.targets.length; j += 1) {
+            entry.targets[j].dataset.assembled = "true";
+          }
+          if (entry.group) {
+            entry.group.dataset.assembled = "true";
+          }
         }
-        return;
       }
 
-      const mm = gsap.matchMedia();
+      if (mmRef.current) {
+        mmRef.current.kill();
+        mmRef.current = null;
+      }
 
-      const registerOneTimeAssembly = (isDesktop: boolean) => {
-        // 1. Single one-time assembly blocks
-        const singles = root.querySelectorAll<HTMLElement>("[data-scrub]");
-        for (const element of singles) {
-          if (element.dataset.assembled === "true") continue;
+      if (targets.size > 0) {
+        clearInlineMotionStyles(targets);
+        trackedRef.current = createEmptyTrackedState();
+      }
+      return;
+    }
 
-          const raw = element.dataset.scrub as ScrubVariant | "" | undefined;
-          const variant: ScrubVariant =
-            raw === "left" || raw === "right" || raw === "scale" ? raw : "up";
+    if (mmRef.current) {
+      mmRef.current.kill();
+      mmRef.current = null;
+    }
 
-          gsap.fromTo(element, getSingleFromVars(variant, isDesktop), {
+    const mm = gsap.matchMedia();
+    mmRef.current = mm;
+
+    const registerOneTimeAssembly = (isDesktop: boolean) => {
+      const tracked = createEmptyTrackedState();
+      trackedRef.current = tracked;
+
+      // 1. Single one-time assembly blocks
+      const singles = root.querySelectorAll<HTMLElement>("[data-scrub]");
+      for (const element of singles) {
+        if (element.dataset.assembled === "true") continue;
+
+        const raw = element.dataset.scrub as ScrubVariant | "" | undefined;
+        const variant: ScrubVariant =
+          raw === "left" || raw === "right" || raw === "scale" ? raw : "up";
+
+        const tween = gsap.fromTo(element, getSingleFromVars(variant, isDesktop), {
+          x: 0,
+          y: 0,
+          scale: 1,
+          opacity: 1,
+          duration: SINGLE_ASSEMBLY_DURATION,
+          ease: MOTION_EASE.editorial,
+          force3D: true,
+          clearProps: "transform,opacity,willChange",
+          onStart: () => {
+            element.style.willChange = "transform, opacity";
+          },
+          onComplete: () => {
+            element.dataset.assembled = "true";
+          },
+          scrollTrigger: {
+            trigger: element,
+            start: ASSEMBLY_START,
+            once: true,
+          },
+        });
+        tracked.entries.push({ anim: tween, targets: [element] });
+        tracked.targets.add(element);
+      }
+
+      // 2. Grouped one-time assembly: per-item staggered timeline for Quest/Activity/Certification,
+      //    batched stagger tween for remaining grid/principle groups.
+      const groups = root.querySelectorAll<HTMLElement>("[data-scrub-group]");
+      for (const group of groups) {
+        if (group.dataset.assembled === "true") continue;
+
+        const items = Array.from(
+          group.querySelectorAll<HTMLElement>("[data-scrub-item]"),
+        ).filter((item) => item.dataset.assembled !== "true");
+        if (items.length === 0) continue;
+
+        const preset =
+          (group.dataset.scrubPreset as ScrubPreset | undefined) ?? "default";
+        const { duration, stagger } = getGroupTiming(preset);
+
+        if (STAGGERED_SECTION_PRESETS.has(preset)) {
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: group,
+              start: ASSEMBLY_START,
+              once: true,
+            },
+            onComplete: () => {
+              group.dataset.assembled = "true";
+            },
+          });
+
+          items.forEach((item, idx) => {
+            tl.fromTo(
+              item,
+              {
+                x: getItemOffsetX(preset, idx, isDesktop),
+                y: getItemOffsetY(preset, idx),
+                opacity: 0,
+              },
+              {
+                x: 0,
+                y: 0,
+                opacity: 1,
+                duration,
+                ease: MOTION_EASE.editorial,
+                force3D: true,
+                clearProps: "transform,opacity,willChange",
+                onStart: () => {
+                  item.style.willChange = "transform, opacity";
+                },
+                onComplete: () => {
+                  item.dataset.assembled = "true";
+                },
+              },
+              idx * stagger,
+            );
+          });
+          tracked.entries.push({ anim: tl, targets: items, group });
+          for (const item of items) tracked.targets.add(item);
+          continue;
+        }
+
+        const tween = gsap.fromTo(
+          items,
+          {
+            x: (idx: number) => getItemOffsetX(preset, idx, isDesktop),
+            y: (idx: number) => getItemOffsetY(preset, idx),
+            opacity: 0,
+          },
+          {
             x: 0,
             y: 0,
-            scale: 1,
             opacity: 1,
-            duration: SINGLE_ASSEMBLY_DURATION,
+            duration,
+            stagger,
             ease: MOTION_EASE.editorial,
             force3D: true,
             clearProps: "transform,opacity,willChange",
             onStart: () => {
-              element.style.willChange = "transform, opacity";
+              for (const item of items) {
+                item.style.willChange = "transform, opacity";
+              }
             },
             onComplete: () => {
-              element.dataset.assembled = "true";
+              group.dataset.assembled = "true";
+              for (const item of items) {
+                item.dataset.assembled = "true";
+              }
             },
             scrollTrigger: {
-              trigger: element,
+              trigger: group,
               start: ASSEMBLY_START,
               once: true,
             },
-          });
-        }
+          },
+        );
+        tracked.entries.push({ anim: tween, targets: items, group });
+        for (const item of items) tracked.targets.add(item);
+      }
 
-        // 2. Grouped one-time assembly: per-item staggered timeline for Quest/Activity/Certification,
-        //    batched stagger tween for remaining grid/principle groups.
-        const groups = root.querySelectorAll<HTMLElement>("[data-scrub-group]");
-        for (const group of groups) {
-          if (group.dataset.assembled === "true") continue;
+      // 3. Hero Archipelago: single batched depth-layered assembly (no scale
+      //    re-rasterization on drop-shadow PNGs)
+      const heroDepthEls = Array.from(
+        root.querySelectorAll<HTMLElement>("[data-hero-depth]"),
+      ).filter((el) => el.dataset.assembled !== "true");
 
-          const items = Array.from(
-            group.querySelectorAll<HTMLElement>("[data-scrub-item]"),
-          ).filter((item) => item.dataset.assembled !== "true");
-          if (items.length === 0) continue;
-
-          const preset =
-            (group.dataset.scrubPreset as ScrubPreset | undefined) ?? "default";
-          const { duration, stagger } = getGroupTiming(preset);
-
-          if (STAGGERED_SECTION_PRESETS.has(preset)) {
-            const tl = gsap.timeline({
-              scrollTrigger: {
-                trigger: group,
-                start: ASSEMBLY_START,
-                once: true,
-              },
-              onComplete: () => {
-                group.dataset.assembled = "true";
-              },
-            });
-
-            items.forEach((item, idx) => {
-              tl.fromTo(
-                item,
-                {
-                  x: getItemOffsetX(preset, idx, isDesktop),
-                  y: getItemOffsetY(preset, idx),
-                  opacity: 0,
-                },
-                {
-                  x: 0,
-                  y: 0,
-                  opacity: 1,
-                  duration,
-                  ease: MOTION_EASE.editorial,
-                  force3D: true,
-                  clearProps: "transform,opacity,willChange",
-                  onStart: () => {
-                    item.style.willChange = "transform, opacity";
-                  },
-                  onComplete: () => {
-                    item.dataset.assembled = "true";
-                  },
-                },
-                idx * stagger,
-              );
-            });
-            continue;
-          }
-
-          gsap.fromTo(
-            items,
-            {
-              x: (idx: number) => getItemOffsetX(preset, idx, isDesktop),
-              y: (idx: number) => getItemOffsetY(preset, idx),
-              opacity: 0,
+      if (heroDepthEls.length > 0) {
+        const tween = gsap.fromTo(
+          heroDepthEls,
+          {
+            y: (_idx: number, target: HTMLElement) => {
+              const depth = Math.abs(Number(target.dataset.heroDepth ?? 16));
+              return isDesktop ? Math.min(22, 6 + depth * 0.3) : 10;
             },
-            {
-              x: 0,
-              y: 0,
-              opacity: 1,
-              duration,
-              stagger,
-              ease: MOTION_EASE.editorial,
-              force3D: true,
-              clearProps: "transform,opacity,willChange",
-              onStart: () => {
-                for (const item of items) {
-                  item.style.willChange = "transform, opacity";
-                }
-              },
-              onComplete: () => {
-                group.dataset.assembled = "true";
-                for (const item of items) {
-                  item.dataset.assembled = "true";
-                }
-              },
-              scrollTrigger: {
-                trigger: group,
-                start: ASSEMBLY_START,
-                once: true,
-              },
+            opacity: 0,
+          },
+          {
+            y: 0,
+            opacity: 1,
+            duration: HERO_ASSEMBLY_DURATION,
+            stagger: HERO_STAGGER,
+            ease: MOTION_EASE.editorial,
+            force3D: true,
+            clearProps: "transform,opacity,willChange",
+            onStart: () => {
+              for (const el of heroDepthEls) {
+                el.style.willChange = "transform, opacity";
+              }
             },
-          );
-        }
-
-        // 3. Hero Archipelago: single batched depth-layered assembly (no scale
-        //    re-rasterization on drop-shadow PNGs)
-        const heroDepthEls = Array.from(
-          root.querySelectorAll<HTMLElement>("[data-hero-depth]"),
-        ).filter((el) => el.dataset.assembled !== "true");
-
-        if (heroDepthEls.length > 0) {
-          gsap.fromTo(
-            heroDepthEls,
-            {
-              y: (_idx: number, target: HTMLElement) => {
-                const depth = Math.abs(Number(target.dataset.heroDepth ?? 16));
-                return isDesktop ? Math.min(22, 6 + depth * 0.3) : 10;
-              },
-              opacity: 0,
+            onComplete: () => {
+              for (const el of heroDepthEls) {
+                el.dataset.assembled = "true";
+              }
             },
-            {
-              y: 0,
-              opacity: 1,
-              duration: HERO_ASSEMBLY_DURATION,
-              stagger: HERO_STAGGER,
-              ease: MOTION_EASE.editorial,
-              force3D: true,
-              clearProps: "transform,opacity,willChange",
-              onStart: () => {
-                for (const el of heroDepthEls) {
-                  el.style.willChange = "transform, opacity";
-                }
-              },
-              onComplete: () => {
-                for (const el of heroDepthEls) {
-                  el.dataset.assembled = "true";
-                }
-              },
+          },
+        );
+        tracked.entries.push({ anim: tween, targets: heroDepthEls });
+        for (const el of heroDepthEls) tracked.targets.add(el);
+      }
+    };
+
+    mm.add(`(min-width: 1024px) and ${MOTION_ALLOWED_QUERY}`, () => {
+      registerOneTimeAssembly(true);
+
+      // Decorative background parallax (non-assembly atmospheric layer)
+      const parallaxEls = root.querySelectorAll<HTMLElement>("[data-parallax]");
+      for (const el of parallaxEls) {
+        const shift = Number(el.dataset.parallax ?? 18);
+        if (!Number.isFinite(shift) || shift === 0) continue;
+
+        gsap.fromTo(
+          el,
+          { y: -shift * 0.5 },
+          {
+            y: shift * 0.5,
+            ease: "none",
+            force3D: true,
+            scrollTrigger: {
+              trigger: root,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: true,
+              invalidateOnRefresh: true,
             },
-          );
-        }
-      };
+          },
+        );
+        trackedRef.current.targets.add(el);
+      }
+    });
 
-      mm.add(`(min-width: 1024px) and ${MOTION_ALLOWED_QUERY}`, () => {
-        registerOneTimeAssembly(true);
-
-        // Decorative background parallax (non-assembly atmospheric layer)
-        const parallaxEls = root.querySelectorAll<HTMLElement>("[data-parallax]");
-        for (const el of parallaxEls) {
-          const shift = Number(el.dataset.parallax ?? 18);
-          if (!Number.isFinite(shift) || shift === 0) continue;
-
-          gsap.fromTo(
-            el,
-            { y: -shift * 0.5 },
-            {
-              y: shift * 0.5,
-              ease: "none",
-              force3D: true,
-              scrollTrigger: {
-                trigger: root,
-                start: "top bottom",
-                end: "bottom top",
-                scrub: true,
-                invalidateOnRefresh: true,
-              },
-            },
-          );
-        }
-      });
-
-      mm.add(`(max-width: 1023px) and ${MOTION_ALLOWED_QUERY}`, () => {
-        registerOneTimeAssembly(false);
-      });
-    },
-    { scope: containerRef, dependencies: [motionPaused], revertOnUpdate: true },
-  );
+    mm.add(`(max-width: 1023px) and ${MOTION_ALLOWED_QUERY}`, () => {
+      registerOneTimeAssembly(false);
+    });
+  }, [motionDisabled]);
 
   return (
     <div ref={containerRef} className={className}>

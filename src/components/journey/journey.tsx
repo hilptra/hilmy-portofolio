@@ -1,12 +1,32 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
+import {
+  DeferredStageSlot,
+  StageSlotPlaceholder,
+} from "@/components/rpg/deferred-stage-slot";
 import { RealmLandmarkBadge } from "@/components/rpg/realm-landmark-badge";
 import { getJourneyEntries } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
-import { JourneyGuardiansStage } from "./journey-guardians-stage";
 import { JourneyTimeline } from "./journey-timeline";
+
+const JOURNEY_STAGE_SLOT_CLASS =
+  "pointer-events-none relative h-16 w-full mb-gutter-lg z-20";
+
+const JourneyGuardiansStage = dynamic(
+  () =>
+    import("./journey-guardians-stage").then(
+      (mod) => mod.JourneyGuardiansStage,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <StageSlotPlaceholder className={JOURNEY_STAGE_SLOT_CLASS} />
+    ),
+  },
+);
 
 export function Journey() {
   const { locale, t } = useTranslations();
@@ -72,7 +92,9 @@ export function Journey() {
           </span>
         </div>
 
-        <JourneyGuardiansStage />
+        <DeferredStageSlot placeholderClassName={JOURNEY_STAGE_SLOT_CLASS}>
+          <JourneyGuardiansStage />
+        </DeferredStageSlot>
 
         <JourneyTimeline entries={entries} />
       </div>

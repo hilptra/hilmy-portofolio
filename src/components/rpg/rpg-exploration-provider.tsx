@@ -127,7 +127,13 @@ function pickMostVisibleSection(visible: ReadonlySet<SectionId>): SectionId | nu
   return bestId;
 }
 
-export function RpgExplorationProvider({ children }: { children: ReactNode }) {
+export function RpgExplorationProvider({
+  children,
+  fontVariableClass = "",
+}: {
+  children: ReactNode;
+  fontVariableClass?: string;
+}) {
   const snapshot = useExplorationState();
   const motionReduced = useRpgMotionDisabled();
   const { locale, t } = useTranslations();
@@ -305,6 +311,14 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
     const visibleSections = new Set<SectionId>();
     let idleTimer: number | null = null;
     let maxTimer: number | null = null;
+    let scrollRafId = 0;
+
+    const cancelScheduledScrollSync = () => {
+      if (scrollRafId !== 0) {
+        window.cancelAnimationFrame(scrollRafId);
+        scrollRafId = 0;
+      }
+    };
 
     const clearLockTimers = () => {
       if (idleTimer !== null) {
@@ -318,6 +332,7 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
     };
 
     const syncActiveRealm = () => {
+      cancelScheduledScrollSync();
       if (lockedRealmRef.current) return;
 
       if (
@@ -333,6 +348,14 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
       if (nextActive) {
         setActiveSection((prev) => (prev === nextActive ? prev : nextActive));
       }
+    };
+
+    const scheduleScrollSync = () => {
+      if (scrollRafId !== 0) return;
+      scrollRafId = window.requestAnimationFrame(() => {
+        scrollRafId = 0;
+        syncActiveRealm();
+      });
     };
 
     const releaseLock = (shouldSync: boolean) => {
@@ -435,7 +458,7 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
         scheduleIdleRelease();
         return;
       }
-      syncActiveRealm();
+      scheduleScrollSync();
     };
 
     const onScrollEnd = () => {
@@ -490,6 +513,7 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
     const timersMap = timersMapRef.current;
     return () => {
       window.cancelAnimationFrame(initialFrame);
+      cancelScheduledScrollSync();
       clearLockTimers();
       lockedRealmRef.current = null;
       startLockRef.current = () => {};
@@ -584,7 +608,7 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
         createPortal(
           <div
             aria-hidden="true"
-            className="pointer-events-none fixed inset-x-0 top-[calc(var(--header-height)+0.5rem)] z-35 flex justify-center px-4"
+            className={`${fontVariableClass} pointer-events-none fixed inset-x-0 top-[calc(var(--header-height)+0.5rem)] z-35 flex justify-center px-4`}
           >
             <div
               key={activeEnteringLocation.id}
@@ -611,7 +635,7 @@ export function RpgExplorationProvider({ children }: { children: ReactNode }) {
         createPortal(
           <div
             aria-live="polite"
-            className="pointer-events-none fixed left-3 bottom-3 sm:left-5 sm:bottom-5 z-40 flex w-56 sm:w-64 max-w-[calc(100vw-6.5rem)] flex-col gap-1.5"
+            className={`${fontVariableClass} pointer-events-none fixed left-3 bottom-3 sm:left-5 sm:bottom-5 z-40 flex w-56 sm:w-64 max-w-[calc(100vw-6.5rem)] flex-col gap-1.5`}
           >
             {visibleToasts.map((item) => {
               const localizedQuest =

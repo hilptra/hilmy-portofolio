@@ -138,6 +138,7 @@ export function GlobalVoxelClouds() {
             src={cloud.src}
             alt=""
             fill
+            fetchPriority="low"
             sizes="(max-width: 640px) 96px, (max-width: 1024px) 128px, 160px"
             className="global-voxel-cloud object-contain"
           />

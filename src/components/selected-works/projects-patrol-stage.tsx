@@ -246,7 +246,8 @@ export function ProjectsPatrolStage() {
       return;
     }
 
-    const getBounds = () => {
+    const bounds = { thorMin: 4, thorMax: 120, hulkMin: 180, hulkMax: 270 };
+    const measureBounds = () => {
       const w = stage.clientWidth || 340;
       const thorW = thorBtn.offsetWidth || 56;
       const hulkW = hulkBtn.offsetWidth || 64;
@@ -254,18 +255,22 @@ export function ProjectsPatrolStage() {
       const thorMax = Math.max(thorMin + 28, Math.floor(w * 0.42) - thorW);
       const hulkMax = Math.max(thorMax + 24, w - hulkW - 4);
       const hulkMin = Math.max(thorMax + 12, Math.floor(w * 0.56));
-      return { thorMin, thorMax, hulkMin, hulkMax };
+      bounds.thorMin = thorMin;
+      bounds.thorMax = thorMax;
+      bounds.hulkMin = hulkMin;
+      bounds.hulkMax = hulkMax;
     };
 
+    measureBounds();
+
     const p = patrolRef.current;
-    const initBounds = getBounds();
     if (!p.initialized) {
-      p.thorX = Math.min(initBounds.thorMax, 24);
-      p.hulkX = Math.max(initBounds.hulkMin, initBounds.hulkMax - 24);
+      p.thorX = Math.min(bounds.thorMax, 24);
+      p.hulkX = Math.max(bounds.hulkMin, bounds.hulkMax - 24);
       p.initialized = true;
     } else {
-      p.thorX = Math.max(initBounds.thorMin, Math.min(initBounds.thorMax, p.thorX));
-      p.hulkX = Math.max(initBounds.hulkMin, Math.min(initBounds.hulkMax, p.hulkX));
+      p.thorX = Math.max(bounds.thorMin, Math.min(bounds.thorMax, p.thorX));
+      p.hulkX = Math.max(bounds.hulkMin, Math.min(bounds.hulkMax, p.hulkX));
     }
 
     thorPos.style.transform = `translate3d(${p.thorX}px, 0px, 0)`;
@@ -273,8 +278,24 @@ export function ProjectsPatrolStage() {
     thorFlip.style.transform = `scaleX(${p.thorDir})`;
     hulkFlip.style.transform = `scaleX(${p.hulkDir})`;
 
+    let resizeObserver: ResizeObserver | null = null;
+    if ("ResizeObserver" in window) {
+      resizeObserver = new ResizeObserver(() => {
+        measureBounds();
+        if (motionDisabled || !inView || !docVisible) {
+          p.thorX = Math.max(bounds.thorMin, Math.min(bounds.thorMax, p.thorX));
+          p.hulkX = Math.max(bounds.hulkMin, Math.min(bounds.hulkMax, p.hulkX));
+          thorPos.style.transform = `translate3d(${p.thorX}px, 0px, 0)`;
+          hulkPos.style.transform = `translate3d(${p.hulkX}px, 0px, 0)`;
+        }
+      });
+      resizeObserver.observe(stage);
+    }
+
     if (motionDisabled || !inView || !docVisible) {
-      return;
+      return () => {
+        resizeObserver?.disconnect();
+      };
     }
 
     let rafId = 0;
@@ -288,7 +309,7 @@ export function ProjectsPatrolStage() {
       const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
 
-      const { thorMin, thorMax, hulkMin, hulkMax } = getBounds();
+      const { thorMin, thorMax, hulkMin, hulkMax } = bounds;
 
       // Thor left-zone patrol
       if (!thorBusyRef.current && !p.thorHovered && !p.thorFocused) {
@@ -370,7 +391,10 @@ export function ProjectsPatrolStage() {
     };
 
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
+    };
   }, [motionDisabled, inView, docVisible]);
 
   const showThorBubble = useCallback((text: string, durationMs = 1600) => {

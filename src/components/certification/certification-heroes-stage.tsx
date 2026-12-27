@@ -118,9 +118,32 @@ export function CertificationHeroesStage() {
     if (!stage || !visionPos || !lokiPos) return;
 
     const sim = simRef.current;
-    const stageWidth = stage.clientWidth;
     const heroW = 56;
     const pad = 12;
+    const bounds = {
+      curMaxX: pad,
+      visionMinX: pad,
+      visionMaxX: pad + 44,
+      lokiMinX: pad + 24,
+      lokiMaxX: pad + 44,
+    };
+
+    const measureBounds = () => {
+      const curMaxX = Math.max(pad, stage.clientWidth - heroW - pad);
+      const midX = curMaxX * 0.5;
+      const visionMinX = pad;
+      const visionMaxX = Math.max(visionMinX + 44, midX - 24);
+      const lokiMinX = Math.min(curMaxX - 44, midX + 24);
+      const lokiMaxX = curMaxX;
+      bounds.curMaxX = curMaxX;
+      bounds.visionMinX = visionMinX;
+      bounds.visionMaxX = visionMaxX;
+      bounds.lokiMinX = lokiMinX;
+      bounds.lokiMaxX = lokiMaxX;
+    };
+
+    const stageWidth = stage.clientWidth;
+    measureBounds();
 
     if (!sim.initialized) {
       sim.visionX = Math.max(pad, Math.min(24, stageWidth * 0.08));
@@ -129,7 +152,7 @@ export function CertificationHeroesStage() {
     }
 
     const applyStaticTransforms = () => {
-      const maxX = Math.max(pad, stage.clientWidth - heroW - pad);
+      const maxX = bounds.curMaxX;
       sim.visionX = Math.max(pad, Math.min(sim.visionX, maxX));
       sim.lokiX = Math.max(pad, Math.min(sim.lokiX, maxX));
       visionPos.style.transform = `translate3d(${sim.visionX}px, ${motionDisabled ? 0 : sim.visionY}px, 0)`;
@@ -144,8 +167,21 @@ export function CertificationHeroesStage() {
 
     applyStaticTransforms();
 
+    let resizeObserver: ResizeObserver | null = null;
+    if ("ResizeObserver" in window) {
+      resizeObserver = new ResizeObserver(() => {
+        measureBounds();
+        if (motionDisabled || !inView || !docVisible) {
+          applyStaticTransforms();
+        }
+      });
+      resizeObserver.observe(stage);
+    }
+
     if (motionDisabled || !inView || !docVisible) {
-      return;
+      return () => {
+        resizeObserver?.disconnect();
+      };
     }
 
     let rafId = 0;
@@ -157,12 +193,7 @@ export function CertificationHeroesStage() {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      const curMaxX = Math.max(pad, stage.clientWidth - heroW - pad);
-      const midX = curMaxX * 0.5;
-      const visionMinX = pad;
-      const visionMaxX = Math.max(visionMinX + 44, midX - 24);
-      const lokiMinX = Math.min(curMaxX - 44, midX + 24);
-      const lokiMaxX = curMaxX;
+      const { visionMinX, visionMaxX, lokiMinX, lokiMaxX } = bounds;
 
       // Vision continuous idle flight (sinusoidal float + gentle horizontal drift + cape tilt)
       if (!visionBusyRef.current) {
@@ -235,7 +266,10 @@ export function CertificationHeroesStage() {
     };
 
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
+    };
   }, [motionDisabled, inView, docVisible]);
 
   function showVisionCue(text: string, ms = 1400) {

@@ -39,11 +39,11 @@ export const PixelSprite = memo(function PixelSprite({
         <g transform={transform}>
           {pixels.map((pixel) => (
             <rect
-              key={`${pixel.x}-${pixel.y}`}
+              key={`${pixel.x}-${pixel.y}-${pixel.width}-${pixel.height}`}
               x={pixel.x}
               y={pixel.y}
-              width={1}
-              height={1}
+              width={pixel.width}
+              height={pixel.height}
               fill={pixel.fill}
             />
           ))}

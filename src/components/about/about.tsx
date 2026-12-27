@@ -1,14 +1,30 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { CollectiblePickup } from "@/components/rpg/collectible-pickup";
+import {
+  DeferredStageSlot,
+  StageSlotPlaceholder,
+} from "@/components/rpg/deferred-stage-slot";
 import { RealmLandmarkBadge } from "@/components/rpg/realm-landmark-badge";
 import { getAboutContent } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { AboutCharacterCard } from "./about-character-card";
-import { AboutSpidermanStage } from "./about-spiderman-stage";
 import { PlayerProfileSheet } from "./player-profile-sheet";
+
+const ABOUT_STAGE_SLOT_CLASS =
+  "pointer-events-none absolute -top-14 inset-x-0 h-14 z-20";
+
+const AboutSpidermanStage = dynamic(
+  () =>
+    import("./about-spiderman-stage").then((mod) => mod.AboutSpidermanStage),
+  {
+    ssr: false,
+    loading: () => <StageSlotPlaceholder className={ABOUT_STAGE_SLOT_CLASS} />,
+  },
+);
 
 const principleBorders = [
   "border-sky-blue",
@@ -104,7 +120,9 @@ export function About() {
               data-scrub="right"
               className="relative rounded bg-deep-blue border-2 border-sunset-orange rpg-shadow p-4 sm:p-5 flex flex-col gap-3"
             >
-              <AboutSpidermanStage />
+              <DeferredStageSlot placeholderClassName={ABOUT_STAGE_SLOT_CLASS}>
+                <AboutSpidermanStage />
+              </DeferredStageSlot>
               <div className="flex items-center justify-between gap-gutter-sm">
                 <span className="font-label text-label-md text-sunset-orange">
                   {t.about.biographyLabel}

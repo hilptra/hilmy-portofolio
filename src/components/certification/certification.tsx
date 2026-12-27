@@ -1,12 +1,32 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { MilestoneCatalog } from "@/components/milestones/milestone-catalog";
+import {
+  DeferredStageSlot,
+  StageSlotPlaceholder,
+} from "@/components/rpg/deferred-stage-slot";
 import { RealmLandmarkBadge } from "@/components/rpg/realm-landmark-badge";
 import { getCertificationContent } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
-import { CertificationHeroesStage } from "./certification-heroes-stage";
+
+const CERTIFICATION_STAGE_SLOT_CLASS =
+  "relative h-20 sm:h-24 w-full -mb-1.5 select-none";
+
+const CertificationHeroesStage = dynamic(
+  () =>
+    import("./certification-heroes-stage").then(
+      (mod) => mod.CertificationHeroesStage,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <StageSlotPlaceholder className={CERTIFICATION_STAGE_SLOT_CLASS} />
+    ),
+  },
+);
 
 export function Certification() {
   const { locale, t } = useTranslations();
@@ -71,7 +91,11 @@ export function Certification() {
                 </span>
               </div>
 
-              <CertificationHeroesStage />
+              <DeferredStageSlot
+                placeholderClassName={CERTIFICATION_STAGE_SLOT_CLASS}
+              >
+                <CertificationHeroesStage />
+              </DeferredStageSlot>
             </>
           }
         />

@@ -37,7 +37,7 @@ export function HeroControls() {
           setHasOpenedSprites(true);
           setSpritesOpen(true);
         }}
-        className="inline-flex min-h-10 items-center gap-1.5 px-2.5 py-1 rounded-xs bg-deep-blue/85 border border-pixel-yellow/80 hover:bg-pixel-yellow hover:text-midnight-navy font-label text-label-sm text-pixel-yellow transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
+        className="inline-flex min-h-11 lg:min-h-10 items-center gap-1.5 px-2.5 py-1 rounded-xs bg-deep-blue/85 border border-pixel-yellow/80 hover:bg-pixel-yellow hover:text-midnight-navy font-label text-label-sm text-pixel-yellow transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
       >
         <svg
           width="14"
@@ -66,7 +66,7 @@ export function HeroControls() {
         type="button"
         aria-pressed={motionPaused}
         onClick={toggleMotion}
-        className="inline-flex min-h-10 items-center gap-1.5 px-2.5 py-1 rounded-xs bg-deep-blue/85 border border-turquoise/80 hover:border-pixel-yellow font-label text-label-sm text-turquoise transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
+        className="inline-flex min-h-11 lg:min-h-10 items-center gap-1.5 px-2.5 py-1 rounded-xs bg-deep-blue/85 border border-turquoise/80 hover:border-pixel-yellow font-label text-label-sm text-turquoise transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
       >
         <svg
           width="14"

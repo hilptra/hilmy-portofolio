@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, type ReactNode } from "react";
 import { CollectiblePickup } from "@/components/rpg/collectible-pickup";
+import { useFinePointer } from "@/lib/motion/fine-pointer";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { useRpgReducedMotion } from "@/lib/rpg/reduced-motion";
 
@@ -18,6 +19,7 @@ interface PortalStageProps {
 export function PortalStage({ children }: PortalStageProps) {
   const motionPaused = useGlobalMotionPaused();
   const reducedMotion = useRpgReducedMotion();
+  const finePointer = useFinePointer();
   const stageRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
 
@@ -30,7 +32,7 @@ export function PortalStage({ children }: PortalStageProps) {
       img.style.transform = "scale(1) translate(0px, 0px)";
     };
 
-    if (motionPaused || reducedMotion) {
+    if (motionPaused || reducedMotion || !finePointer) {
       resetTransform();
       return;
     }
@@ -55,7 +57,7 @@ export function PortalStage({ children }: PortalStageProps) {
       el.removeEventListener("mouseleave", onMouseLeave);
       resetTransform();
     };
-  }, [motionPaused, reducedMotion]);
+  }, [finePointer, motionPaused, reducedMotion]);
 
   return (
     <div
@@ -70,7 +72,6 @@ export function PortalStage({ children }: PortalStageProps) {
         src="/images/contact-portal-island.png"
         alt="Glowing pixel-art warp portal on a floating stone island"
         fill
-        unoptimized
         sizes="(max-width: 1024px) 100vw, 42vw"
         className="object-cover object-center transition-transform duration-300 ease-out"
       />

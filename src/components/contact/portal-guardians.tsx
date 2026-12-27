@@ -225,7 +225,8 @@ export function PortalGuardians() {
       return;
     }
 
-    const getBounds = () => {
+    const bounds = { strangeMin: 8, strangeMax: 120, witchMin: 180, witchMax: 270 };
+    const measureBounds = () => {
       const w = stage.clientWidth || 340;
       const spriteW = strangeBtn.offsetWidth || 56;
       const strangeMin = 8;
@@ -235,21 +236,28 @@ export function PortalGuardians() {
       );
       const witchMax = Math.max(strangeMax + 24, w - spriteW - 8);
       const witchMin = Math.max(strangeMax + 14, Math.floor(w * 0.56));
-      return { strangeMin, strangeMax, witchMin, witchMax };
+      bounds.strangeMin = strangeMin;
+      bounds.strangeMax = strangeMax;
+      bounds.witchMin = witchMin;
+      bounds.witchMax = witchMax;
     };
 
+    measureBounds();
+
     const p = patrolRef.current;
-    const init = getBounds();
     if (!p.initialized) {
-      p.strangeX = Math.min(init.strangeMax, 24);
-      p.witchX = Math.max(init.witchMin, init.witchMax - 24);
+      p.strangeX = Math.min(bounds.strangeMax, 24);
+      p.witchX = Math.max(bounds.witchMin, bounds.witchMax - 24);
       p.initialized = true;
     } else {
       p.strangeX = Math.max(
-        init.strangeMin,
-        Math.min(init.strangeMax, p.strangeX),
+        bounds.strangeMin,
+        Math.min(bounds.strangeMax, p.strangeX),
       );
-      p.witchX = Math.max(init.witchMin, Math.min(init.witchMax, p.witchX));
+      p.witchX = Math.max(
+        bounds.witchMin,
+        Math.min(bounds.witchMax, p.witchX),
+      );
     }
 
     strangePos.style.transform = `translate3d(${p.strangeX}px, 0px, 0)`;
@@ -257,7 +265,31 @@ export function PortalGuardians() {
     strangeFlip.style.transform = `scaleX(${p.strangeDir})`;
     witchFlip.style.transform = `scaleX(${p.witchDir})`;
 
-    if (motionDisabled || !inView || !docVisible) return;
+    let resizeObserver: ResizeObserver | null = null;
+    if ("ResizeObserver" in window) {
+      resizeObserver = new ResizeObserver(() => {
+        measureBounds();
+        if (motionDisabled || !inView || !docVisible) {
+          p.strangeX = Math.max(
+            bounds.strangeMin,
+            Math.min(bounds.strangeMax, p.strangeX),
+          );
+          p.witchX = Math.max(
+            bounds.witchMin,
+            Math.min(bounds.witchMax, p.witchX),
+          );
+          strangePos.style.transform = `translate3d(${p.strangeX}px, 0px, 0)`;
+          witchPos.style.transform = `translate3d(${p.witchX}px, 0px, 0)`;
+        }
+      });
+      resizeObserver.observe(stage);
+    }
+
+    if (motionDisabled || !inView || !docVisible) {
+      return () => {
+        resizeObserver?.disconnect();
+      };
+    }
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -270,7 +302,7 @@ export function PortalGuardians() {
       const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
 
-      const { strangeMin, strangeMax, witchMin, witchMax } = getBounds();
+      const { strangeMin, strangeMax, witchMin, witchMax } = bounds;
 
       // Doctor Strange left-zone patrol
       if (!strangeBusyRef.current && !p.strangeHovered) {
@@ -334,7 +366,10 @@ export function PortalGuardians() {
     };
 
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
+    };
   }, [motionDisabled, inView, docVisible]);
 
   const showStrangeBubble = useCallback((text: string, durationMs = 1700) => {

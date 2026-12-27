@@ -30,6 +30,23 @@ interface MilestoneCatalogProps {
   scrubPreset?: "collection" | "archive";
 }
 
+let sharedRefreshRafId = 0;
+let activeCatalogInstances = 0;
+
+function scheduleCoalescedScrollTriggerRefresh() {
+  if (typeof window === "undefined" || sharedRefreshRafId !== 0) return;
+  sharedRefreshRafId = window.requestAnimationFrame(() => {
+    sharedRefreshRafId = 0;
+    ScrollTrigger.refresh();
+  });
+}
+
+function cancelCoalescedScrollTriggerRefresh() {
+  if (typeof window === "undefined" || sharedRefreshRafId === 0) return;
+  window.cancelAnimationFrame(sharedRefreshRafId);
+  sharedRefreshRafId = 0;
+}
+
 const cardAccentThemes = [
   {
     border: "border-turquoise/80 hover:border-turquoise",
@@ -145,28 +162,23 @@ export function MilestoneCatalog({
     if (!runway || !sticky || !viewport || !track) return;
 
     let rafId = 0;
-    let refreshRafId = 0;
+    let progressRafId = 0;
     let lastFrameTime = 0;
-
-    const scheduleScrollTriggerRefresh = () => {
-      if (refreshRafId !== 0) {
-        window.cancelAnimationFrame(refreshRafId);
-      }
-      refreshRafId = window.requestAnimationFrame(() => {
-        refreshRafId = 0;
-        ScrollTrigger.refresh();
-      });
-    };
+    activeCatalogInstances += 1;
 
     const stopRaf = () => {
       if (rafId !== 0) {
         window.cancelAnimationFrame(rafId);
         rafId = 0;
       }
+      if (progressRafId !== 0) {
+        window.cancelAnimationFrame(progressRafId);
+        progressRafId = 0;
+      }
       lastFrameTime = 0;
     };
 
-    const resetRunway = () => {
+    const resetRunway = (allowRefresh: boolean) => {
       stopRaf();
       const m = metricsRef.current;
       const hadRunwayHeight = m.runwayHeight > 0;
@@ -176,13 +188,22 @@ export function MilestoneCatalog({
       m.runwayHeight = 0;
       m.currentX = 0;
       m.targetX = 0;
-      runway.style.height = "";
-      sticky.style.top = "";
-      track.style.transform = "";
-      syncNativeScrollProgress();
+      if (runway.style.height) runway.style.height = "";
+      if (sticky.style.top) sticky.style.top = "";
+      if (track.style.transform) track.style.transform = "";
+      if (viewport.scrollLeft <= 0) {
+        if (progressBarRef.current) {
+          progressBarRef.current.style.transform = "scaleX(0)";
+        }
+      } else {
+        progressRafId = window.requestAnimationFrame(() => {
+          progressRafId = 0;
+          syncNativeScrollProgress();
+        });
+      }
       setStickyActive((prev) => (prev ? false : prev));
-      if (hadRunwayHeight) {
-        scheduleScrollTriggerRefresh();
+      if (hadRunwayHeight && allowRefresh) {
+        scheduleCoalescedScrollTriggerRefresh();
       }
     };
 
@@ -217,13 +238,16 @@ export function MilestoneCatalog({
 
     const measureAndSync = () => {
       if (motionDisabled || !hasHorizontalLayout) {
-        resetRunway();
+        if (motionDisabled) {
+          cancelCoalescedScrollTriggerRefresh();
+        }
+        resetRunway(!motionDisabled);
         return;
       }
 
       const maxScrollX = Math.max(0, track.scrollWidth - track.clientWidth);
       if (maxScrollX <= 4) {
-        resetRunway();
+        resetRunway(true);
         return;
       }
 
@@ -233,7 +257,7 @@ export function MilestoneCatalog({
 
       // Avoid trapping users when a short viewport (e.g. mobile landscape) cannot fit the pinned frame.
       if (window.innerHeight < stickyHeight + headerHeight + 8) {
-        resetRunway();
+        resetRunway(true);
         return;
       }
 
@@ -261,7 +285,7 @@ export function MilestoneCatalog({
 
       if (Math.abs(prevRunwayHeight - nextRunwayHeight) > 2) {
         runway.style.height = `${nextRunwayHeight}px`;
-        scheduleScrollTriggerRefresh();
+        scheduleCoalescedScrollTriggerRefresh();
       }
 
       if (viewport.scrollLeft !== 0) {
@@ -301,8 +325,9 @@ export function MilestoneCatalog({
 
     return () => {
       stopRaf();
-      if (refreshRafId !== 0) {
-        window.cancelAnimationFrame(refreshRafId);
+      activeCatalogInstances = Math.max(0, activeCatalogInstances - 1);
+      if (activeCatalogInstances === 0) {
+        cancelCoalescedScrollTriggerRefresh();
       }
       resizeObserver?.disconnect();
       window.removeEventListener("scroll", onScroll);
