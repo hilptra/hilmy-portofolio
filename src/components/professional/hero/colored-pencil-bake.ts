@@ -17,6 +17,58 @@ export interface PencilBakeContext {
   fallbackSin: number;
 }
 
+const LUM_R = 0.2126 / 255;
+const LUM_G = 0.7152 / 255;
+const LUM_B = 0.0722 / 255;
+
+const HASH_OFFSET = 1024;
+const HASH_LEN = 2049;
+const HASH_SIN_A = new Float64Array(HASH_LEN);
+const HASH_COS_A = new Float64Array(HASH_LEN);
+const HASH_SIN_B = new Float64Array(HASH_LEN);
+const HASH_COS_B = new Float64Array(HASH_LEN);
+
+for (let i = 0; i < HASH_LEN; i++) {
+  const k = i - HASH_OFFSET;
+  const a = k * 127.1;
+  const b = k * 311.7;
+  HASH_SIN_A[i] = Math.sin(a);
+  HASH_COS_A[i] = Math.cos(a);
+  HASH_SIN_B[i] = Math.sin(b);
+  HASH_COS_B[i] = Math.cos(b);
+}
+
+const EXP_D2_MAX = 0.2;
+const EXP_LUT_SIZE = 4096;
+const EXP_LUT_SCALE = EXP_LUT_SIZE / EXP_D2_MAX;
+const EXP_WEIGHT_LUT = new Float32Array(EXP_LUT_SIZE + 1);
+
+for (let i = 0; i <= EXP_LUT_SIZE; i++) {
+  const d2 = (i / EXP_LUT_SIZE) * EXP_D2_MAX;
+  EXP_WEIGHT_LUT[i] = Math.exp(-d2 * 78.0) * 0.42;
+}
+
+const TANH_MAX = 6.0;
+const TANH_SIZE = 4096;
+const TANH_SCALE = TANH_SIZE / TANH_MAX;
+const TANH_LUT = new Float32Array(TANH_SIZE + 1);
+
+for (let i = 0; i <= TANH_SIZE; i++) {
+  TANH_LUT[i] = Math.tanh((i / TANH_SIZE) * TANH_MAX);
+}
+
+function fastTanh(x: number): number {
+  const ax = x < 0 ? -x : x;
+  if (ax >= TANH_MAX) {
+    return x < 0 ? -1 : 1;
+  }
+  const fIdx = ax * TANH_SCALE;
+  const i0 = fIdx | 0;
+  const t0 = TANH_LUT[i0];
+  const val = t0 + (TANH_LUT[i0 + 1] - t0) * (fIdx - i0);
+  return x < 0 ? -val : val;
+}
+
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
@@ -38,6 +90,33 @@ function smoothNoise2D(x: number, y: number): number {
   const ux = fx * fx * (3 - 2 * fx);
   const uy = fy * fy * (3 - 2 * fy);
 
+  const i0 = ix + HASH_OFFSET;
+  const j0 = iy + HASH_OFFSET;
+
+  if (i0 >= 0 && i0 + 1 < HASH_LEN && j0 >= 0 && j0 + 1 < HASH_LEN) {
+    const sa0 = HASH_SIN_A[i0];
+    const ca0 = HASH_COS_A[i0];
+    const sa1 = HASH_SIN_A[i0 + 1];
+    const ca1 = HASH_COS_A[i0 + 1];
+    const sb0 = HASH_SIN_B[j0];
+    const cb0 = HASH_COS_B[j0];
+    const sb1 = HASH_SIN_B[j0 + 1];
+    const cb1 = HASH_COS_B[j0 + 1];
+
+    const na = (sa0 * cb0 + ca0 * sb0) * 43758.5453123;
+    const a = na - Math.floor(na);
+    const nb = (sa1 * cb0 + ca1 * sb0) * 43758.5453123;
+    const b = nb - Math.floor(nb);
+    const nc = (sa0 * cb1 + ca0 * sb1) * 43758.5453123;
+    const c = nc - Math.floor(nc);
+    const nd = (sa1 * cb1 + ca1 * sb1) * 43758.5453123;
+    const d = nd - Math.floor(nd);
+
+    const ab = a + (b - a) * ux;
+    const cd = c + (d - c) * ux;
+    return ab + (cd - ab) * uy;
+  }
+
   const a = hash2D(ix, iy);
   const b = hash2D(ix + 1, iy);
   const c = hash2D(ix, iy + 1);
@@ -49,33 +128,6 @@ function smoothNoise2D(x: number, y: number): number {
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
-}
-
-function sampleLuminanceGrad(
-  lum: Float32Array,
-  width: number,
-  height: number,
-  x: number,
-  y: number,
-  step: number,
-): { gx: number; gy: number; grad: number } {
-  const xLt = x >= step ? x - step : 0;
-  const xRt = x + step < width ? x + step : width - 1;
-  const yUp = y >= step ? y - step : 0;
-  const yDn = y + step < height ? y + step : height - 1;
-
-  const tl = lum[yUp * width + xLt];
-  const tc = lum[yUp * width + x];
-  const tr = lum[yUp * width + xRt];
-  const ml = lum[y * width + xLt];
-  const mr = lum[y * width + xRt];
-  const bl = lum[yDn * width + xLt];
-  const bc = lum[yDn * width + x];
-  const br = lum[yDn * width + xRt];
-
-  const gx = -tl + tr - 2 * ml + 2 * mr - bl + br;
-  const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
-  return { gx, gy, grad: Math.hypot(gx, gy) };
 }
 
 /**
@@ -122,8 +174,7 @@ export function runLuminanceRows(
     for (let x = 0; x < width; x++) {
       const idx = rowStart + x;
       const p = idx * 4;
-      lum[idx] =
-        (0.2126 * src[p] + 0.7152 * src[p + 1] + 0.0722 * src[p + 2]) / 255;
+      lum[idx] = LUM_R * src[p] + LUM_G * src[p + 1] + LUM_B * src[p + 2];
     }
   }
 }
@@ -148,43 +199,39 @@ export function runPencilPass1Rows(
     softG,
     softB,
   } = ctx;
+  const maxX = width - 1;
+  const maxY = height - 1;
 
   for (let y = yStart; y < yEnd; y++) {
-    const y1m = y >= smoothR ? y - smoothR : 0;
-    const y1p = y + smoothR < height ? y + smoothR : height - 1;
-    const ycm = y >= clarityR ? y - clarityR : 0;
-    const ycp = y + clarityR < height ? y + clarityR : height - 1;
+    const rowY = y * width;
+    const row1m = (y >= smoothR ? y - smoothR : 0) * width;
+    const row1p = (y + smoothR < height ? y + smoothR : maxY) * width;
+    const rowCm = (y >= clarityR ? y - clarityR : 0) * width;
+    const rowCp = (y + clarityR < height ? y + clarityR : maxY) * width;
 
     for (let x = 0; x < width; x++) {
-      const idx = y * width + x;
+      const idx = rowY + x;
       const p0 = idx * 4;
       const l0 = lum[idx];
 
       const x1m = x >= smoothR ? x - smoothR : 0;
-      const x1p = x + smoothR < width ? x + smoothR : width - 1;
+      const x1p = x + smoothR < width ? x + smoothR : maxX;
       const xcm = x >= clarityR ? x - clarityR : 0;
-      const xcp = x + clarityR < width ? x + clarityR : width - 1;
+      const xcp = x + clarityR < width ? x + clarityR : maxX;
 
       let wSum = 1.0;
       let rAcc = src[p0];
       let gAcc = src[p0 + 1];
       let bAcc = src[p0 + 2];
 
-      const neighbors = [
-        y1m * width + x1m,
-        y1m * width + x1p,
-        y1p * width + x1m,
-        y1p * width + x1p,
-        y1m * width + x,
-        y1p * width + x,
-        y * width + x1m,
-        y * width + x1p,
-      ];
-
-      for (let k = 0; k < 8; k++) {
-        const nIdx = neighbors[k];
-        const dl = lum[nIdx] - l0;
-        const w = Math.exp(-(dl * dl) * 78.0) * 0.42;
+      let nIdx = row1m + x1m;
+      let dl = lum[nIdx] - l0;
+      let d2 = dl * dl;
+      if (d2 < EXP_D2_MAX) {
+        const fIdx = d2 * EXP_LUT_SCALE;
+        const i0 = fIdx | 0;
+        const w0 = EXP_WEIGHT_LUT[i0];
+        const w = w0 + (EXP_WEIGHT_LUT[i0 + 1] - w0) * (fIdx - i0);
         const np = nIdx * 4;
         rAcc += src[np] * w;
         gAcc += src[np + 1] * w;
@@ -192,15 +239,121 @@ export function runPencilPass1Rows(
         wSum += w;
       }
 
-      softR[idx] = rAcc / wSum;
-      softG[idx] = gAcc / wSum;
-      softB[idx] = bAcc / wSum;
+      nIdx = row1m + x1p;
+      dl = lum[nIdx] - l0;
+      d2 = dl * dl;
+      if (d2 < EXP_D2_MAX) {
+        const fIdx = d2 * EXP_LUT_SCALE;
+        const i0 = fIdx | 0;
+        const w0 = EXP_WEIGHT_LUT[i0];
+        const w = w0 + (EXP_WEIGHT_LUT[i0 + 1] - w0) * (fIdx - i0);
+        const np = nIdx * 4;
+        rAcc += src[np] * w;
+        gAcc += src[np + 1] * w;
+        bAcc += src[np + 2] * w;
+        wSum += w;
+      }
+
+      nIdx = row1p + x1m;
+      dl = lum[nIdx] - l0;
+      d2 = dl * dl;
+      if (d2 < EXP_D2_MAX) {
+        const fIdx = d2 * EXP_LUT_SCALE;
+        const i0 = fIdx | 0;
+        const w0 = EXP_WEIGHT_LUT[i0];
+        const w = w0 + (EXP_WEIGHT_LUT[i0 + 1] - w0) * (fIdx - i0);
+        const np = nIdx * 4;
+        rAcc += src[np] * w;
+        gAcc += src[np + 1] * w;
+        bAcc += src[np + 2] * w;
+        wSum += w;
+      }
+
+      nIdx = row1p + x1p;
+      dl = lum[nIdx] - l0;
+      d2 = dl * dl;
+      if (d2 < EXP_D2_MAX) {
+        const fIdx = d2 * EXP_LUT_SCALE;
+        const i0 = fIdx | 0;
+        const w0 = EXP_WEIGHT_LUT[i0];
+        const w = w0 + (EXP_WEIGHT_LUT[i0 + 1] - w0) * (fIdx - i0);
+        const np = nIdx * 4;
+        rAcc += src[np] * w;
+        gAcc += src[np + 1] * w;
+        bAcc += src[np + 2] * w;
+        wSum += w;
+      }
+
+      nIdx = row1m + x;
+      dl = lum[nIdx] - l0;
+      d2 = dl * dl;
+      if (d2 < EXP_D2_MAX) {
+        const fIdx = d2 * EXP_LUT_SCALE;
+        const i0 = fIdx | 0;
+        const w0 = EXP_WEIGHT_LUT[i0];
+        const w = w0 + (EXP_WEIGHT_LUT[i0 + 1] - w0) * (fIdx - i0);
+        const np = nIdx * 4;
+        rAcc += src[np] * w;
+        gAcc += src[np + 1] * w;
+        bAcc += src[np + 2] * w;
+        wSum += w;
+      }
+
+      nIdx = row1p + x;
+      dl = lum[nIdx] - l0;
+      d2 = dl * dl;
+      if (d2 < EXP_D2_MAX) {
+        const fIdx = d2 * EXP_LUT_SCALE;
+        const i0 = fIdx | 0;
+        const w0 = EXP_WEIGHT_LUT[i0];
+        const w = w0 + (EXP_WEIGHT_LUT[i0 + 1] - w0) * (fIdx - i0);
+        const np = nIdx * 4;
+        rAcc += src[np] * w;
+        gAcc += src[np + 1] * w;
+        bAcc += src[np + 2] * w;
+        wSum += w;
+      }
+
+      nIdx = rowY + x1m;
+      dl = lum[nIdx] - l0;
+      d2 = dl * dl;
+      if (d2 < EXP_D2_MAX) {
+        const fIdx = d2 * EXP_LUT_SCALE;
+        const i0 = fIdx | 0;
+        const w0 = EXP_WEIGHT_LUT[i0];
+        const w = w0 + (EXP_WEIGHT_LUT[i0 + 1] - w0) * (fIdx - i0);
+        const np = nIdx * 4;
+        rAcc += src[np] * w;
+        gAcc += src[np + 1] * w;
+        bAcc += src[np + 2] * w;
+        wSum += w;
+      }
+
+      nIdx = rowY + x1p;
+      dl = lum[nIdx] - l0;
+      d2 = dl * dl;
+      if (d2 < EXP_D2_MAX) {
+        const fIdx = d2 * EXP_LUT_SCALE;
+        const i0 = fIdx | 0;
+        const w0 = EXP_WEIGHT_LUT[i0];
+        const w = w0 + (EXP_WEIGHT_LUT[i0 + 1] - w0) * (fIdx - i0);
+        const np = nIdx * 4;
+        rAcc += src[np] * w;
+        gAcc += src[np + 1] * w;
+        bAcc += src[np + 2] * w;
+        wSum += w;
+      }
+
+      const invW = 1 / wSum;
+      softR[idx] = rAcc * invW;
+      softG[idx] = gAcc * invW;
+      softB[idx] = bAcc * invW;
 
       const broadAvg =
-        (lum[ycm * width + xcm] +
-          lum[ycm * width + xcp] +
-          lum[ycp * width + xcm] +
-          lum[ycp * width + xcp]) *
+        (lum[rowCm + xcm] +
+          lum[rowCm + xcp] +
+          lum[rowCp + xcm] +
+          lum[rowCp + xcp]) *
         0.25;
       localRelief[idx] = Math.max(-0.16, Math.min(0.16, l0 - broadAvg));
     }
@@ -232,26 +385,71 @@ export function runPencilPass2Rows(
     fallbackSin,
   } = ctx;
 
+  const maxX = width - 1;
+  const maxY = height - 1;
+  const invScale = 1 / scale;
+
   for (let y = yStart; y < yEnd; y++) {
-    const sy = y / scale;
+    const sy = y * invScale;
+    const rowY = y * width;
+    const rowFUp = (y >= fineGradStep ? y - fineGradStep : 0) * width;
+    const rowFDn = (y + fineGradStep < height ? y + fineGradStep : maxY) * width;
+    const rowBUp = (y >= broadGradStep ? y - broadGradStep : 0) * width;
+    const rowBDn = (y + broadGradStep < height ? y + broadGradStep : maxY) * width;
+
+    const sy018 = sy * 0.18;
+    const sy018Off = sy018 + 4.1;
+    const sy042 = sy * 0.42;
+    const sy032 = sy * 0.32;
+    const sy095 = sy * 0.95;
+    const sy085 = sy * 0.85;
+    const sy028 = sy * 0.28;
+    const sy068 = sy * 0.68;
+    const sy073 = sy * 0.73;
+    const sy060 = sy * 0.6;
+    const sy080 = sy * 0.8;
 
     for (let x = 0; x < width; x++) {
-      const sx = x / scale;
-      const idx = y * width + x;
+      const sx = x * invScale;
+      const idx = rowY + x;
       const p = idx * 4;
 
-      const gFine = sampleLuminanceGrad(lum, width, height, x, y, fineGradStep);
-      const gBroad = sampleLuminanceGrad(
-        lum,
-        width,
-        height,
-        x,
-        y,
-        broadGradStep,
-      );
-      const gx = gFine.gx * 0.55 + gBroad.gx * 0.45;
-      const gy = gFine.gy * 0.55 + gBroad.gy * 0.45;
-      const grad = Math.max(gFine.grad, gBroad.grad * 0.92);
+      // Inlined fine 3x3 Sobel luminance gradient
+      const xFLt = x >= fineGradStep ? x - fineGradStep : 0;
+      const xFRt = x + fineGradStep < width ? x + fineGradStep : maxX;
+      const ftl = lum[rowFUp + xFLt];
+      const ftc = lum[rowFUp + x];
+      const ftr = lum[rowFUp + xFRt];
+      const fml = lum[rowY + xFLt];
+      const fmr = lum[rowY + xFRt];
+      const fbl = lum[rowFDn + xFLt];
+      const fbc = lum[rowFDn + x];
+      const fbr = lum[rowFDn + xFRt];
+      const fgx = -ftl + ftr - 2 * fml + 2 * fmr - fbl + fbr;
+      const fgy = -ftl - 2 * ftc - ftr + fbl + 2 * fbc + fbr;
+      const fgradSq = fgx * fgx + fgy * fgy;
+      const fgrad = fgradSq === 0 ? 0 : Math.sqrt(fgradSq);
+
+      // Inlined broad 3x3 Sobel luminance gradient
+      const xBLt = x >= broadGradStep ? x - broadGradStep : 0;
+      const xBRt = x + broadGradStep < width ? x + broadGradStep : maxX;
+      const btl = lum[rowBUp + xBLt];
+      const btc = lum[rowBUp + x];
+      const btr = lum[rowBUp + xBRt];
+      const bml = lum[rowY + xBLt];
+      const bmr = lum[rowY + xBRt];
+      const bbl = lum[rowBDn + xBLt];
+      const bbc = lum[rowBDn + x];
+      const bbr = lum[rowBDn + xBRt];
+      const bgx = -btl + btr - 2 * bml + 2 * bmr - bbl + bbr;
+      const bgy = -btl - 2 * btc - btr + bbl + 2 * bbc + bbr;
+      const bgradSq = bgx * bgx + bgy * bgy;
+      const bgrad = bgradSq === 0 ? 0 : Math.sqrt(bgradSq);
+
+      const gx = fgx * 0.55 + bgx * 0.45;
+      const gy = fgy * 0.55 + bgy * 0.45;
+      const bgradWeighted = bgrad * 0.92;
+      const grad = fgrad > bgradWeighted ? fgrad : bgradWeighted;
 
       // Structure tangent flows perpendicular to luminance gradient along hair, jawline, and collar
       let tx = fallbackCos;
@@ -264,12 +462,17 @@ export function runPencilPass2Rows(
         const sign = dotFallback < 0 ? -1 : 1;
         tx = lerp(fallbackCos, rawTx * sign, edgeMix);
         ty = lerp(fallbackSin, rawTy * sign, edgeMix);
-        const tLen = Math.hypot(tx, ty) || 1;
+        const tLen = Math.sqrt(tx * tx + ty * ty) || 1;
         tx /= tLen;
         ty /= tLen;
       }
 
       const lVal = lum[idx];
+      const midtoneMask = smoothstep(0.91, 0.34, lVal);
+      const shadowMask = smoothstep(0.68, 0.16, lVal);
+      const deepShadowMask = smoothstep(0.42, 0.08, lVal);
+      const subjectWeight = smoothstep(0.92, 0.72, lVal);
+
       const proj = sx * tx + sy * ty;
       const perp = -sx * ty + sy * tx;
 
@@ -279,12 +482,12 @@ export function runPencilPass2Rows(
         (perp + jitter) * 2.15 + smoothNoise2D(proj * 0.04, perp * 0.28) * 1.8,
       );
       const strokeMaskMain = smoothNoise2D(proj * 0.035 + 5.2, perp * 0.42) - 0.5;
-      const strokeLead = Math.tanh(
+      const strokeLead = fastTanh(
         (ridgeMain * 0.72 + strokeMaskMain * 1.15) * 1.65,
       );
 
       const ridgeFine = Math.sin((perp + jitter * 0.7) * 3.6 + 1.9);
-      const strokeFine = Math.tanh(
+      const strokeFine = fastTanh(
         (ridgeFine * 0.55 +
           (smoothNoise2D(proj * 0.055 + 21.1, perp * 0.78) - 0.5) * 1.2) *
           1.5,
@@ -292,43 +495,46 @@ export function runPencilPass2Rows(
       const primaryStroke = strokeLead * 0.68 + strokeFine * 0.32;
 
       // Dual-angle shadow & midtone cross-hatching (+43 deg primary hatch, -37 deg deep hatch)
-      const c1x = sx * 0.73 - sy * 0.68;
-      const c1y = sx * 0.68 + sy * 0.73;
-      const hatchWave1 = Math.sin(
-        (c1y + (smoothNoise2D(c1x * 0.06, c1y * 0.12) - 0.5) * 1.1) * 1.85,
-      );
-      const hatchMod1 = smoothNoise2D(c1x * 0.04 + 13.7, c1y * 0.28) - 0.5;
-      const crossHatch1 = Math.tanh((hatchWave1 * 0.7 + hatchMod1 * 1.1) * 1.8);
+      // Exact zero-mask guards skip wasted noise/trig evaluation on highlights and white background.
+      let crossHatch1 = 0;
+      if (shadowMask > 0) {
+        const c1x = sx * 0.73 - sy068;
+        const c1y = sx * 0.68 + sy073;
+        const hatchWave1 = Math.sin(
+          (c1y + (smoothNoise2D(c1x * 0.06, c1y * 0.12) - 0.5) * 1.1) * 1.85,
+        );
+        const hatchMod1 = smoothNoise2D(c1x * 0.04 + 13.7, c1y * 0.28) - 0.5;
+        crossHatch1 = fastTanh((hatchWave1 * 0.7 + hatchMod1 * 1.1) * 1.8);
+      }
 
-      const c2x = sx * 0.8 + sy * 0.6;
-      const c2y = -sx * 0.6 + sy * 0.8;
-      const hatchWave2 = Math.sin(
-        (c2y + (smoothNoise2D(c2x * 0.06, c2y * 0.12) - 0.5) * 1.0) * 2.25,
-      );
-      const crossHatch2 = Math.tanh(
-        (hatchWave2 * 0.65 +
-          (smoothNoise2D(c2x * 0.045 + 31.4, c2y * 0.32) - 0.5)) *
-          1.7,
-      );
+      let crossHatch2 = 0;
+      if (deepShadowMask > 0) {
+        const c2x = sx * 0.8 + sy060;
+        const c2y = -sx * 0.6 + sy080;
+        const hatchWave2 = Math.sin(
+          (c2y + (smoothNoise2D(c2x * 0.06, c2y * 0.12) - 0.5) * 1.0) * 2.25,
+        );
+        crossHatch2 = fastTanh(
+          (hatchWave2 * 0.65 +
+            (smoothNoise2D(c2x * 0.045 + 31.4, c2y * 0.32) - 0.5)) *
+            1.7,
+        );
+      }
 
       // Organic cold-press cotton sketchbook paper fibers (softly warped, not sandy)
+      const sx018 = sx * 0.18;
       const toothWarpX =
-        sx * 0.42 + (smoothNoise2D(sx * 0.18, sy * 0.18) - 0.5) * 0.9;
+        sx * 0.42 + (smoothNoise2D(sx018, sy018) - 0.5) * 0.9;
       const toothWarpY =
-        sy * 0.42 + (smoothNoise2D(sx * 0.18 + 8.3, sy * 0.18 + 4.1) - 0.5) * 0.9;
+        sy042 + (smoothNoise2D(sx018 + 8.3, sy018Off) - 0.5) * 0.9;
       const paperCoarse = smoothNoise2D(toothWarpX * 0.75, toothWarpY * 0.75) - 0.5;
       const paperFiberA =
-        smoothNoise2D(sx * 0.95 + sy * 0.32, sy * 0.95 - sx * 0.32) - 0.5;
+        smoothNoise2D(sx * 0.95 + sy032, sy095 - sx * 0.32) - 0.5;
       const paperFiberB =
-        smoothNoise2D(sx * 0.28 - sy * 0.85 + 14.2, sy * 0.28 + sx * 0.85) - 0.5;
-      const paperTooth = Math.tanh(
+        smoothNoise2D(sx * 0.28 - sy085 + 14.2, sy028 + sx * 0.85) - 0.5;
+      const paperTooth = fastTanh(
         (paperCoarse * 0.85 + paperFiberA * 0.55 + paperFiberB * 0.45) * 1.5,
       );
-
-      const midtoneMask = smoothstep(0.91, 0.34, lVal);
-      const shadowMask = smoothstep(0.68, 0.16, lVal);
-      const deepShadowMask = smoothstep(0.42, 0.08, lVal);
-      const subjectWeight = smoothstep(0.92, 0.72, lVal);
 
       // Sunlit warm cream cold-press paper highlight tone (clearly distinct from neutral digital white)
       const paperR = 246 + paperTooth * 18;
@@ -348,7 +554,7 @@ export function runPencilPass2Rows(
       // Luminance-aware S-curve tonal separation without highlight clipping or shadow crush
       const curLum = Math.max(
         0,
-        Math.min(1, (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255),
+        Math.min(1, LUM_R * r + LUM_G * g + LUM_B * b),
       );
       const sContrast = (curLum - 0.52) * 0.26 * subjectWeight;
       const shadowDeepen = -deepShadowMask * 0.065;

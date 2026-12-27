@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import { useEffect, useRef, type MutableRefObject } from "react";
 import { useProMotionDisabled } from "@/components/professional/motion/pro-motion";
 import { useDocumentVisible } from "@/lib/motion/global-motion";
 
@@ -23,12 +23,39 @@ interface ParticleSeed {
   baseAlpha: number;
   tone: 0 | 1 | 2;
   phase: number;
+  pxParallax: number;
+  pyParallax: number;
 }
 
 const PARTICLE_COUNT = 26;
 const WAVE_LINE_COUNT = 5;
 const WAVE_SEGMENTS = 28;
-const MAX_DPR = 1.5;
+const WAVE_POINTS_PER_LINE = WAVE_SEGMENTS + 1;
+const WAVE_TOTAL_POINTS = WAVE_LINE_COUNT * WAVE_POINTS_PER_LINE;
+const MAX_DPR = 1.25;
+// Bounds backing GPU store/fill on ultra-wide HiDPI displays (e.g. 1920x1080 @ 2x)
+// while preserving crisp 1.25x subpixel detail on mobile, tablet, and laptop viewports.
+const MAX_BACKING_PIXELS = 2_400_000;
+const TAU = Math.PI * 2;
+
+const WAVE_IVORY_STROKE = "rgba(245, 240, 232, 0.045)";
+const WAVE_LIME_STROKE = "rgba(213, 243, 106, 0.055)";
+
+// Exact hex equivalents of Warm Ivory (245,240,232), Signal Orange (255,98,62), Acid Lime (213,243,106)
+const PARTICLE_COLORS = ["#F5F0E8", "#FF623E", "#D5F36A"] as const;
+
+const WAVE_ENVELOPE = new Float64Array(WAVE_POINTS_PER_LINE);
+for (let s = 0; s <= WAVE_SEGMENTS; s++) {
+  WAVE_ENVELOPE[s] = Math.sin((s / WAVE_SEGMENTS) * Math.PI);
+}
+
+const WAVE_RATIOS = [1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6] as const;
+const WAVE_AMPS = [14, 18, 22, 26, 30] as const;
+const WAVE_AMP2S = [14 * 0.45, 18 * 0.45, 22 * 0.45, 26 * 0.45, 30 * 0.45] as const;
+const WAVE_FREQS = [0.0032, 0.0037, 0.0042, 0.0047, 0.0052] as const;
+const WAVE_SPEEDS = [0.28, 0.32, 0.36, 0.4, 0.44] as const;
+const WAVE_OFFSETS = [0, 1.15, 2.3, 3.45, 4.6] as const;
+const IVORY_LINE_INDICES = [0, 1, 3, 4] as const;
 
 function createParticleSeeds(): ParticleSeed[] {
   const seeds: ParticleSeed[] = [];
@@ -37,7 +64,7 @@ function createParticleSeeds(): ParticleSeed[] {
     const h1 = ((i * 73 + 19) % 97) / 97;
     const h2 = ((i * 41 + 53) % 89) / 89;
     const h3 = ((i * 29 + 11) % 37) / 37;
-    const angle = h3 * Math.PI * 2;
+    const angle = h3 * TAU;
     const speed = 0.008 + (i % 4) * 0.003;
 
     seeds.push({
@@ -48,9 +75,13 @@ function createParticleSeeds(): ParticleSeed[] {
       radius: 0.9 + (i % 3) * 0.55,
       baseAlpha: 0.14 + (i % 4) * 0.045,
       tone: (i % 5 === 0 ? 1 : i % 7 === 0 ? 2 : 0) as 0 | 1 | 2,
-      phase: h1 * Math.PI * 2,
+      phase: h1 * TAU,
+      pxParallax: 6 + (i % 3) * 4,
+      pyParallax: 5 + (i % 3) * 3,
     });
   }
+  // Group once by tone so per-frame rendering switches fillStyle <= 3 times with zero string allocations
+  seeds.sort((a, b) => a.tone - b.tone);
   return seeds;
 }
 
@@ -71,44 +102,27 @@ function buildGlowSprite(rgbaCore: string): HTMLCanvasElement | null {
   return off;
 }
 
-const PARTICLE_RGB = [
-  "245, 240, 232", // Warm Ivory
-  "255, 98, 62", // Signal Orange
-  "213, 243, 106", // Acid Lime
-] as const;
-
 /**
  * Isolated native Canvas 2D atmospheric backdrop for Professional Hero.
- * - Pre-allocates particles & offscreen radial glow sprites once (zero per-frame allocations).
- * - Gated by `IntersectionObserver`, `useDocumentVisible()`, and `useProMotionDisabled()`.
- * - Caps DPR at 1.5 and falls back gracefully to static CSS gradients if Canvas 2D is unavailable
- *   or Motion Off / reduced motion is active.
+ * - Allocates particles, glow sprites, and width-dependent wave trig tables once per mount/resize.
+ * - Separates lifecycle setup from visibility/viewport/motion gating so scroll & tab switches
+ *   never recreate observers, sprites, or backing buffers.
+ * - Pauses RAF completely when offscreen, tab-hidden, or in static Motion Off / reduced motion mode.
  */
 export function ProAtmosphereCanvas({ pointerRef }: ProAtmosphereCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const particlesRef = useRef<ParticleSeed[] | null>(null);
+
   const motionDisabled = useProMotionDisabled();
   const docVisible = useDocumentVisible();
-  const [inView, setInView] = useState(true);
 
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el || !("IntersectionObserver" in window)) return;
+  const motionDisabledRef = useRef(motionDisabled);
+  const docVisibleRef = useRef(docVisible);
+  const inViewRef = useRef(true);
+  const syncPlaybackRef = useRef<(() => void) | null>(null);
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          setInView(entry.isIntersecting);
-        }
-      },
-      { threshold: 0.01 },
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
+  // Effect 1: Single persistent Canvas 2D setup, glow sprites, ResizeObserver & IntersectionObserver
   useEffect(() => {
     const container = containerRef.current;
     const canvas = canvasRef.current;
@@ -130,13 +144,77 @@ export function ProAtmosphereCanvas({ pointerRef }: ProAtmosphereCanvasProps) {
     const orangeGlow = buildGlowSprite("rgba(255, 98, 62, 0.20)");
     const limeGlow = buildGlowSprite("rgba(213, 243, 106, 0.14)");
 
+    // Width-invariant wave geometry & trig LUTs (recomputed only when width changes)
+    const waveX = new Float64Array(WAVE_POINTS_PER_LINE);
+    const waveSin1 = new Float64Array(WAVE_TOTAL_POINTS);
+    const waveCos1 = new Float64Array(WAVE_TOTAL_POINTS);
+    const waveSin2 = new Float64Array(WAVE_TOTAL_POINTS);
+    const waveCos2 = new Float64Array(WAVE_TOTAL_POINTS);
+    const waveBaseY = new Float64Array(WAVE_LINE_COUNT);
+
     let width = 0;
     let height = 0;
+    let currentDpr = 0;
     let rafId = 0;
     let lastTime = 0;
     let simTime = 0;
     let smoothPx = 0;
     let smoothPy = 0;
+    let staticDirty = true;
+
+    const rebuildWidthTables = (nextW: number) => {
+      for (let s = 0; s <= WAVE_SEGMENTS; s++) {
+        waveX[s] = (s / WAVE_SEGMENTS) * nextW;
+      }
+      for (let lineIdx = 0; lineIdx < WAVE_LINE_COUNT; lineIdx++) {
+        const freq = WAVE_FREQS[lineIdx];
+        const freq2 = freq * 0.65;
+        const base = lineIdx * WAVE_POINTS_PER_LINE;
+        for (let s = 0; s <= WAVE_SEGMENTS; s++) {
+          const x = waveX[s];
+          const k1 = x * freq;
+          const k2 = x * freq2;
+          const offset = base + s;
+          waveSin1[offset] = Math.sin(k1);
+          waveCos1[offset] = Math.cos(k1);
+          waveSin2[offset] = Math.sin(k2);
+          waveCos2[offset] = Math.cos(k2);
+        }
+      }
+    };
+
+    const rebuildHeightTables = (nextH: number) => {
+      for (let lineIdx = 0; lineIdx < WAVE_LINE_COUNT; lineIdx++) {
+        waveBaseY[lineIdx] = nextH * (0.18 + WAVE_RATIOS[lineIdx] * 0.64);
+      }
+    };
+
+    const strokeWaveLine = (
+      targetCtx: CanvasRenderingContext2D,
+      lineIdx: number,
+      pointerAmp: number,
+    ) => {
+      const baseY = waveBaseY[lineIdx];
+      const amp = WAVE_AMPS[lineIdx];
+      const amp2 = WAVE_AMP2S[lineIdx];
+      const phase = simTime * WAVE_SPEEDS[lineIdx] + WAVE_OFFSETS[lineIdx];
+      const sinP = Math.sin(phase);
+      const cosP = Math.cos(phase);
+      const phase2 = phase * 0.7;
+      const sinP2 = Math.sin(phase2);
+      const cosP2 = Math.cos(phase2);
+      const base = lineIdx * WAVE_POINTS_PER_LINE;
+
+      for (let s = 0; s <= WAVE_SEGMENTS; s++) {
+        const offset = base + s;
+        const wave1 = waveSin1[offset] * cosP + waveCos1[offset] * sinP;
+        const wave2 = waveCos2[offset] * cosP2 + waveSin2[offset] * sinP2;
+        const y = baseY + wave1 * amp + wave2 * amp2 + WAVE_ENVELOPE[s] * pointerAmp;
+
+        if (s === 0) targetCtx.moveTo(waveX[0], y);
+        else targetCtx.lineTo(waveX[s], y);
+      }
+    };
 
     const drawFrame = (dt: number, staticMode: boolean) => {
       if (!ctx || width <= 0 || height <= 0) return;
@@ -156,7 +234,7 @@ export function ProAtmosphereCanvas({ pointerRef }: ProAtmosphereCanvasProps) {
       }
 
       // 1. Pre-rendered ambient light fields (reactive to pointer when active)
-      const baseGlowSize = Math.max(width, height) * 0.72;
+      const baseGlowSize = (width > height ? width : height) * 0.72;
       if (orangeGlow) {
         const ox = width * 0.72 + smoothPx * width * 0.08;
         const oy = height * 0.4 + smoothPy * height * 0.08;
@@ -181,38 +259,23 @@ export function ProAtmosphereCanvas({ pointerRef }: ProAtmosphereCanvasProps) {
         );
       }
 
-      // 2. Subtle topographic contour lines
+      // 2. Subtle topographic contour lines (batched ivory lines -> 2 strokes instead of 5)
+      const pointerAmp = smoothPy * 16;
       ctx.lineWidth = 1;
-      for (let lineIdx = 0; lineIdx < WAVE_LINE_COUNT; lineIdx++) {
-        const ratio = (lineIdx + 1) / (WAVE_LINE_COUNT + 1);
-        const baseY = height * (0.18 + ratio * 0.64);
-        const amp = 14 + lineIdx * 4;
-        const freq = 0.0032 + lineIdx * 0.0005;
-        const phase = simTime * (0.28 + lineIdx * 0.04) + lineIdx * 1.15;
-
-        ctx.strokeStyle =
-          lineIdx === 2
-            ? "rgba(213, 243, 106, 0.055)"
-            : "rgba(245, 240, 232, 0.045)";
-        ctx.beginPath();
-
-        for (let s = 0; s <= WAVE_SEGMENTS; s++) {
-          const x = (s / WAVE_SEGMENTS) * width;
-          const pointerInfluence =
-            Math.sin((s / WAVE_SEGMENTS) * Math.PI) * smoothPy * 16;
-          const y =
-            baseY +
-            Math.sin(x * freq + phase) * amp +
-            Math.cos(x * freq * 0.65 - phase * 0.7) * (amp * 0.45) +
-            pointerInfluence;
-
-          if (s === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
+      ctx.strokeStyle = WAVE_IVORY_STROKE;
+      ctx.beginPath();
+      for (let idx = 0; idx < IVORY_LINE_INDICES.length; idx++) {
+        strokeWaveLine(ctx, IVORY_LINE_INDICES[idx], pointerAmp);
       }
+      ctx.stroke();
 
-      // 3. Drifting atmospheric particles
+      ctx.strokeStyle = WAVE_LIME_STROKE;
+      ctx.beginPath();
+      strokeWaveLine(ctx, 2, pointerAmp);
+      ctx.stroke();
+
+      // 3. Drifting atmospheric particles (<= 3 static fillStyle switches + numeric globalAlpha)
+      let activeTone = -1;
       for (let i = 0; i < particles.length; i++) {
         const pt = particles[i];
         if (!staticMode) {
@@ -224,65 +287,178 @@ export function ProAtmosphereCanvas({ pointerRef }: ProAtmosphereCanvasProps) {
           else if (pt.ny > 1.02) pt.ny = -0.02;
         }
 
-        const px = pt.nx * width + smoothPx * (6 + (i % 3) * 4);
-        const py = pt.ny * height + smoothPy * (5 + (i % 3) * 3);
+        if (pt.tone !== activeTone) {
+          activeTone = pt.tone;
+          ctx.fillStyle = PARTICLE_COLORS[activeTone];
+        }
+
+        const px = pt.nx * width + smoothPx * pt.pxParallax;
+        const py = pt.ny * height + smoothPy * pt.pyParallax;
         const shimmer = staticMode
           ? 1
           : 0.7 + 0.3 * Math.sin(simTime * 1.1 + pt.phase);
-        const alpha = pt.baseAlpha * shimmer;
 
-        ctx.fillStyle = `rgba(${PARTICLE_RGB[pt.tone]}, ${alpha.toFixed(3)})`;
+        ctx.globalAlpha = pt.baseAlpha * shimmer;
         ctx.beginPath();
-        ctx.arc(px, py, pt.radius, 0, Math.PI * 2);
+        ctx.arc(px, py, pt.radius, 0, TAU);
         ctx.fill();
       }
+      ctx.globalAlpha = 1;
     };
+
+    const stopLoop = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      lastTime = 0;
+    };
+
+    const tick = (now: number) => {
+      if (
+        motionDisabledRef.current ||
+        !inViewRef.current ||
+        !docVisibleRef.current
+      ) {
+        rafId = 0;
+        lastTime = 0;
+        return;
+      }
+      const dt =
+        lastTime > 0 ? Math.min(0.05, (now - lastTime) / 1000) : 1 / 60;
+      lastTime = now;
+      drawFrame(dt, false);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const syncPlayback = () => {
+      const canAnimate =
+        !motionDisabledRef.current &&
+        inViewRef.current &&
+        docVisibleRef.current;
+
+      if (canAnimate) {
+        staticDirty = true;
+        if (rafId === 0 && width > 0 && height > 0) {
+          lastTime = 0;
+          rafId = window.requestAnimationFrame(tick);
+        }
+        return;
+      }
+
+      stopLoop();
+      // Only paint a single static frame when Motion Off / reduced motion is active while visible;
+      // when offscreen or hidden, avoid wasted offscreen rasterization.
+      if (
+        motionDisabledRef.current &&
+        inViewRef.current &&
+        docVisibleRef.current &&
+        staticDirty &&
+        width > 0 &&
+        height > 0
+      ) {
+        drawFrame(0, true);
+        staticDirty = false;
+      }
+    };
+
+    syncPlaybackRef.current = syncPlayback;
 
     const resizeCanvas = () => {
       const rect = container.getBoundingClientRect();
       const nextW = Math.max(1, Math.round(rect.width));
       const nextH = Math.max(1, Math.round(rect.height));
-      if (nextW === width && nextH === height) return;
-      width = nextW;
-      height = nextH;
-      const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawFrame(0, motionDisabled);
+      const rawDpr = window.devicePixelRatio || 1;
+      const areaBudgetDpr = Math.max(
+        1,
+        Math.sqrt(MAX_BACKING_PIXELS / (nextW * nextH)),
+      );
+      const nextDpr = Math.min(rawDpr, MAX_DPR, areaBudgetDpr);
+
+      const widthChanged = nextW !== width;
+      const heightChanged = nextH !== height;
+      const dprChanged = Math.abs(nextDpr - currentDpr) > 0.001;
+
+      if (!widthChanged && !heightChanged && !dprChanged) return;
+
+      if (widthChanged) {
+        width = nextW;
+        rebuildWidthTables(width);
+      }
+      if (heightChanged) {
+        height = nextH;
+        rebuildHeightTables(height);
+      }
+      currentDpr = nextDpr;
+
+      canvas.width = Math.round(width * currentDpr);
+      canvas.height = Math.round(height * currentDpr);
+      ctx?.setTransform(currentDpr, 0, 0, currentDpr, 0, 0);
+      staticDirty = true;
+
+      if (inViewRef.current && docVisibleRef.current) {
+        drawFrame(0, motionDisabledRef.current);
+        if (motionDisabledRef.current) {
+          staticDirty = false;
+        }
+      }
     };
 
     resizeCanvas();
+    syncPlayback();
 
     let ro: ResizeObserver | null = null;
+    let usingWindowResize = false;
     if (typeof ResizeObserver !== "undefined") {
       ro = new ResizeObserver(resizeCanvas);
       ro.observe(container);
     } else {
+      usingWindowResize = true;
       window.addEventListener("resize", resizeCanvas, { passive: true });
     }
 
-    const shouldAnimate = !motionDisabled && inView && docVisible;
-
-    if (shouldAnimate) {
-      const tick = (now: number) => {
-        const dt =
-          lastTime > 0 ? Math.min(0.05, (now - lastTime) / 1000) : 1 / 60;
-        lastTime = now;
-        drawFrame(dt, false);
-        rafId = window.requestAnimationFrame(tick);
-      };
-      rafId = window.requestAnimationFrame(tick);
-    } else {
-      drawFrame(0, true);
+    let io: IntersectionObserver | null = null;
+    if ("IntersectionObserver" in window) {
+      io = new IntersectionObserver(
+        (entries) => {
+          const latest = entries[entries.length - 1];
+          if (!latest) return;
+          if (inViewRef.current === latest.isIntersecting) return;
+          inViewRef.current = latest.isIntersecting;
+          syncPlayback();
+        },
+        { threshold: 0.01 },
+      );
+      io.observe(container);
     }
 
     return () => {
-      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      syncPlaybackRef.current = null;
+      stopLoop();
+      io?.disconnect();
       ro?.disconnect();
-      window.removeEventListener("resize", resizeCanvas);
+      if (usingWindowResize) {
+        window.removeEventListener("resize", resizeCanvas);
+      }
+      if (orangeGlow) {
+        orangeGlow.width = 0;
+        orangeGlow.height = 0;
+      }
+      if (limeGlow) {
+        limeGlow.width = 0;
+        limeGlow.height = 0;
+      }
+      canvas.width = 0;
+      canvas.height = 0;
     };
-  }, [docVisible, inView, motionDisabled, pointerRef]);
+  }, [pointerRef]);
+
+  // Effect 2: Sync RAF / static state when Motion Off, reduced motion, or tab visibility changes
+  useEffect(() => {
+    motionDisabledRef.current = motionDisabled;
+    docVisibleRef.current = docVisible;
+    syncPlaybackRef.current?.();
+  }, [docVisible, motionDisabled]);
 
   return (
     <div

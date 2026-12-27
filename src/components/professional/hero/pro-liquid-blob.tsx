@@ -13,24 +13,77 @@ import type {
   PencilWorkerRequest,
   PencilWorkerResponse,
 } from "@/components/professional/hero/colored-pencil.worker";
-import {
-  useFinePointer,
-  useProMotionDisabled,
-} from "@/components/professional/motion/pro-motion";
+import { useProMotionDisabled } from "@/components/professional/motion/pro-motion";
+
+export interface BlobInitialTrigger {
+  x: number;
+  y: number;
+  sticky: boolean;
+}
 
 interface ProLiquidBlobProps {
   src: string;
   sizes: string;
   portraitRef: RefObject<HTMLDivElement | null>;
+  portraitImgRef?: RefObject<HTMLImageElement | null>;
+  initialTriggerRef?: RefObject<BlobInitialTrigger | null>;
 }
 
+interface CachedPencilBake {
+  key: string;
+  width: number;
+  height: number;
+  pixels: Uint8ClampedArray;
+}
+
+interface InFlightPencilBake {
+  key: string;
+  subscribers: number;
+  settled: boolean;
+  promise: Promise<CachedPencilBake | null>;
+  cancel: () => void;
+}
+
+interface PencilBakeLease {
+  promise: Promise<CachedPencilBake | null>;
+  release: () => void;
+}
+
+let cachedPencilBake: CachedPencilBake | null = null;
+let inFlightPencilBake: InFlightPencilBake | null = null;
+let activeBlobConsumers = 0;
+
 const MAX_DPR = 2;
+const MAX_CONTEXT_RESTORE_ATTEMPTS = 2;
+const TOUCH_TAP_SLOP_PX = 8;
+
+interface ActiveTouchTap {
+  pointerId: number;
+  startX: number;
+  startY: number;
+}
+
+function getReadyDomPortraitUrl(
+  domImg: HTMLImageElement | null | undefined,
+): string | null {
+  if (!domImg || !domImg.complete || domImg.naturalWidth <= 0) {
+    return null;
+  }
+  const candidate = domImg.currentSrc?.trim();
+  if (!candidate) return null;
+  return candidate;
+}
 
 const VERTEX_SHADER = /* glsl */ `
-varying vec2 vUv;
+uniform float uAspect;
+uniform vec4 uCoverTransform;
+
+varying vec2 vPos;
+varying vec2 vCoverUv;
 
 void main() {
-  vUv = uv;
+  vPos = vec2(uv.x * uAspect, uv.y);
+  vCoverUv = uv * uCoverTransform.xy + uCoverTransform.zw;
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }
 `;
@@ -40,15 +93,15 @@ precision highp float;
 
 uniform sampler2D uTexture;
 uniform sampler2D uPencilTexture;
-uniform vec2 uResolution;
-uniform vec2 uImageResolution;
-uniform vec2 uMouse;
-uniform vec2 uVelocity;
-uniform float uTime;
-uniform float uTrailStrength;
-uniform float uPointerActive;
+uniform vec2 uMousePos;
+uniform vec2 uMoveDir;
+uniform vec4 uWarpParams;
+uniform vec4 uWakeParams;
+uniform vec4 uBlobParams;
+uniform vec4 uNoiseShift;
 
-varying vec2 vUv;
+varying vec2 vPos;
+varying vec2 vCoverUv;
 
 // Ashima 2D Simplex Noise for organic reveal contour & paper-tooth transition
 vec3 mod289(vec3 x) {
@@ -97,73 +150,56 @@ float smin(float a, float b, float k) {
   return mix(b, a, h) - k * h * (1.0 - h);
 }
 
-// Matches CSS object-fit: cover with object-position: 50% 18%
-vec2 getCoverUv(vec2 uv, vec2 res, vec2 imgRes, vec2 focus) {
-  float canvasAspect = res.x / max(res.y, 1.0);
-  float imageAspect = imgRes.x / max(imgRes.y, 1.0);
-  vec2 outUv = uv;
+void main() {
+  vec2 coverUv = clamp(vCoverUv, vec2(0.001), vec2(0.999));
+  vec4 originalSample = texture2D(uTexture, coverUv);
 
-  if (canvasAspect > imageAspect) {
-    float scaleY = imageAspect / canvasAspect;
-    outUv.y = uv.y * scaleY + (1.0 - scaleY) * (1.0 - focus.y);
-  } else {
-    float scaleX = canvasAspect / imageAspect;
-    outUv.x = uv.x * scaleX + (1.0 - scaleX) * focus.x;
+  float activeEase = uBlobParams.x;
+  if (activeEase <= 0.0001) {
+    gl_FragColor = vec4(clamp(originalSample.rgb, 0.0, 1.0), originalSample.a);
+    return;
   }
 
-  return clamp(outUv, vec2(0.001), vec2(0.999));
-}
-
-void main() {
-  float aspect = uResolution.x / max(uResolution.y, 1.0);
-  vec2 p = vec2(vUv.x * aspect, vUv.y);
-  vec2 mousePos = vec2(uMouse.x * aspect, uMouse.y);
-
-  // Subtle ambient drift along contour so reveal edge breathes softly while active
-  vec2 noiseCoord = p * 3.1 + vec2(uTime * 0.2, -uTime * 0.16);
-  float n1 = snoise(noiseCoord);
-  float n2 = snoise(noiseCoord * 1.9 - vec2(uTime * 0.26, uTime * 0.14));
-  float organicRipple = n1 * 0.65 + n2 * 0.35;
-
-  // Directional stretch and trailing wake driven by cursor velocity
-  float speed = length(uVelocity);
-  vec2 moveDir = speed > 0.0005 ? uVelocity / speed : vec2(0.0, 1.0);
-  vec2 perpDir = vec2(-moveDir.y, moveDir.x);
-
-  vec2 delta = p - mousePos;
-  float along = dot(delta, moveDir);
+  vec2 perpDir = vec2(-uMoveDir.y, uMoveDir.x);
+  vec2 delta = vPos - uMousePos;
+  float along = dot(delta, uMoveDir);
   float across = dot(delta, perpDir);
 
-  float stretch = clamp(uTrailStrength, 0.0, 1.0);
-  float tailCompress = along < 0.0
-    ? 1.0 / (1.0 + stretch * 1.55)
-    : 1.0 + stretch * 0.16;
-  float lateralSqueeze = 1.0 + stretch * 0.22;
+  float tailCompress = along < 0.0 ? uWarpParams.x : uWarpParams.y;
+  float primaryDist = length(vec2(along * tailCompress, across * uWarpParams.z));
+  float wakeDist = length(vPos - uWakeParams.xy) + uWakeParams.z;
+  float liquidField = smin(primaryDist, wakeDist, uWarpParams.w);
 
-  vec2 warpedDelta = vec2(along * tailCompress, across * lateralSqueeze);
-  float primaryDist = length(warpedDelta);
+  // Skip all 4 snoise calls and pencil texture fetch outside max noise perturbation bound
+  if (liquidField >= uWakeParams.w) {
+    gl_FragColor = vec4(clamp(originalSample.rgb, 0.0, 1.0), originalSample.a);
+    return;
+  }
 
-  vec2 wakeCenter = mousePos - moveDir * (0.13 * stretch);
-  float wakeDist = length(p - wakeCenter) + (0.065 - 0.028 * stretch);
-  float liquidField = smin(primaryDist, wakeDist, 0.14 * max(stretch, 0.08));
+  // Subtle ambient drift along contour so reveal edge breathes softly while active
+  vec2 noiseCoord = vPos * 3.1 + uNoiseShift.xy;
+  float n1 = snoise(noiseCoord);
+  float n2 = snoise(noiseCoord * 1.9 - uNoiseShift.zw);
+  float organicRipple = n1 * 0.65 + n2 * 0.35;
 
   // Add paper-tooth micro grain along the mask edge so transition feels hand-drawn on paper
-  float grainNoise = snoise(p * 32.0 + vec2(n1 * 1.8, n2 * 1.8));
-  float strokeFeather = snoise(vec2((along + across) * 16.0, (across - along) * 38.0)) * 0.45 + grainNoise * 0.55;
-  float distortedDist = liquidField - organicRipple * (0.04 + 0.02 * stretch) - strokeFeather * 0.016;
-
-  float activeEase = smoothstep(0.0, 1.0, uPointerActive);
-  float baseRadius = mix(0.0, 0.26, activeEase) + stretch * 0.055;
-  float feather = 0.044 + stretch * 0.016;
+  float grainNoise = snoise(vPos * 32.0 + vec2(n1 * 1.8, n2 * 1.8));
+  float strokeFeather =
+    snoise(vec2((along + across) * 16.0, (across - along) * 38.0)) * 0.45 +
+    grainNoise * 0.55;
+  float distortedDist =
+    liquidField - organicRipple * uBlobParams.w - strokeFeather * 0.016;
 
   // GLSL ES requires edge0 < edge1 for well-defined smoothstep across all GPU drivers
-  float mask = (1.0 - smoothstep(baseRadius - feather, baseRadius + feather, distortedDist)) * activeEase;
+  float mask =
+    (1.0 - smoothstep(uBlobParams.y, uBlobParams.z, distortedDist)) * activeEase;
 
-  vec2 coverUv = getCoverUv(vUv, uResolution, uImageResolution, vec2(0.5, 0.18));
+  if (mask <= 0.0) {
+    gl_FragColor = vec4(clamp(originalSample.rgb, 0.0, 1.0), originalSample.a);
+    return;
+  }
 
-  vec4 originalSample = texture2D(uTexture, coverUv);
   vec4 pencilSample = texture2D(uPencilTexture, coverUv);
-
   vec3 finalColor = mix(originalSample.rgb, pencilSample.rgb, mask);
   float finalAlpha = mix(originalSample.a, pencilSample.a, mask);
 
@@ -176,12 +212,12 @@ function lerp(a: number, b: number, t: number): number {
 }
 
 function createColoredPencilDataTexture(
-  buffer: ArrayBuffer,
+  pixels: Uint8ClampedArray,
   width: number,
   height: number,
 ): THREE.DataTexture {
   const tex = new THREE.DataTexture(
-    new Uint8ClampedArray(buffer),
+    pixels,
     width,
     height,
     THREE.RGBAFormat,
@@ -266,22 +302,295 @@ function getOptimizedImageUrl(
   return bestWidth < Infinity ? bestUrl : maxFallbackUrl;
 }
 
+function startCooperativeSliceBake(
+  img: HTMLImageElement,
+  width: number,
+  height: number,
+): { promise: Promise<Uint8ClampedArray | null>; cancel: () => void } {
+  const imageData = extractImageDataOnTempCanvas(img, width, height);
+  if (!imageData) {
+    return { promise: Promise.resolve(null), cancel: () => {} };
+  }
+
+  let cancelled = false;
+  let timerId = 0;
+  let resolveOuter: ((pixels: Uint8ClampedArray | null) => void) | null = null;
+
+  const promise = new Promise<Uint8ClampedArray | null>((resolve) => {
+    resolveOuter = resolve;
+    const ctx = createPencilBakeContext(imageData.data, width, height);
+    let stage: 0 | 1 | 2 = 0;
+    let row = 0;
+
+    const stepSlice = () => {
+      timerId = 0;
+      if (cancelled) return;
+      const sliceStart = performance.now();
+      while (!cancelled) {
+        const rowStep = stage === 2 ? 4 : 16;
+        const nextRow = Math.min(height, row + rowStep);
+        if (stage === 0) {
+          runLuminanceRows(ctx, row, nextRow);
+        } else if (stage === 1) {
+          runPencilPass1Rows(ctx, row, nextRow);
+        } else {
+          runPencilPass2Rows(ctx, row, nextRow);
+        }
+
+        row = nextRow;
+        if (row >= height) {
+          if (stage < 2) {
+            stage = (stage + 1) as 0 | 1 | 2;
+            row = 0;
+          } else {
+            if (!cancelled) resolve(ctx.src);
+            return;
+          }
+        }
+
+        if (performance.now() - sliceStart >= 6) {
+          if (!cancelled) {
+            timerId = window.setTimeout(stepSlice, 0);
+          }
+          return;
+        }
+      }
+    };
+
+    timerId = window.setTimeout(stepSlice, 0);
+  });
+
+  const cancel = () => {
+    if (cancelled) return;
+    cancelled = true;
+    if (timerId !== 0) {
+      window.clearTimeout(timerId);
+      timerId = 0;
+    }
+    resolveOuter?.(null);
+  };
+
+  return { promise, cancel };
+}
+
+function createReleaseHandle(entry: InFlightPencilBake): () => void {
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    entry.subscribers = Math.max(0, entry.subscribers - 1);
+    if (entry.subscribers === 0 && !entry.settled) {
+      entry.cancel();
+    }
+  };
+}
+
+function acquirePencilBake(
+  cacheKey: string,
+  img: HTMLImageElement,
+  width: number,
+  height: number,
+): PencilBakeLease {
+  if (
+    cachedPencilBake &&
+    cachedPencilBake.key === cacheKey &&
+    cachedPencilBake.width === width &&
+    cachedPencilBake.height === height
+  ) {
+    return {
+      promise: Promise.resolve(cachedPencilBake),
+      release: () => {},
+    };
+  }
+
+  if (inFlightPencilBake && inFlightPencilBake.key === cacheKey) {
+    inFlightPencilBake.subscribers += 1;
+    return {
+      promise: inFlightPencilBake.promise,
+      release: createReleaseHandle(inFlightPencilBake),
+    };
+  }
+
+  // Cancel any superseded in-flight bake for an older image key/dimension
+  if (inFlightPencilBake && inFlightPencilBake.subscribers === 0) {
+    inFlightPencilBake.cancel();
+  }
+
+  const jobId = Date.now();
+  let activeWorker: Worker | null = null;
+  let sliceTask: ReturnType<typeof startCooperativeSliceBake> | null = null;
+
+  const entry: InFlightPencilBake = {
+    key: cacheKey,
+    subscribers: 1,
+    settled: false,
+    promise: Promise.resolve(null),
+    cancel: () => {},
+  };
+
+  const cleanupWorker = () => {
+    if (!activeWorker) return;
+    activeWorker.onmessage = null;
+    activeWorker.onerror = null;
+    activeWorker.terminate();
+    activeWorker = null;
+  };
+
+  entry.promise = new Promise<CachedPencilBake | null>((resolve) => {
+    const finish = (pixels: Uint8ClampedArray | null) => {
+      if (entry.settled) return;
+      entry.settled = true;
+      const result = pixels ? { key: cacheKey, width, height, pixels } : null;
+      if (result) cachedPencilBake = result;
+      if (inFlightPencilBake === entry) {
+        inFlightPencilBake = null;
+      }
+      resolve(result);
+    };
+
+    entry.cancel = () => {
+      if (entry.settled) return;
+      entry.settled = true;
+      cleanupWorker();
+      sliceTask?.cancel();
+      sliceTask = null;
+      if (inFlightPencilBake === entry) {
+        inFlightPencilBake = null;
+      }
+      resolve(null);
+    };
+
+    const runFallback = () => {
+      if (entry.settled) return;
+      sliceTask = startCooperativeSliceBake(img, width, height);
+      void sliceTask.promise.then((pixels) => {
+        sliceTask = null;
+        finish(pixels);
+      });
+    };
+
+    if (typeof Worker === "undefined") {
+      runFallback();
+      return;
+    }
+
+    try {
+      activeWorker = new Worker(
+        new URL("./colored-pencil.worker.ts", import.meta.url),
+        { type: "module" },
+      );
+    } catch {
+      activeWorker = null;
+      runFallback();
+      return;
+    }
+
+    let triedBitmap = false;
+
+    const startBufferTransfer = (): boolean => {
+      if (entry.settled || !activeWorker) return false;
+      const imageData = extractImageDataOnTempCanvas(img, width, height);
+      if (!imageData) return false;
+      const transferBuffer = imageData.data.buffer as ArrayBuffer;
+      const req: PencilWorkerRequest = {
+        jobId,
+        kind: "buffer",
+        buffer: transferBuffer,
+        width,
+        height,
+      };
+      activeWorker.postMessage(req, [transferBuffer]);
+      return true;
+    };
+
+    activeWorker.onmessage = (event: MessageEvent<PencilWorkerResponse>) => {
+      if (entry.settled) return;
+      const data = event.data;
+      if (data.jobId !== jobId) return;
+
+      if (data.ok) {
+        cleanupWorker();
+        finish(new Uint8ClampedArray(data.buffer));
+        return;
+      }
+
+      if (triedBitmap) {
+        triedBitmap = false;
+        if (startBufferTransfer()) return;
+      }
+
+      cleanupWorker();
+      runFallback();
+    };
+
+    activeWorker.onerror = () => {
+      if (entry.settled) return;
+      cleanupWorker();
+      runFallback();
+    };
+
+    const supportsOffscreenBitmap =
+      typeof OffscreenCanvas !== "undefined" &&
+      typeof createImageBitmap === "function";
+
+    if (supportsOffscreenBitmap) {
+      triedBitmap = true;
+      createImageBitmap(img)
+        .then((bitmap) => {
+          if (entry.settled || !activeWorker) {
+            bitmap.close();
+            return;
+          }
+          const req: PencilWorkerRequest = {
+            jobId,
+            kind: "bitmap",
+            bitmap,
+            width,
+            height,
+          };
+          activeWorker.postMessage(req, [bitmap]);
+        })
+        .catch(() => {
+          if (entry.settled) return;
+          triedBitmap = false;
+          if (!startBufferTransfer()) {
+            cleanupWorker();
+            runFallback();
+          }
+        });
+      return;
+    }
+
+    if (!startBufferTransfer()) {
+      cleanupWorker();
+      runFallback();
+    }
+  });
+
+  inFlightPencilBake = entry;
+  return {
+    promise: entry.promise,
+    release: createReleaseHandle(entry),
+  };
+}
+
 /**
  * Interactive Colored Pencil Portrait Reveal rendered inside the split Hero frame.
  * - Keeps the original portrait 100% visible by default.
- * - Pre-bakes a one-time structure-preserving colored pencil illustration CanvasTexture.
- * - Smoothly reveals the hand-drawn treatment under the cursor with directional velocity trail,
- *   stays visible while cursor pauses inside the portrait, and fades back on pointer leave.
+ * - Pre-bakes a one-time structure-preserving colored pencil illustration DataTexture.
+ * - Smoothly reveals the hand-drawn treatment under pointer/touch/keyboard interaction
+ *   with directional velocity trail, and fades back cleanly on leave/toggle/blur.
  */
 export function ProLiquidBlob({
   src,
   sizes,
   portraitRef,
+  portraitImgRef,
+  initialTriggerRef,
 }: ProLiquidBlobProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const motionDisabled = useProMotionDisabled();
-  const isFinePointer = useFinePointer();
   const [shaderReady, setShaderReady] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
 
@@ -294,16 +603,23 @@ export function ProLiquidBlob({
       !canvas ||
       !interactionEl ||
       motionDisabled ||
-      !isFinePointer ||
       webglFailed
     ) {
       return;
     }
 
+    activeBlobConsumers += 1;
+
     let disposed = false;
     let initialized = false;
+    let initScheduled = false;
+    let initRafId = 0;
     let inView = false;
     let texturesLoaded = false;
+    let contextLost = false;
+    let restoreAttempts = 0;
+    let bakeGeneration = 0;
+    let releaseActiveBake: (() => void) | null = null;
 
     let renderer: THREE.WebGLRenderer | null = null;
     let scene: THREE.Scene | null = null;
@@ -313,21 +629,27 @@ export function ProLiquidBlob({
     let texture: THREE.Texture | null = null;
     let pencilTexture: THREE.DataTexture | null = null;
     let portraitImg: HTMLImageElement | null = null;
-    let activeWorker: Worker | null = null;
-    let sliceTimerId = 0;
-    let bakeJobSeq = 0;
     let rafId = 0;
 
     const uMouse = new THREE.Vector2(0.5, 0.5);
     const uVelocity = new THREE.Vector2(0, 0);
     const uResolution = new THREE.Vector2(1, 1);
     const uImageRes = new THREE.Vector2(1, 1);
+    const uCoverTransform = new THREE.Vector4(1, 1, 0, 0);
+    const uMousePos = new THREE.Vector2(0.5, 0.5);
+    const uMoveDir = new THREE.Vector2(0, 1);
+    const uWarpParams = new THREE.Vector4(1, 1, 1, 0.0112);
+    const uWakeParams = new THREE.Vector4(0.5, 0.5, 0.065, 0.1084);
+    const uBlobParams = new THREE.Vector4(0, -0.044, 0.044, 0.04);
+    const uNoiseShift = new THREE.Vector4(0, 0, 0, 0);
 
     let targetX = 0.5;
     let targetY = 0.5;
     let prevTargetX = 0.5;
     let prevTargetY = 0.5;
     let pointerInside = false;
+    let stickyReveal = false;
+    let activeTouchTap: ActiveTouchTap | null = null;
     let targetActive = 0;
     let pointerActive = 0;
     let velX = 0;
@@ -339,8 +661,77 @@ export function ProLiquidBlob({
     let lastTime = 0;
     let lastMoveTime = 0;
 
+    const syncCoverUniforms = () => {
+      if (!material) return;
+      const canvasAspect = uResolution.x / Math.max(uResolution.y, 1);
+      const imageAspect = uImageRes.x / Math.max(uImageRes.y, 1);
+      let scaleX = 1;
+      let scaleY = 1;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      // Matches CSS object-fit: cover with object-position: 50% 18%
+      if (canvasAspect > imageAspect) {
+        scaleY = imageAspect / canvasAspect;
+        offsetY = (1 - scaleY) * (1 - 0.18);
+      } else {
+        scaleX = canvasAspect / imageAspect;
+        offsetX = (1 - scaleX) * 0.5;
+      }
+
+      material.uniforms.uAspect.value = canvasAspect;
+      uCoverTransform.set(scaleX, scaleY, offsetX, offsetY);
+    };
+
+    const syncDynamicUniforms = () => {
+      if (!material) return;
+      const aspect = uResolution.x / Math.max(uResolution.y, 1);
+      const mousePosX = uMouse.x * aspect;
+      const mousePosY = uMouse.y;
+
+      const speed = Math.hypot(uVelocity.x, uVelocity.y);
+      const moveDirX = speed > 0.0005 ? uVelocity.x / speed : 0;
+      const moveDirY = speed > 0.0005 ? uVelocity.y / speed : 1;
+
+      const stretch = Math.max(0, Math.min(1, trailStrength));
+      const tailCompressNeg = 1 / (1 + stretch * 1.55);
+      const tailCompressPos = 1 + stretch * 0.16;
+      const lateralSqueeze = 1 + stretch * 0.22;
+      const sminK = 0.14 * Math.max(stretch, 0.08);
+
+      const wakeCenterX = mousePosX - moveDirX * (0.13 * stretch);
+      const wakeCenterY = mousePosY - moveDirY * (0.13 * stretch);
+      const wakeBias = 0.065 - 0.028 * stretch;
+
+      const clampedActive = Math.max(0, Math.min(1, pointerActive));
+      const activeEase =
+        clampedActive * clampedActive * (3 - 2 * clampedActive);
+      const baseRadius = 0.26 * activeEase + stretch * 0.055;
+      const feather = 0.044 + stretch * 0.016;
+      const edge0 = baseRadius - feather;
+      const edge1 = baseRadius + feather;
+      const rippleAmp = 0.04 + 0.02 * stretch;
+      // Bounds max downward noise shift (|snoise| < 1 -> max sum = rippleAmp + 0.016)
+      const maxRevealDist = edge1 + (rippleAmp + 0.016) * 1.15;
+
+      uMousePos.set(mousePosX, mousePosY);
+      uMoveDir.set(moveDirX, moveDirY);
+      uWarpParams.set(tailCompressNeg, tailCompressPos, lateralSqueeze, sminK);
+      uWakeParams.set(wakeCenterX, wakeCenterY, wakeBias, maxRevealDist);
+      uBlobParams.set(activeEase, edge0, edge1, rippleAmp);
+      uNoiseShift.set(
+        simTime * 0.2,
+        -simTime * 0.16,
+        simTime * 0.26,
+        simTime * 0.14,
+      );
+    };
+
     const renderSingleFrame = () => {
-      if (!renderer || !scene || !camera || !texturesLoaded) return;
+      if (contextLost || !renderer || !scene || !camera || !texturesLoaded) {
+        return;
+      }
+      syncDynamicUniforms();
       renderer.render(scene, camera);
     };
 
@@ -352,10 +743,28 @@ export function ProLiquidBlob({
       lastTime = 0;
     };
 
+    const disposeWebGLResources = (skipGlDelete: boolean) => {
+      if (!skipGlDelete) {
+        texture?.dispose();
+        pencilTexture?.dispose();
+        geometry?.dispose();
+        material?.dispose();
+      }
+      renderer?.dispose();
+      texture = null;
+      pencilTexture = null;
+      geometry = null;
+      material = null;
+      scene = null;
+      camera = null;
+      renderer = null;
+    };
+
     const tick = (now: number) => {
       rafId = 0;
       if (
         disposed ||
+        contextLost ||
         !texturesLoaded ||
         !inView ||
         document.hidden ||
@@ -403,10 +812,6 @@ export function ProLiquidBlob({
         1 - Math.exp(-activeRate * dt),
       );
 
-      material.uniforms.uTime.value = simTime;
-      material.uniforms.uTrailStrength.value = trailStrength;
-      material.uniforms.uPointerActive.value = pointerActive;
-
       renderSingleFrame();
 
       if (targetActive > 0 || pointerActive > 0.003 || trailStrength > 0.003) {
@@ -417,8 +822,6 @@ export function ProLiquidBlob({
         velX = 0;
         velY = 0;
         uVelocity.set(0, 0);
-        material.uniforms.uTrailStrength.value = 0;
-        material.uniforms.uPointerActive.value = 0;
         renderSingleFrame();
         lastTime = 0;
       }
@@ -427,6 +830,7 @@ export function ProLiquidBlob({
     const ensureLoop = () => {
       if (
         disposed ||
+        contextLost ||
         rafId !== 0 ||
         !texturesLoaded ||
         !inView ||
@@ -438,18 +842,19 @@ export function ProLiquidBlob({
     };
 
     const resizeRenderer = () => {
-      if (!renderer || !container) return;
+      if (contextLost || !renderer || !container) return;
       const rect = container.getBoundingClientRect();
       const width = Math.max(1, Math.round(rect.width));
       const height = Math.max(1, Math.round(rect.height));
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_DPR));
       renderer.setSize(width, height, false);
       uResolution.set(width, height);
+      syncCoverUniforms();
       renderSingleFrame();
     };
 
     const initWebGL = () => {
-      if (initialized || disposed) return;
+      if (initialized || disposed || contextLost) return;
       initialized = true;
 
       try {
@@ -477,149 +882,80 @@ export function ProLiquidBlob({
           uniforms: {
             uTexture: { value: null },
             uPencilTexture: { value: null },
-            uResolution: { value: uResolution },
-            uImageResolution: { value: uImageRes },
-            uMouse: { value: uMouse },
-            uVelocity: { value: uVelocity },
-            uTime: { value: 0 },
-            uTrailStrength: { value: 0 },
-            uPointerActive: { value: 0 },
+            uAspect: { value: 1 },
+            uCoverTransform: { value: uCoverTransform },
+            uMousePos: { value: uMousePos },
+            uMoveDir: { value: uMoveDir },
+            uWarpParams: { value: uWarpParams },
+            uWakeParams: { value: uWakeParams },
+            uBlobParams: { value: uBlobParams },
+            uNoiseShift: { value: uNoiseShift },
           },
         });
 
         const quad = new THREE.Mesh(geometry, material);
         scene.add(quad);
       } catch {
+        disposeWebGLResources(true);
+        setShaderReady(false);
         setWebglFailed(true);
         return;
       }
 
       resizeRenderer();
 
-      const img = new window.Image();
-      let triedFallback = false;
-      img.decoding = "async";
-
-      const stopBakeJobs = () => {
-        bakeJobSeq++;
-        if (sliceTimerId !== 0) {
-          window.clearTimeout(sliceTimerId);
-          sliceTimerId = 0;
-        }
-        if (activeWorker) {
-          activeWorker.onmessage = null;
-          activeWorker.onerror = null;
-          activeWorker.terminate();
-          activeWorker = null;
-        }
-      };
-
-      const applyBakedResult = (
-        buffer: ArrayBuffer,
-        w: number,
-        h: number,
-      ) => {
-        if (disposed || !material || !texture) return;
-        const bakedTex = createColoredPencilDataTexture(buffer, w, h);
+      const applyBakedResult = (baked: CachedPencilBake) => {
+        if (disposed || contextLost || !material || !texture) return;
+        pencilTexture?.dispose();
+        const bakedTex = createColoredPencilDataTexture(
+          baked.pixels,
+          baked.width,
+          baked.height,
+        );
         pencilTexture = bakedTex;
 
-        uImageRes.set(w, h);
+        uImageRes.set(baked.width, baked.height);
         material.uniforms.uTexture.value = texture;
         material.uniforms.uPencilTexture.value = pencilTexture;
+        syncCoverUniforms();
         texturesLoaded = true;
+
+        const pendingTrigger = initialTriggerRef?.current ?? null;
+        if (pendingTrigger && initialTriggerRef) {
+          initialTriggerRef.current = null;
+          uMouse.set(pendingTrigger.x, pendingTrigger.y);
+          targetX = pendingTrigger.x;
+          targetY = pendingTrigger.y;
+          prevTargetX = pendingTrigger.x;
+          prevTargetY = pendingTrigger.y;
+          stickyReveal = pendingTrigger.sticky;
+          pointerInside = !pendingTrigger.sticky;
+          targetActive = 1;
+          lastMoveTime = performance.now();
+        }
 
         renderSingleFrame();
         setShaderReady(true);
-        if (targetActive > 0) ensureLoop();
-      };
-
-      const runCooperativeMainThreadBake = (w: number, h: number) => {
-        if (disposed) return;
-        const imageData = extractImageDataOnTempCanvas(img, w, h);
-        if (!imageData) {
-          texture?.dispose();
-          texture = null;
-          setWebglFailed(true);
-          return;
+        if (targetActive > 0 && inView && !document.hidden) {
+          ensureLoop();
         }
-
-        const jobId = bakeJobSeq;
-        const ctx = createPencilBakeContext(imageData.data, w, h);
-        let stage: 0 | 1 | 2 = 0;
-        let row = 0;
-
-        const stepSlice = () => {
-          sliceTimerId = 0;
-          if (disposed || jobId !== bakeJobSeq) return;
-
-          const sliceStart = performance.now();
-          while (!disposed && jobId === bakeJobSeq) {
-            const rowStep = stage === 2 ? 4 : 16;
-            const nextRow = Math.min(h, row + rowStep);
-            if (stage === 0) {
-              runLuminanceRows(ctx, row, nextRow);
-            } else if (stage === 1) {
-              runPencilPass1Rows(ctx, row, nextRow);
-            } else {
-              runPencilPass2Rows(ctx, row, nextRow);
-            }
-
-            row = nextRow;
-            if (row >= h) {
-              if (stage < 2) {
-                stage = (stage + 1) as 0 | 1 | 2;
-                row = 0;
-              } else {
-                const doneBuffer = ctx.src.buffer as ArrayBuffer;
-                applyBakedResult(doneBuffer, w, h);
-                return;
-              }
-            }
-
-            if (performance.now() - sliceStart >= 6) {
-              sliceTimerId = window.setTimeout(stepSlice, 0);
-              return;
-            }
-          }
-        };
-
-        sliceTimerId = window.setTimeout(stepSlice, 0);
       };
 
-      const startWorkerBufferBake = (
-        worker: Worker,
-        w: number,
-        h: number,
-        jobId: number,
-      ): boolean => {
-        const imageData = extractImageDataOnTempCanvas(img, w, h);
-        if (!imageData) return false;
-        const transferBuffer = imageData.data.buffer as ArrayBuffer;
-        const req: PencilWorkerRequest = {
-          jobId,
-          kind: "buffer",
-          buffer: transferBuffer,
-          width: w,
-          height: h,
-        };
-        worker.postMessage(req, [transferBuffer]);
-        return true;
-      };
+      const hydrateFromImage = (loadedImg: HTMLImageElement) => {
+        if (disposed || contextLost || !material) return;
 
-      img.onload = () => {
-        if (disposed || !material) return;
-        stopBakeJobs();
-
-        const width = img.naturalWidth || img.width;
-        const height = img.naturalHeight || img.height;
+        const width = loadedImg.naturalWidth || loadedImg.width;
+        const height = loadedImg.naturalHeight || loadedImg.height;
         if (width <= 0 || height <= 0) {
           setWebglFailed(true);
           return;
         }
 
+        const currentGen = ++bakeGeneration;
+
         // Assign immediately so cleanup disposes baseTex even if unmounted mid-worker
         texture?.dispose();
-        const baseTex = new THREE.Texture(img);
+        const baseTex = new THREE.Texture(loadedImg);
         baseTex.colorSpace = THREE.NoColorSpace;
         baseTex.wrapS = THREE.ClampToEdgeWrapping;
         baseTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -629,132 +965,157 @@ export function ProLiquidBlob({
         baseTex.needsUpdate = true;
         texture = baseTex;
 
-        const jobId = ++bakeJobSeq;
-
-        if (typeof Worker !== "undefined") {
-          let worker: Worker;
-          try {
-            worker = new Worker(
-              new URL("./colored-pencil.worker.ts", import.meta.url),
-              { type: "module" },
-            );
-          } catch {
-            runCooperativeMainThreadBake(width, height);
-            return;
-          }
-
-          activeWorker = worker;
-          let triedBitmap = false;
-
-          const fallbackToSlices = () => {
-            if (activeWorker === worker) {
-              worker.onmessage = null;
-              worker.onerror = null;
-              worker.terminate();
-              activeWorker = null;
-            }
-            if (!disposed && jobId === bakeJobSeq) {
-              runCooperativeMainThreadBake(width, height);
-            }
-          };
-
-          worker.onmessage = (event: MessageEvent<PencilWorkerResponse>) => {
-            const data = event.data;
-            if (disposed || jobId !== bakeJobSeq || data.jobId !== jobId) {
-              return;
-            }
-
-            if (data.ok) {
-              worker.onmessage = null;
-              worker.onerror = null;
-              worker.terminate();
-              if (activeWorker === worker) activeWorker = null;
-              applyBakedResult(data.buffer, data.width, data.height);
-              return;
-            }
-
-            // If OffscreenCanvas/bitmap path returned ok:false, retry once using transferable pixel buffer in Worker
-            if (triedBitmap) {
-              triedBitmap = false;
-              if (startWorkerBufferBake(worker, width, height, jobId)) {
-                return;
-              }
-            }
-
-            fallbackToSlices();
-          };
-
-          worker.onerror = () => {
-            if (disposed || jobId !== bakeJobSeq) return;
-            fallbackToSlices();
-          };
-
-          const supportsOffscreenBitmap =
-            typeof OffscreenCanvas !== "undefined" &&
-            typeof createImageBitmap === "function";
-
-          if (supportsOffscreenBitmap) {
-            triedBitmap = true;
-            createImageBitmap(img)
-              .then((bitmap) => {
-                if (disposed || jobId !== bakeJobSeq || activeWorker !== worker) {
-                  bitmap.close();
-                  return;
-                }
-                const req: PencilWorkerRequest = {
-                  jobId,
-                  kind: "bitmap",
-                  bitmap,
-                  width,
-                  height,
-                };
-                worker.postMessage(req, [bitmap]);
-              })
-              .catch(() => {
-                if (disposed || jobId !== bakeJobSeq || activeWorker !== worker) {
-                  return;
-                }
-                triedBitmap = false;
-                if (!startWorkerBufferBake(worker, width, height, jobId)) {
-                  fallbackToSlices();
-                }
-              });
-            return;
-          }
-
-          if (!startWorkerBufferBake(worker, width, height, jobId)) {
-            fallbackToSlices();
-          }
+        const cacheKey = `${loadedImg.currentSrc || src}@${width}x${height}`;
+        if (
+          cachedPencilBake &&
+          cachedPencilBake.key === cacheKey &&
+          cachedPencilBake.width === width &&
+          cachedPencilBake.height === height
+        ) {
+          releaseActiveBake?.();
+          releaseActiveBake = null;
+          applyBakedResult(cachedPencilBake);
           return;
         }
 
-        runCooperativeMainThreadBake(width, height);
+        const prevRelease = releaseActiveBake;
+        const lease = acquirePencilBake(cacheKey, loadedImg, width, height);
+        releaseActiveBake = lease.release;
+        prevRelease?.();
+
+        void lease.promise.then((baked) => {
+          if (releaseActiveBake === lease.release) {
+            releaseActiveBake = null;
+          }
+          if (disposed || contextLost || currentGen !== bakeGeneration) {
+            return;
+          }
+          if (!baked) {
+            if (texture === baseTex) {
+              baseTex.dispose();
+              texture = null;
+            }
+            setWebglFailed(true);
+            return;
+          }
+          if (texture !== baseTex) {
+            return;
+          }
+          applyBakedResult(baked);
+        });
       };
 
-      img.onerror = () => {
-        if (disposed) return;
-        if (!triedFallback) {
-          triedFallback = true;
-          img.src = src;
-          return;
-        }
-        setWebglFailed(true);
-      };
+      if (
+        portraitImg &&
+        portraitImg.complete &&
+        portraitImg.naturalWidth > 0
+      ) {
+        hydrateFromImage(portraitImg);
+        return;
+      }
 
+      if (portraitImg) {
+        portraitImg.onload = null;
+        portraitImg.onerror = null;
+      }
+
+      const img = new window.Image();
+      img.decoding = "async";
+
+      const domSrc = getReadyDomPortraitUrl(portraitImgRef?.current);
       const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
       const targetW = Math.max(
         390,
         Math.round((uResolution.x || container.clientWidth || 440) * dpr),
       );
-      img.src = getOptimizedImageUrl(src, sizes, targetW);
+      const optimizedFallbackUrl = getOptimizedImageUrl(
+        src,
+        sizes,
+        targetW,
+      ).trim();
+      const rawSrc = src.trim();
+      const fallbackUrl = optimizedFallbackUrl || rawSrc;
+      const initialUrl = domSrc ?? fallbackUrl;
+
+      if (!initialUrl) {
+        setWebglFailed(true);
+        return;
+      }
+
+      let fallbackStage: "dom" | "optimized" | "raw" = domSrc
+        ? "dom"
+        : optimizedFallbackUrl && optimizedFallbackUrl !== rawSrc
+          ? "optimized"
+          : "raw";
+
+      img.onload = () => {
+        if (disposed) return;
+        hydrateFromImage(img);
+      };
+
+      img.onerror = () => {
+        if (disposed) return;
+        if (
+          fallbackStage === "dom" &&
+          fallbackUrl &&
+          fallbackUrl !== initialUrl
+        ) {
+          fallbackStage =
+            optimizedFallbackUrl && optimizedFallbackUrl !== rawSrc
+              ? "optimized"
+              : "raw";
+          img.src = fallbackUrl;
+          return;
+        }
+        if (
+          fallbackStage !== "raw" &&
+          rawSrc &&
+          img.getAttribute("src") !== rawSrc
+        ) {
+          fallbackStage = "raw";
+          img.src = rawSrc;
+          return;
+        }
+        setWebglFailed(true);
+      };
+
+      img.src = initialUrl;
       portraitImg = img;
     };
 
+    const clearTouchTap = (pointerId?: number) => {
+      if (
+        pointerId === undefined ||
+        activeTouchTap?.pointerId === pointerId
+      ) {
+        activeTouchTap = null;
+      }
+    };
+
     const handlePointerMove = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse" || !inView || document.hidden) {
+      if (event.pointerType !== "mouse") {
+        if (
+          !activeTouchTap ||
+          event.pointerId !== activeTouchTap.pointerId
+        ) {
+          return;
+        }
+        if (
+          Math.hypot(
+            event.clientX - activeTouchTap.startX,
+            event.clientY - activeTouchTap.startY,
+          ) > TOUCH_TAP_SLOP_PX
+        ) {
+          activeTouchTap = null;
+        }
+        return;
+      }
+
+      if (contextLost || !inView || document.hidden) {
         return;
       }
       if (!initialized) initWebGL();
+      stickyReveal = false;
 
       const rect = interactionEl.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
@@ -794,9 +1155,156 @@ export function ProLiquidBlob({
       ensureLoop();
     };
 
-    const handlePointerLeave = () => {
+    const handlePointerLeave = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") {
+        clearTouchTap(event.pointerId);
+      }
       pointerInside = false;
-      if (targetActive !== 0) {
+      if (!stickyReveal && targetActive !== 0) {
+        targetActive = 0;
+        ensureLoop();
+      }
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.pointerType === "mouse") {
+        return;
+      }
+      if (contextLost || !inView || document.hidden) {
+        activeTouchTap = null;
+        return;
+      }
+      activeTouchTap = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+      };
+    };
+
+    const handlePointerUp = (event: PointerEvent) => {
+      if (event.pointerType === "mouse") {
+        return;
+      }
+      const pendingTap = activeTouchTap;
+      if (!pendingTap || event.pointerId !== pendingTap.pointerId) {
+        return;
+      }
+      activeTouchTap = null;
+
+      if (contextLost || !inView || document.hidden) {
+        return;
+      }
+      if (
+        Math.hypot(
+          event.clientX - pendingTap.startX,
+          event.clientY - pendingTap.startY,
+        ) > TOUCH_TAP_SLOP_PX
+      ) {
+        return;
+      }
+
+      const rect = interactionEl.getBoundingClientRect();
+      if (
+        rect.width <= 0 ||
+        rect.height <= 0 ||
+        event.clientX < rect.left ||
+        event.clientX > rect.right ||
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom
+      ) {
+        return;
+      }
+
+      if (initialTriggerRef) {
+        initialTriggerRef.current = null;
+      }
+      if (!initialized) initWebGL();
+
+      if (stickyReveal && targetActive > 0) {
+        stickyReveal = false;
+        targetActive = 0;
+        ensureLoop();
+        return;
+      }
+
+      const nx = Math.max(
+        0,
+        Math.min(1, (event.clientX - rect.left) / rect.width),
+      );
+      const ny = Math.max(
+        0,
+        Math.min(1, 1 - (event.clientY - rect.top) / rect.height),
+      );
+
+      uMouse.set(nx, ny);
+      targetX = nx;
+      targetY = ny;
+      prevTargetX = nx;
+      prevTargetY = ny;
+      rawVelX = 0;
+      rawVelY = 0;
+      stickyReveal = true;
+      targetActive = 1;
+      lastMoveTime = performance.now();
+      ensureLoop();
+    };
+
+    const handlePointerCancel = (event: PointerEvent) => {
+      clearTouchTap(event.pointerId);
+      if (initialTriggerRef) {
+        initialTriggerRef.current = null;
+      }
+      pointerInside = false;
+      if (stickyReveal || targetActive !== 0) {
+        stickyReveal = false;
+        targetActive = 0;
+        ensureLoop();
+      }
+    };
+
+    const handleLostPointerCapture = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") {
+        clearTouchTap(event.pointerId);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (contextLost || !inView || document.hidden) return;
+      if (event.key === "Escape") {
+        if (stickyReveal || targetActive > 0) {
+          stickyReveal = false;
+          targetActive = 0;
+          ensureLoop();
+        }
+        return;
+      }
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      if (!initialized) initWebGL();
+
+      if (stickyReveal && targetActive > 0) {
+        stickyReveal = false;
+        targetActive = 0;
+        ensureLoop();
+        return;
+      }
+
+      uMouse.set(0.5, 0.56);
+      targetX = 0.5;
+      targetY = 0.56;
+      prevTargetX = 0.5;
+      prevTargetY = 0.56;
+      rawVelX = 0;
+      rawVelY = 0;
+      stickyReveal = true;
+      targetActive = 1;
+      lastMoveTime = performance.now();
+      ensureLoop();
+    };
+
+    const handleBlur = () => {
+      if (stickyReveal) {
+        stickyReveal = false;
         targetActive = 0;
         ensureLoop();
       }
@@ -804,9 +1312,42 @@ export function ProLiquidBlob({
 
     const handleContextLost = (event: Event) => {
       event.preventDefault();
+      if (disposed) return;
+      contextLost = true;
+      bakeGeneration += 1;
+      texturesLoaded = false;
+      pointerInside = false;
+      stickyReveal = false;
+      targetActive = 0;
+      pointerActive = 0;
+      velX = 0;
+      velY = 0;
+      rawVelX = 0;
+      rawVelY = 0;
+      trailStrength = 0;
       stopLoop();
       setShaderReady(false);
-      setWebglFailed(true);
+    };
+
+    const handleContextRestored = () => {
+      if (disposed || !contextLost || motionDisabled) return;
+
+      restoreAttempts += 1;
+      if (restoreAttempts > MAX_CONTEXT_RESTORE_ATTEMPTS) {
+        contextLost = false;
+        disposeWebGLResources(true);
+        setShaderReady(false);
+        setWebglFailed(true);
+        return;
+      }
+
+      contextLost = false;
+      texturesLoaded = false;
+      initialized = false;
+
+      // Clear invalidated Three.js wrappers cleanly before rebuilding on restored WebGL context
+      disposeWebGLResources(false);
+      initWebGL();
     };
 
     let ro: ResizeObserver | null = null;
@@ -825,10 +1366,11 @@ export function ProLiquidBlob({
             inView = entry.isIntersecting;
           }
           if (inView) {
-            if (!initialized) initWebGL();
-            else if (texturesLoaded) renderSingleFrame();
+            if (!initialized && initScheduled && !contextLost) initWebGL();
+            else if (texturesLoaded && !contextLost) renderSingleFrame();
           } else {
             pointerInside = false;
+            stickyReveal = false;
             targetActive = 0;
             stopLoop();
           }
@@ -838,15 +1380,25 @@ export function ProLiquidBlob({
       io.observe(interactionEl);
     } else {
       inView = true;
-      initWebGL();
     }
+
+    // Defer WebGL + shader setup to next frame so Strict Mode double-mount cancels before creating a context
+    initRafId = window.requestAnimationFrame(() => {
+      initRafId = 0;
+      if (disposed || contextLost) return;
+      initScheduled = true;
+      if (inView && !initialized) {
+        initWebGL();
+      }
+    });
 
     const handleVisibilityPause = () => {
       if (document.hidden) {
         pointerInside = false;
+        stickyReveal = false;
         targetActive = 0;
         stopLoop();
-      } else if (texturesLoaded && inView) {
+      } else if (texturesLoaded && inView && !contextLost) {
         renderSingleFrame();
       }
     };
@@ -860,53 +1412,85 @@ export function ProLiquidBlob({
     interactionEl.addEventListener("pointerleave", handlePointerLeave, {
       passive: true,
     });
-    interactionEl.addEventListener("pointercancel", handlePointerLeave, {
+    interactionEl.addEventListener("pointercancel", handlePointerCancel, {
       passive: true,
     });
+    interactionEl.addEventListener("pointerdown", handlePointerDown, {
+      passive: true,
+    });
+    interactionEl.addEventListener("pointerup", handlePointerUp, {
+      passive: true,
+    });
+    interactionEl.addEventListener(
+      "lostpointercapture",
+      handleLostPointerCapture,
+      { passive: true },
+    );
+    interactionEl.addEventListener("keydown", handleKeyDown);
+    interactionEl.addEventListener("blur", handleBlur);
     document.addEventListener("visibilitychange", handleVisibilityPause);
     canvas.addEventListener("webglcontextlost", handleContextLost);
+    canvas.addEventListener("webglcontextrestored", handleContextRestored);
 
     return () => {
       disposed = true;
-      bakeJobSeq++;
+      bakeGeneration += 1;
+      clearTouchTap();
+      if (initRafId !== 0) {
+        window.cancelAnimationFrame(initRafId);
+        initRafId = 0;
+      }
       stopLoop();
-      if (sliceTimerId !== 0) {
-        window.clearTimeout(sliceTimerId);
-        sliceTimerId = 0;
-      }
-      if (activeWorker) {
-        activeWorker.onmessage = null;
-        activeWorker.onerror = null;
-        activeWorker.terminate();
-        activeWorker = null;
-      }
       ro?.disconnect();
       io?.disconnect();
       window.removeEventListener("resize", resizeRenderer);
       interactionEl.removeEventListener("pointerenter", handlePointerMove);
       interactionEl.removeEventListener("pointermove", handlePointerMove);
       interactionEl.removeEventListener("pointerleave", handlePointerLeave);
-      interactionEl.removeEventListener("pointercancel", handlePointerLeave);
+      interactionEl.removeEventListener("pointercancel", handlePointerCancel);
+      interactionEl.removeEventListener("pointerdown", handlePointerDown);
+      interactionEl.removeEventListener("pointerup", handlePointerUp);
+      interactionEl.removeEventListener(
+        "lostpointercapture",
+        handleLostPointerCapture,
+      );
+      interactionEl.removeEventListener("keydown", handleKeyDown);
+      interactionEl.removeEventListener("blur", handleBlur);
       document.removeEventListener("visibilitychange", handleVisibilityPause);
       canvas.removeEventListener("webglcontextlost", handleContextLost);
+      canvas.removeEventListener("webglcontextrestored", handleContextRestored);
+
+      releaseActiveBake?.();
+      releaseActiveBake = null;
 
       if (portraitImg) {
+        const isPending = !portraitImg.complete;
         portraitImg.onload = null;
         portraitImg.onerror = null;
+        if (isPending) {
+          portraitImg.src = "";
+        }
+        portraitImg = null;
       }
 
-      texture?.dispose();
-      if (pencilTexture) {
-        pencilTexture.dispose();
-        (pencilTexture.image as { data: Uint8ClampedArray | null }).data = null;
+      disposeWebGLResources(contextLost);
+
+      activeBlobConsumers = Math.max(0, activeBlobConsumers - 1);
+      if (activeBlobConsumers === 0) {
+        cachedPencilBake = null;
       }
-      geometry?.dispose();
-      material?.dispose();
-      renderer?.dispose();
     };
-  }, [isFinePointer, motionDisabled, portraitRef, sizes, src, webglFailed]);
+  }, [
+    initialTriggerRef,
+    motionDisabled,
+    portraitImgRef,
+    portraitRef,
+    sizes,
+    src,
+    webglFailed,
+  ]);
 
-  if (!isFinePointer || motionDisabled || webglFailed) {
+  if (motionDisabled || webglFailed) {
     return null;
   }
 
