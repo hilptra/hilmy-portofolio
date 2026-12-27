@@ -1,4 +1,8 @@
 import { memo } from "react";
+import {
+  mergeGridRectangles,
+  type MergedGridRect,
+} from "@/components/pixel-sprites/hero-sprites";
 import type { PortfolioTheme } from "@/lib/theme/theme-store";
 
 interface CompanionSpriteProps {
@@ -48,25 +52,13 @@ const COMPANION_GRID: readonly string[] = [
   "................",
 ];
 
-interface PixelRect {
-  readonly x: number;
-  readonly y: number;
-  readonly key: string;
-}
-
-const STATIC_PIXELS: readonly (PixelRect & { readonly token: string })[] = (() => {
-  const list: (PixelRect & { readonly token: string })[] = [];
-  for (let y = 0; y < COMPANION_GRID.length; y += 1) {
-    const row = COMPANION_GRID[y];
-    for (let x = 0; x < row.length; x += 1) {
-      const ch = row[x];
-      if (ch !== ".") {
-        list.push({ x, y, token: ch, key: `${x}-${y}` });
-      }
-    }
-  }
-  return list;
-})();
+const STATIC_PIXELS: readonly (MergedGridRect & { readonly id: string })[] =
+  mergeGridRectangles(COMPANION_GRID, (ch) => (ch === "." ? null : ch)).map(
+    (rect) => ({
+      ...rect,
+      id: `${rect.x}-${rect.y}-${rect.width}-${rect.height}`,
+    }),
+  );
 
 /**
  * Original 16x16 pixel-art RPG Companion ("Pixel Guide") SVG sprite.
@@ -88,12 +80,12 @@ export const CompanionSprite = memo(function CompanionSprite({
       >
         {STATIC_PIXELS.map((pixel) => (
           <rect
-            key={pixel.key}
+            key={pixel.id}
             x={pixel.x}
             y={pixel.y}
-            width={1}
-            height={1}
-            fill={palette[pixel.token] ?? "#FFE66D"}
+            width={pixel.width}
+            height={pixel.height}
+            fill={palette[pixel.key] ?? "#FFE66D"}
           />
         ))}
       </svg>

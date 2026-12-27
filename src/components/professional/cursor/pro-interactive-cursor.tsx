@@ -84,6 +84,7 @@ export function ProInteractiveCursor() {
   const rawFilterId = useId();
   const gooFilterId = `pro-cursor-goo-${rawFilterId.replace(/:/g, "")}`;
 
+  const overlayRef = useRef<HTMLDivElement>(null);
   const primaryDotRef = useRef<HTMLSpanElement>(null);
   const liquidWakeRef = useRef<HTMLSpanElement>(null);
   const followerRingRef = useRef<HTMLDivElement>(null);
@@ -150,7 +151,30 @@ export function ProInteractiveCursor() {
       }
     };
 
+    const setNodeWillChange = (el: HTMLElement | null, value: string) => {
+      if (el && el.style.willChange !== value) {
+        el.style.willChange = value;
+      }
+    };
+
+    const releaseAllWillChange = () => {
+      setNodeWillChange(primaryDotRef.current, "");
+      setNodeWillChange(liquidWakeRef.current, "");
+      setNodeWillChange(followerRingRef.current, "");
+      setNodeWillChange(labelPillRef.current, "");
+      for (let i = 0; i < TRAIL_COUNT; i++) {
+        setNodeWillChange(trailRefs.current[i] ?? null, "");
+      }
+    };
+
     const setCursorVisualVisibility = (visible: boolean) => {
+      const overlay = overlayRef.current;
+      if (overlay) {
+        const nextVisibility = visible ? "visible" : "hidden";
+        if (overlay.style.visibility !== nextVisibility) {
+          overlay.style.visibility = nextVisibility;
+        }
+      }
       if (!visible) {
         visualPresence = 0;
         if (primaryDotRef.current) primaryDotRef.current.style.opacity = "0";
@@ -163,6 +187,7 @@ export function ProInteractiveCursor() {
           const node = trailRefs.current[i];
           if (node) node.style.opacity = "0";
         }
+        releaseAllWillChange();
       }
     };
 
@@ -208,6 +233,7 @@ export function ProInteractiveCursor() {
         rafId = 0;
       }
       lastTime = 0;
+      releaseAllWillChange();
     };
 
     const tick = (now: number) => {
@@ -228,6 +254,7 @@ export function ProInteractiveCursor() {
         return;
       }
 
+      setCursorVisualVisibility(true);
       visualPresence = lerp(visualPresence, 1, 1 - Math.exp(-22 * dt));
 
       // Decay velocity quickly after pointer stops
@@ -315,20 +342,26 @@ export function ProInteractiveCursor() {
       if (primaryDotRef.current) {
         const sx = dotScale * (1 + safeStretch * 0.95);
         const sy = dotScale * Math.max(0.58, 1 - safeStretch * 0.28);
+        setNodeWillChange(primaryDotRef.current, "transform");
         primaryDotRef.current.style.opacity = visualPresence.toFixed(3);
         primaryDotRef.current.style.transform = `translate3d(${primaryX.toFixed(2)}px, ${primaryY.toFixed(2)}px, 0) translate(-50%, -50%) rotate(${angle.toFixed(3)}rad) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
       }
 
       if (liquidWakeRef.current) {
-        const dirX = speed > 1 ? smoothVelX / speed : Math.cos(angle);
-        const dirY = speed > 1 ? smoothVelY / speed : Math.sin(angle);
-        const wakeOffset = safeStretch * 11;
-        const wx = primaryX - dirX * wakeOffset;
-        const wy = primaryY - dirY * wakeOffset;
-        const wakeScale = dotScale * (0.45 + safeStretch * 0.75);
-        liquidWakeRef.current.style.opacity =
-          safeStretch > 0.03 ? visualPresence.toFixed(3) : "0";
-        liquidWakeRef.current.style.transform = `translate3d(${wx.toFixed(2)}px, ${wy.toFixed(2)}px, 0) translate(-50%, -50%) scale(${wakeScale.toFixed(3)})`;
+        if (safeStretch > 0.03) {
+          const dirX = speed > 1 ? smoothVelX / speed : Math.cos(angle);
+          const dirY = speed > 1 ? smoothVelY / speed : Math.sin(angle);
+          const wakeOffset = safeStretch * 11;
+          const wx = primaryX - dirX * wakeOffset;
+          const wy = primaryY - dirY * wakeOffset;
+          const wakeScale = dotScale * (0.45 + safeStretch * 0.75);
+          setNodeWillChange(liquidWakeRef.current, "transform");
+          liquidWakeRef.current.style.opacity = visualPresence.toFixed(3);
+          liquidWakeRef.current.style.transform = `translate3d(${wx.toFixed(2)}px, ${wy.toFixed(2)}px, 0) translate(-50%, -50%) scale(${wakeScale.toFixed(3)})`;
+        } else {
+          liquidWakeRef.current.style.opacity = "0";
+          setNodeWillChange(liquidWakeRef.current, "");
+        }
       }
 
       // Apply transform to secondary follower ring (with subtle fluid velocity stretch)
@@ -336,6 +369,7 @@ export function ProInteractiveCursor() {
         const ringStretch = safeStretch * 0.22;
         const rx = ringScale * (1 + ringStretch);
         const ry = ringScale * (1 - ringStretch * 0.45);
+        setNodeWillChange(followerRingRef.current, "transform");
         followerRingRef.current.style.opacity = (
           ringAlpha * visualPresence
         ).toFixed(3);
@@ -344,13 +378,19 @@ export function ProInteractiveCursor() {
 
       // Crisp context micro-pill docked cleanly above/beside rim so portrait reveal center stays unobstructed
       if (labelPillRef.current) {
-        const offsetX = currentMode === "view" ? 28 : 0;
-        const offsetY = currentMode === "view" ? -32 : -34;
-        const pillScale = 0.88 + labelOpacity * 0.12;
-        labelPillRef.current.style.opacity = (
-          labelOpacity * visualPresence
-        ).toFixed(3);
-        labelPillRef.current.style.transform = `translate3d(${(followerX + offsetX).toFixed(2)}px, ${(followerY + offsetY).toFixed(2)}px, 0) translate(-50%, -50%) scale(${pillScale.toFixed(3)})`;
+        if (labelOpacity > 0.005) {
+          const offsetX = currentMode === "view" ? 28 : 0;
+          const offsetY = currentMode === "view" ? -32 : -34;
+          const pillScale = 0.88 + labelOpacity * 0.12;
+          setNodeWillChange(labelPillRef.current, "transform");
+          labelPillRef.current.style.opacity = (
+            labelOpacity * visualPresence
+          ).toFixed(3);
+          labelPillRef.current.style.transform = `translate3d(${(followerX + offsetX).toFixed(2)}px, ${(followerY + offsetY).toFixed(2)}px, 0) translate(-50%, -50%) scale(${pillScale.toFixed(3)})`;
+        } else {
+          labelPillRef.current.style.opacity = "0";
+          setNodeWillChange(labelPillRef.current, "");
+        }
       }
 
       // Update fixed 8-node kinematic trail
@@ -370,9 +410,11 @@ export function ProInteractiveCursor() {
         const alpha = trailStrength * tRatio * 0.52 * visualPresence;
         if (alpha <= 0.01) {
           node.style.opacity = "0";
+          setNodeWillChange(node, "");
           continue;
         }
         const scale = 0.35 + tRatio * 0.65;
+        setNodeWillChange(node, "transform");
         node.style.opacity = alpha.toFixed(3);
         node.style.transform = `translate3d(${trailX[i].toFixed(2)}px, ${trailY[i].toFixed(2)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
       }
@@ -399,11 +441,14 @@ export function ProInteractiveCursor() {
         rafId = window.requestAnimationFrame(tick);
       } else {
         lastTime = 0;
+        releaseAllWillChange();
       }
     };
 
     const ensureLoop = () => {
       if (disposed || rafId !== 0 || document.hidden) return;
+      setNodeWillChange(primaryDotRef.current, "transform");
+      setNodeWillChange(followerRingRef.current, "transform");
       rafId = window.requestAnimationFrame(tick);
     };
 
@@ -638,8 +683,10 @@ export function ProInteractiveCursor() {
 
   return (
     <div
+      ref={overlayRef}
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-[70] overflow-hidden select-none"
+      style={{ visibility: "hidden" }}
     >
       {/* Lightweight SVG Gooey Threshold Filter (isolated from crisp ring & text label) */}
       <svg
@@ -669,11 +716,11 @@ export function ProInteractiveCursor() {
         >
           <span
             ref={primaryDotRef}
-            className="absolute top-0 left-0 h-2.5 w-2.5 rounded-full bg-[var(--pro-ivory)] opacity-0 will-change-transform"
+            className="absolute top-0 left-0 h-2.5 w-2.5 rounded-full bg-[var(--pro-ivory)] opacity-0"
           />
           <span
             ref={liquidWakeRef}
-            className="absolute top-0 left-0 h-2 w-2 rounded-full bg-[var(--pro-ivory)] opacity-0 will-change-transform"
+            className="absolute top-0 left-0 h-2 w-2 rounded-full bg-[var(--pro-ivory)] opacity-0"
           />
         </div>
 
@@ -683,21 +730,21 @@ export function ProInteractiveCursor() {
             ref={(el) => {
               trailRefs.current[idx] = el;
             }}
-            className="absolute top-0 left-0 h-1.5 w-1.5 rounded-full bg-[var(--pro-ivory)] opacity-0 will-change-transform"
+            className="absolute top-0 left-0 h-1.5 w-1.5 rounded-full bg-[var(--pro-ivory)] opacity-0"
           />
         ))}
 
         {/* Crisp Secondary Follower Ring (difference blend for automatic light/dark contrast) */}
         <div
           ref={followerRingRef}
-          className="absolute top-0 left-0 h-9 w-9 rounded-full border-[1.5px] border-[var(--pro-ivory)] opacity-0 will-change-transform"
+          className="absolute top-0 left-0 h-9 w-9 rounded-full border-[1.5px] border-[var(--pro-ivory)] opacity-0"
         />
       </div>
 
       {/* High-Contrast Context Badge (outside difference blend so monospace micro-label stays legible) */}
       <span
         ref={labelPillRef}
-        className="absolute top-0 left-0 border border-[var(--pro-lime)]/80 bg-[var(--pro-near-black)]/92 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--pro-ivory)] opacity-0 shadow-sm will-change-transform"
+        className="absolute top-0 left-0 border border-[var(--pro-lime)]/80 bg-[var(--pro-near-black)]/92 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--pro-ivory)] opacity-0 shadow-sm"
       />
     </div>
   );
