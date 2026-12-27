@@ -105,10 +105,6 @@ export function setPortfolioTheme(next: PortfolioTheme) {
   notifyListeners();
 }
 
-export function togglePortfolioTheme() {
-  setPortfolioTheme(currentTheme === "dark" ? "pink" : "dark");
-}
-
 export function usePortfolioTheme(): PortfolioTheme {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

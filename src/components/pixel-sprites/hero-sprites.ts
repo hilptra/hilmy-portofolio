@@ -30,12 +30,6 @@ export interface HeroSpriteDefinition {
   readonly special: readonly string[];
 }
 
-export interface SpritePixel {
-  readonly x: number;
-  readonly y: string;
-  readonly fill: string;
-}
-
 export const HERO_SPRITE_STATES: readonly HeroSpriteState[] = [
   "idle",
   "walk",
