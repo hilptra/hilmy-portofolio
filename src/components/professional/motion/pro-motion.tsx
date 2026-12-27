@@ -343,10 +343,7 @@ export function scrollToProTarget(
 }
 
 const ANIMATED_SELECTOR =
-  "[data-pro-reveal], [data-pro-blur], [data-pro-scramble], [data-pro-stagger-item], [data-pro-line], [data-pro-mask], [data-pro-image-reveal], [data-project-visual], [data-pro-row]";
-
-const SCRAMBLE_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-const SCRAMBLE_DIGITS = "0123456789";
+  "[data-pro-reveal], [data-pro-blur], [data-pro-stagger-item], [data-pro-line], [data-pro-mask], [data-pro-image-reveal], [data-project-visual], [data-pro-row]";
 
 export interface ProMagneticOptions {
   /** Maximum horizontal/vertical translation in px (capped at 6px). */
@@ -492,34 +489,6 @@ export function ProMotionScope({ children, className }: ProMotionScopeProps) {
         const pendingMaskEls = new Set<HTMLElement>();
         let maskFlushRaf = 0;
         const revertHandles = new Set<() => void>();
-        const scrambleCleanups: Array<() => void> = [];
-
-        // Batch-measure scramble element widths before any GSAP style writes occur
-        const scrambleTargets: Array<{
-          el: HTMLElement;
-          finalText: string;
-          lockedWidth: number;
-        }> = [];
-        const scrambleEls =
-          root.querySelectorAll<HTMLElement>("[data-pro-scramble]");
-        for (const el of scrambleEls) {
-          if (
-            el.hasAttribute("data-pro-mask") ||
-            el.hasAttribute("data-pro-blur") ||
-            el.dataset.proRevealed === "true"
-          ) {
-            continue;
-          }
-          const finalText = el.textContent ?? "";
-          if (!finalText.trim()) continue;
-          const rawWidth = Math.ceil(el.getBoundingClientRect().width);
-          const maxParentWidth = el.parentElement?.clientWidth || rawWidth;
-          scrambleTargets.push({
-            el,
-            finalText,
-            lockedWidth: Math.min(rawWidth, maxParentWidth),
-          });
-        }
 
         // 1. Single editorial block reveals
         const reveals = root.querySelectorAll<HTMLElement>("[data-pro-reveal]");
@@ -617,94 +586,6 @@ export function ProMotionScope({ children, className }: ProMotionScopeProps) {
             },
           });
           blurTriggers.push(st);
-        }
-
-        // 1c. Restrained Text Scramble / Decrypt for monospace kickers & selected short editorial labels
-        for (const { el, finalText, lockedWidth } of scrambleTargets) {
-          if (el.dataset.proRevealed === "true") continue;
-
-          const len = finalText.length;
-          const isHero = el.dataset.proScramble === "hero";
-          const progressState = { p: 0 };
-          let lastTickStep = -1;
-          let activeVisualSpan: HTMLSpanElement | null = null;
-          let isRestored = false;
-
-          const restoreFinal = () => {
-            if (isRestored) return;
-            isRestored = true;
-            activeVisualSpan = null;
-            if (!el.isConnected) return;
-            if (el.style.minWidth) {
-              el.style.minWidth = "";
-            }
-            if (el.textContent !== finalText) {
-              el.textContent = finalText;
-            }
-            if (el.hasAttribute("aria-label")) {
-              el.removeAttribute("aria-label");
-            }
-          };
-          scrambleCleanups.push(restoreFinal);
-
-          gsap.to(progressState, {
-            p: 1,
-            duration: 0.56,
-            ease: "power2.out",
-            onStart: () => {
-              if (isCleanedUp || el.dataset.proRevealed === "true") return;
-              isRestored = false;
-              if (lockedWidth > 0) {
-                el.style.minWidth = `${lockedWidth}px`;
-              }
-              el.setAttribute("aria-label", finalText);
-
-              const span = document.createElement("span");
-              span.setAttribute("aria-hidden", "true");
-              el.textContent = "";
-              el.appendChild(span);
-              activeVisualSpan = span;
-              lastTickStep = -1;
-            },
-            onUpdate: () => {
-              if (!activeVisualSpan || isRestored) return;
-              const p = progressState.p;
-              // Step character cycling gently (~44ms cadence) to avoid high-frequency strobing
-              const step = Math.floor(p * 13);
-              if (step === lastTickStep) return;
-              lastTickStep = step;
-
-              const resolvedCount = Math.floor(Math.pow(p, 0.85) * len);
-              let out = "";
-              for (let i = 0; i < len; i++) {
-                const ch = finalText[i];
-                if (i < resolvedCount || !/[A-Za-z0-9]/.test(ch)) {
-                  out += ch;
-                } else {
-                  const seed = (i * 19 + step * 7) >>> 0;
-                  if (/\d/.test(ch)) {
-                    out += SCRAMBLE_DIGITS[seed % SCRAMBLE_DIGITS.length];
-                  } else {
-                    out += SCRAMBLE_LETTERS[seed % SCRAMBLE_LETTERS.length];
-                  }
-                }
-              }
-              activeVisualSpan.textContent = out;
-            },
-            onComplete: () => {
-              el.dataset.proRevealed = "true";
-              restoreFinal();
-            },
-            ...(isHero
-              ? {}
-              : {
-                  scrollTrigger: {
-                    trigger: el,
-                    start: PRO_MOTION.scrollStart,
-                    once: true,
-                  },
-                }),
-          });
         }
 
         // 2. Staggered editorial groups
@@ -1053,9 +934,6 @@ export function ProMotionScope({ children, className }: ProMotionScopeProps) {
             s.revert();
           }
           activeSplits.clear();
-          for (const cleanupScramble of scrambleCleanups) {
-            cleanupScramble();
-          }
         };
       });
 

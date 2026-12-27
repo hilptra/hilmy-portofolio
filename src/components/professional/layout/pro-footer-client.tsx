@@ -7,6 +7,7 @@ import {
   scrollToProTarget,
   useProMotionDisabled,
 } from "@/components/professional/motion/pro-motion";
+import { ProScrambleText } from "@/components/professional/typography/pro-scramble-text";
 import { getProfessionalNavItems } from "@/data/professional/navigation";
 import { getProfessionalContact } from "@/data/professional/shared";
 import { getProfessionalUi } from "@/data/professional/ui";
@@ -50,13 +51,11 @@ export function ProFooterClient({ year }: ProFooterClientProps) {
           {/* Upper Band — Editorial Developer Statement & Direct Email CTA */}
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-8 flex flex-col gap-4">
-              <span
-                key={`footer-kicker-${locale}`}
+              <ProScrambleText
+                id="footer-kicker"
+                text={ui.footer.kicker}
                 className="pro-kicker text-[var(--pro-signal)] inline-block self-start"
-                data-pro-scramble
-              >
-                {ui.footer.kicker}
-              </span>
+              />
               <p
                 key={`footer-statement-${locale}`}
                 data-pro-mask

@@ -4,6 +4,7 @@ import {
   ProMotionScope,
   useProMotionDisabled,
 } from "@/components/professional/motion/pro-motion";
+import { ProScrambleText } from "@/components/professional/typography/pro-scramble-text";
 import { getProfessionalCertifications } from "@/data/professional/shared";
 import { getProfessionalUi } from "@/data/professional/ui";
 import { useLocale } from "@/lib/i18n/locale-store";
@@ -29,13 +30,11 @@ export function ProCertifications() {
           {/* Editorial Section Header */}
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-4">
-              <span
-                key={`certifications-eyebrow-${locale}`}
+              <ProScrambleText
+                id="certifications-eyebrow"
+                text={`07 / ${ui.certifications.eyebrow}`}
                 className="pro-kicker text-[var(--pro-signal)] inline-block tabular-nums"
-                data-pro-scramble
-              >
-                07 / {ui.certifications.eyebrow}
-              </span>
+              />
               <span
                 className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--pro-ivory-subtle)] tabular-nums"
                 data-pro-blur

@@ -7,6 +7,7 @@ import {
   useProMagnetic,
   useProMotionDisabled,
 } from "@/components/professional/motion/pro-motion";
+import { ProScrambleText } from "@/components/professional/typography/pro-scramble-text";
 import { getProfessionalContact } from "@/data/professional/shared";
 import { getProfessionalUi } from "@/data/professional/ui";
 import { useLocale } from "@/lib/i18n/locale-store";
@@ -34,13 +35,11 @@ export function ProContact() {
         <div className="pro-container pro-section-pad flex flex-col gap-12 lg:gap-16">
           {/* Editorial Section Header */}
           <div className="flex flex-col gap-4">
-            <span
-              key={`contact-eyebrow-${locale}`}
+            <ProScrambleText
+              id="contact-eyebrow"
+              text={`08 / ${ui.contact.eyebrow}`}
               className="pro-kicker text-[var(--pro-signal)] inline-block tabular-nums self-start"
-              data-pro-scramble
-            >
-              08 / {ui.contact.eyebrow}
-            </span>
+            />
 
             <h2
               key={`contact-title-${locale}`}
@@ -76,13 +75,11 @@ export function ProContact() {
               data-pro-reveal
             >
               <div className="flex flex-col gap-3">
-                <span
-                  key={`contact-email-label-${locale}`}
+                <ProScrambleText
+                  id="contact-email-label"
+                  text={ui.contact.emailCardLabel}
                   className="pro-kicker inline-block self-start"
-                  data-pro-scramble
-                >
-                  {ui.contact.emailCardLabel}
-                </span>
+                />
                 <p
                   data-pro-blur
                   className="font-sans text-base sm:text-lg leading-relaxed text-[var(--pro-ivory-muted)] max-w-prose"
@@ -128,13 +125,12 @@ export function ProContact() {
               data-pro-reveal
               className="lg:col-span-5 flex flex-col gap-4"
             >
-              <h3
-                key={`contact-channels-heading-${locale}`}
+              <ProScrambleText
+                id="contact-channels-heading"
+                as="h3"
+                text={ui.contact.channelsHeading}
                 className="pro-kicker inline-block self-start"
-                data-pro-scramble
-              >
-                {ui.contact.channelsHeading}
-              </h3>
+              />
 
               <ul
                 data-pro-stagger

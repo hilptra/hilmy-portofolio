@@ -9,6 +9,7 @@ import {
   setHighlightedProProject,
   useProMotionDisabled,
 } from "@/components/professional/motion/pro-motion";
+import { ProScrambleText } from "@/components/professional/typography/pro-scramble-text";
 import type { TechCategoryId, TechnologyEntry } from "@/data/expertise";
 import {
   getProfessionalProjects,
@@ -93,13 +94,11 @@ export function ProSkills() {
           {/* Editorial Section Header */}
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-4">
-              <span
-                key={`skills-eyebrow-${locale}`}
+              <ProScrambleText
+                id="skills-eyebrow"
+                text={`04 / ${ui.skills.eyebrow}`}
                 className="pro-kicker text-[var(--pro-signal)] inline-block tabular-nums"
-                data-pro-scramble
-              >
-                04 / {ui.skills.eyebrow}
-              </span>
+              />
               <span
                 className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--pro-lime)] tabular-nums"
                 data-pro-blur

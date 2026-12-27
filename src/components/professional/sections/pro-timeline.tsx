@@ -6,6 +6,7 @@ import {
   scheduleProScrollRefresh,
   useProMotionDisabled,
 } from "@/components/professional/motion/pro-motion";
+import { ProScrambleText } from "@/components/professional/typography/pro-scramble-text";
 import {
   getProfessionalEducation,
   getProfessionalExperience,
@@ -164,13 +165,11 @@ export function ProTimeline() {
           {/* Editorial Section Header */}
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-4">
-              <span
-                key={`timeline-eyebrow-${locale}`}
+              <ProScrambleText
+                id="timeline-eyebrow"
+                text={`05 / ${ui.timeline.eyebrow}`}
                 className="pro-kicker text-[var(--pro-signal)] inline-block tabular-nums"
-                data-pro-scramble
-              >
-                05 / {ui.timeline.eyebrow}
-              </span>
+              />
               <span
                 className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--pro-ivory-subtle)]"
                 data-pro-blur
@@ -206,13 +205,12 @@ export function ProTimeline() {
 
           {/* Part A: Chronological Experience Index */}
           <div className="flex flex-col gap-5">
-            <h3
-              key={`timeline-exp-heading-${locale}`}
+            <ProScrambleText
+              id="timeline-experience-heading"
+              as="h3"
+              text={ui.timeline.experienceHeading}
               className="pro-kicker inline-block"
-              data-pro-scramble
-            >
-              {ui.timeline.experienceHeading}
-            </h3>
+            />
 
             <div ref={timelineWrapRef} className="relative pl-5 sm:pl-7">
               {/* Vertical Chronological Scroll Rail */}
@@ -382,13 +380,12 @@ export function ProTimeline() {
           {education.length > 0 && (
             <div className="flex flex-col gap-5">
               <div className="flex items-center justify-between gap-4">
-                <h3
-                  key={`timeline-edu-heading-${locale}`}
+                <ProScrambleText
+                  id="timeline-education-heading"
+                  as="h3"
+                  text={ui.timeline.educationHeading}
                   className="pro-kicker text-[var(--pro-lime)] inline-block"
-                  data-pro-scramble
-                >
-                  {ui.timeline.educationHeading}
-                </h3>
+                />
                 <div
                   data-pro-line
                   aria-hidden="true"
