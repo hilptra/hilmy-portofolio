@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import { useRef } from "react";
+import { useProTilt } from "@/components/professional/motion/use-pro-tilt";
 import type { ProjectEntry } from "@/data/projects";
 
 export interface ProjectMediaFrameProps {
@@ -24,16 +26,30 @@ export function ProjectMediaFrame({
   fitViewport = false,
   eager = false,
 }: ProjectMediaFrameProps) {
+  const frameRef = useRef<HTMLDivElement>(null);
+
+  useProTilt(frameRef, { resetKey: project.slug });
+
   if (!project.previewImage) return null;
 
   return (
     <div
+      ref={frameRef}
       className={`group relative w-full border border-[var(--pro-hairline-strong)] bg-[var(--pro-surface-1)] ${
         motionPaused
           ? "transition-none"
           : "transition-colors duration-200 hover:border-[var(--pro-lime)]/55"
       }`}
     >
+      <span
+        aria-hidden="true"
+        style={{
+          opacity: "var(--pro-tilt-glow, 0)",
+          background:
+            "radial-gradient(420px circle at var(--pro-tilt-gx, 50%) var(--pro-tilt-gy, 50%), rgba(213, 243, 106, 0.06), transparent 65%)",
+        }}
+        className="pointer-events-none absolute inset-0 z-10"
+      />
       {/* Non-overlapping editorial frame bar above screenshot so 100% of image remains unobstructed */}
       <div className="flex items-center justify-between gap-3 border-b border-[var(--pro-hairline)] bg-[var(--pro-near-black)] px-3.5 py-1.5">
         <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--pro-ivory-subtle)] tabular-nums truncate">
