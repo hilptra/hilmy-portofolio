@@ -7,6 +7,38 @@ import { useTranslations } from "@/lib/i18n/use-translations";
 import { HeroEntrance } from "./hero-entrance";
 import { HeroControls, HeroIslandStage } from "./hero-island-stage";
 import {
+  renderRpgKeywords,
+  type RpgKeywordEntry,
+} from "@/components/rpg/typography/rpg-interactive-keyword";
+import { RpgTypewriter } from "@/components/rpg/typography/rpg-typewriter";
+
+const HERO_RPG_KEYWORDS: readonly RpgKeywordEntry[] = [
+  {
+    phrase: "frontend interfaces",
+    imageSrc: "/images/web-preview/pakelagi.png",
+    caption: "Pakelagi · Next.js",
+    loreTag: "Frontend Quest · React & TS",
+  },
+  {
+    phrase: "antarmuka frontend",
+    imageSrc: "/images/web-preview/pakelagi.png",
+    caption: "Pakelagi · Next.js",
+    loreTag: "Frontend Quest · React & TS",
+  },
+  {
+    phrase: "backend APIs",
+    imageSrc: "/images/web-preview/city-library.png",
+    caption: "City Library · Laravel",
+    loreTag: "Backend Forge · REST API",
+  },
+  {
+    phrase: "backend API",
+    imageSrc: "/images/web-preview/city-library.png",
+    caption: "City Library · Laravel",
+    loreTag: "Backend Forge · REST API",
+  },
+];
+import {
   HeroMotionProvider,
   HeroThorBadge,
 } from "./hero-npcs";
@@ -85,7 +117,7 @@ export function Hero() {
                 data-hero-line
                 className="font-headline text-headline-lg xl:text-[1.75rem] 2xl:text-[1.875rem] font-bold leading-snug text-pixel-yellow text-pretty"
               >
-                {t.hero.subtitle}
+                <RpgTypewriter words={t.hero.subtitleRoles} />
               </p>
             </div>
 
@@ -93,7 +125,7 @@ export function Hero() {
               data-hero-body
               className="font-body text-body-lg xl:text-[1.125rem] 2xl:text-[1.1875rem] font-normal leading-[1.6] xl:leading-[1.65] text-warm-cream/95 max-w-prose text-pretty"
             >
-              {t.hero.description}
+              {renderRpgKeywords(t.hero.description, HERO_RPG_KEYWORDS)}
             </p>
 
             <div

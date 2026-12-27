@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useRef, useState, type MouseEvent } from "react";
 import type { ProjectEntry } from "@/data/projects";
+import { RpgSplitReveal } from "@/components/rpg/typography/rpg-split-reveal";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import {
@@ -114,7 +115,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                     <h3
                       className={`font-headline text-headline-lg font-semibold text-warm-cream group-hover:text-pixel-yellow ${transitionClass}`}
                     >
-                      {project.title}
+                      <RpgSplitReveal>{project.title}</RpgSplitReveal>
                     </h3>
 
                     <div className="flex flex-wrap gap-1.5 pt-1">

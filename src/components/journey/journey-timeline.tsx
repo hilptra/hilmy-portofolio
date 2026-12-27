@@ -10,6 +10,8 @@ import {
 } from "@/lib/motion/motion-config";
 import { useRpgReducedMotion } from "@/lib/rpg/reduced-motion";
 import type { JourneyEntry, JourneyType } from "@/data/journey";
+import { RpgSplitReveal } from "@/components/rpg/typography/rpg-split-reveal";
+import { RpgBlurReveal } from "@/components/rpg/typography/rpg-blur-reveal";
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -361,10 +363,10 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
                   {entry.organization}
                 </span>
                 <h3 className="font-headline text-headline-lg font-semibold text-warm-cream">
-                  {entry.title}
+                  <RpgSplitReveal>{entry.title}</RpgSplitReveal>
                 </h3>
                 <p className="font-body text-body-sm sm:text-body-md text-on-surface-variant text-pretty">
-                  {entry.description}
+                  <RpgBlurReveal>{entry.description}</RpgBlurReveal>
                 </p>
               </div>
 

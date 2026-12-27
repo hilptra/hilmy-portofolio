@@ -9,6 +9,7 @@ import {
   StageSlotPlaceholder,
 } from "@/components/rpg/deferred-stage-slot";
 import { RealmLandmarkBadge } from "@/components/rpg/realm-landmark-badge";
+import { RpgTextMaskReveal } from "@/components/rpg/typography/rpg-text-mask-reveal";
 import { getProjects } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { ProjectShowcase } from "./project-showcase";
@@ -74,7 +75,7 @@ export function SelectedWorks() {
                 id="work-title"
                 className="font-display text-display-lg text-warm-cream"
               >
-                {t.projects.sectionTitle}
+                <RpgTextMaskReveal>{t.projects.sectionTitle}</RpgTextMaskReveal>
               </h2>
             </div>
             <RealmLandmarkBadge sectionId="work" accent="pixel-yellow" />

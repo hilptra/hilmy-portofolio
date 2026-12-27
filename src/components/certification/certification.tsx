@@ -9,6 +9,7 @@ import {
   StageSlotPlaceholder,
 } from "@/components/rpg/deferred-stage-slot";
 import { RealmLandmarkBadge } from "@/components/rpg/realm-landmark-badge";
+import { RpgTextMaskReveal } from "@/components/rpg/typography/rpg-text-mask-reveal";
 import { getCertificationContent } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
 
@@ -80,7 +81,7 @@ export function Certification() {
                       id="certification-title"
                       className="font-display text-display-lg text-warm-cream"
                     >
-                      {certification.title}
+                      <RpgTextMaskReveal>{certification.title}</RpgTextMaskReveal>
                     </h2>
                   </div>
                   <RealmLandmarkBadge sectionId="certification" accent="lavender" />

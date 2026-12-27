@@ -6,6 +6,7 @@ import { getWorldLocations } from "@/data/i18n/rpg-content";
 import type { SectionId } from "@/data/navigation";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
+import { RpgScrambleText } from "@/components/rpg/typography/rpg-scramble-text";
 
 type AccentTone =
   | "turquoise"
@@ -129,9 +130,10 @@ export function RealmLandmarkBadge({
                 : "bg-outline"
           }`}
         />
-        <span>
-          {t.rpg.currentRealmPrefix} {location.code} · {location.name}
-        </span>
+        <RpgScrambleText
+          id={`landmark-${sectionId}`}
+          text={`${t.rpg.currentRealmPrefix} ${location.code} · ${location.name}`}
+        />
         <span aria-hidden="true" className="text-[10px] opacity-80">
           {open ? "▴" : "▾"}
         </span>

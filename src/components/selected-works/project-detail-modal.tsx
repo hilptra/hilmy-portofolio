@@ -2,6 +2,25 @@
 
 import { useEffect, useRef, type MouseEvent, type RefObject } from "react";
 import type { ProjectEntry } from "@/data/projects";
+import {
+  renderRpgKeywords,
+  type RpgKeywordEntry,
+} from "@/components/rpg/typography/rpg-interactive-keyword";
+
+const MODAL_RPG_KEYWORDS: readonly RpgKeywordEntry[] = [
+  {
+    phrase: "Next.js",
+    imageSrc: "/images/web-preview/pakelagi.png",
+    caption: "Pakelagi · Next.js",
+    loreTag: "Framework · App Router",
+  },
+  {
+    phrase: "Laravel",
+    imageSrc: "/images/web-preview/city-library.png",
+    caption: "City Library · Laravel",
+    loreTag: "Backend · PHP MVC",
+  },
+];
 import { useTranslations } from "@/lib/i18n/use-translations";
 import {
   ProjectPreviewPlate,
@@ -141,7 +160,7 @@ export function ProjectDetailModal({
             {t.projects.objectiveLabel}
           </h4>
           <p className="font-body text-body-md text-on-surface-variant">
-            {project.objective}
+            {renderRpgKeywords(project.objective, MODAL_RPG_KEYWORDS)}
           </p>
         </div>
 

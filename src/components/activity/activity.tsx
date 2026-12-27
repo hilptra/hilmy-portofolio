@@ -9,6 +9,7 @@ import {
   StageSlotPlaceholder,
 } from "@/components/rpg/deferred-stage-slot";
 import { RealmLandmarkBadge } from "@/components/rpg/realm-landmark-badge";
+import { RpgTextMaskReveal } from "@/components/rpg/typography/rpg-text-mask-reveal";
 import { getActivityContent } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
 
@@ -78,7 +79,7 @@ export function Activity() {
                       id="activity-title"
                       className="font-display text-display-lg text-warm-cream"
                     >
-                      {activity.title}
+                      <RpgTextMaskReveal>{activity.title}</RpgTextMaskReveal>
                     </h2>
                   </div>
                   <RealmLandmarkBadge sectionId="activity" accent="turquoise" />

@@ -8,6 +8,7 @@ import {
   StageSlotPlaceholder,
 } from "@/components/rpg/deferred-stage-slot";
 import { RealmLandmarkBadge } from "@/components/rpg/realm-landmark-badge";
+import { RpgTextMaskReveal } from "@/components/rpg/typography/rpg-text-mask-reveal";
 import { getJourneyEntries } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { JourneyTimeline } from "./journey-timeline";
@@ -81,7 +82,7 @@ export function Journey() {
                 id="journey-title"
                 className="font-display text-display-lg text-warm-cream"
               >
-                {t.journey.sectionTitle}
+                <RpgTextMaskReveal>{t.journey.sectionTitle}</RpgTextMaskReveal>
               </h2>
             </div>
             <RealmLandmarkBadge sectionId="journey" accent="sunset-orange" />

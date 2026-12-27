@@ -15,6 +15,7 @@ const SpriteSheetModal = dynamic(
 import type { SectionId } from "@/data/navigation";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useRpgReducedMotion } from "@/lib/rpg/reduced-motion";
+import { RpgScrambleText } from "@/components/rpg/typography/rpg-scramble-text";
 import { useHeroMotion } from "./hero-npcs";
 
 /**
@@ -59,7 +60,7 @@ export function HeroControls() {
           <rect x="9" y="6.5" width="1.5" height="1.5" fill="currentColor" />
           <path d="M8 2V4" stroke="currentColor" strokeWidth="1.5" />
         </svg>
-        <span>{t.hero.heroSpritesBtn}</span>
+        <RpgScrambleText id="hero-eyebrow-sprites" text={t.hero.heroSpritesBtn} />
       </button>
 
       <button

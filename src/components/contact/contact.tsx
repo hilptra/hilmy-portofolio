@@ -8,6 +8,8 @@ import {
   StageSlotPlaceholder,
 } from "@/components/rpg/deferred-stage-slot";
 import { RealmLandmarkBadge } from "@/components/rpg/realm-landmark-badge";
+import { RpgTextMaskReveal } from "@/components/rpg/typography/rpg-text-mask-reveal";
+import { RpgBlurReveal } from "@/components/rpg/typography/rpg-blur-reveal";
 import { getContactContent } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { CopyEmailButton } from "./copy-email-button";
@@ -105,10 +107,10 @@ export function Contact() {
                   id="contact-title"
                   className="font-display text-display-lg text-warm-cream"
                 >
-                  {t.contact.sectionTitle}
+                  <RpgTextMaskReveal>{t.contact.sectionTitle}</RpgTextMaskReveal>
                 </h2>
                 <p className="font-body text-body-lg text-on-surface-variant">
-                  {contactContent.supportingCopy}
+                  <RpgBlurReveal>{contactContent.supportingCopy}</RpgBlurReveal>
                 </p>
               </div>
 

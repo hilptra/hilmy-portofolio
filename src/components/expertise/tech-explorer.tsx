@@ -13,6 +13,8 @@ import type {
   TechnologyEntry,
 } from "@/data/expertise";
 import { TechLogo } from "./tech-logo";
+import { RpgTextMaskReveal } from "@/components/rpg/typography/rpg-text-mask-reveal";
+import { RpgBlurReveal } from "@/components/rpg/typography/rpg-blur-reveal";
 
 type FilterId = "all" | TechCategoryId;
 
@@ -230,7 +232,7 @@ export function TechExplorer({
                 id="expertise-title"
                 className="font-display text-display-lg text-warm-cream"
               >
-                {t.expertise.sectionTitle}
+                <RpgTextMaskReveal>{t.expertise.sectionTitle}</RpgTextMaskReveal>
               </h2>
             </div>
             <RealmLandmarkBadge
@@ -241,7 +243,9 @@ export function TechExplorer({
           </div>
 
           <p className="hidden sm:block font-body text-body-md text-on-surface-variant max-w-prose">
-            {activeCategory ? activeCategory.description : allDescription}
+            <RpgBlurReveal>
+              {activeCategory ? activeCategory.description : allDescription}
+            </RpgBlurReveal>
           </p>
         </div>
 

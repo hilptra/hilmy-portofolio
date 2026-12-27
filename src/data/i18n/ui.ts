@@ -47,6 +47,7 @@ export interface UiDictionary {
   hero: {
     eyebrowGreeting: string;
     subtitle: string;
+    subtitleRoles: readonly string[];
     description: string;
     exploreProjects: string;
     getInTouch: string;
@@ -323,6 +324,11 @@ export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
     hero: {
       eyebrowGreeting: "Hi, I'm Hilmy Putra",
       subtitle: "Information Systems Student & Full-Stack Developer",
+      subtitleRoles: [
+        "Information Systems Student & Full-Stack Developer",
+        "Full-Stack Web & API Developer",
+        "Next.js & Laravel Developer",
+      ],
       description:
         "Building structured, maintainable web applications across frontend interfaces, backend APIs, and relational databases with thoughtful interaction design.",
       exploreProjects: "Explore Projects",
@@ -649,6 +655,11 @@ export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
     hero: {
       eyebrowGreeting: "Halo, saya Hilmy Putra",
       subtitle: "Mahasiswa Sistem Informasi & Full-Stack Developer",
+      subtitleRoles: [
+        "Mahasiswa Sistem Informasi & Full-Stack Developer",
+        "Pengembang Web & API Full-Stack",
+        "Next.js & Laravel Developer",
+      ],
       description:
         "Membangun aplikasi web yang terstruktur dan mudah dirawat di sisi antarmuka frontend, backend API, dan basis data relasional dengan desain interaksi yang matang.",
       exploreProjects: "Jelajahi Proyek",

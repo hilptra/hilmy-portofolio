@@ -10,6 +10,8 @@ import {
   type ReactNode,
 } from "react";
 import type { MilestoneEntry } from "@/data/activity";
+import { RpgSplitReveal } from "@/components/rpg/typography/rpg-split-reveal";
+import { RpgBlurReveal } from "@/components/rpg/typography/rpg-blur-reveal";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { ScrollTrigger } from "@/lib/motion/gsap";
@@ -518,7 +520,7 @@ export function MilestoneCatalog({
                         hasDetails ? "group-hover:text-pixel-yellow" : ""
                       } ${transitionClass}`}
                     >
-                      {entry.title}
+                      <RpgSplitReveal>{entry.title}</RpgSplitReveal>
                     </h3>
 
                     <p className={`font-label text-label-sm ${theme.accentText}`}>
@@ -526,7 +528,7 @@ export function MilestoneCatalog({
                     </p>
 
                     <p className="font-body text-body-sm text-on-surface-variant line-clamp-3">
-                      {entry.summary}
+                      <RpgBlurReveal>{entry.summary}</RpgBlurReveal>
                     </p>
 
                     {entry.note && (

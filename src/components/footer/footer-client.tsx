@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { contactContent } from "@/data/contact";
 import { navItems } from "@/data/navigation";
 import { useTranslations } from "@/lib/i18n/use-translations";
+import { RpgScrambleText } from "@/components/rpg/typography/rpg-scramble-text";
+import { RpgBlurReveal } from "@/components/rpg/typography/rpg-blur-reveal";
 
 interface FooterClientProps {
   year: ReactNode;
@@ -26,7 +28,9 @@ export function FooterClient({ year }: FooterClientProps) {
               Hilmy Putra
             </span>
             <p className="font-body text-body-sm text-on-surface-variant text-pretty">
-              {t.footer.identityLine} · © {year} Hilmy Putra
+              <RpgBlurReveal>
+                {t.footer.identityLine} · © {year} Hilmy Putra
+              </RpgBlurReveal>
             </p>
           </div>
 
@@ -47,9 +51,11 @@ export function FooterClient({ year }: FooterClientProps) {
         </div>
 
         <div className="pt-gutter-md border-t border-outline-variant/40 flex flex-wrap items-center justify-between gap-gutter-sm">
-          <span className="font-label text-label-sm text-turquoise">
-            {t.footer.verifiedChannels}
-          </span>
+          <RpgScrambleText
+            id="rpg-footer-channels"
+            text={t.footer.verifiedChannels}
+            className="font-label text-label-sm text-turquoise"
+          />
           <div className="flex flex-wrap items-center gap-x-gutter-md gap-y-1">
             <a
               href={contactContent.primaryEmail.href}

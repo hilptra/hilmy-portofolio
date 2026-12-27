@@ -9,6 +9,28 @@ import {
   StageSlotPlaceholder,
 } from "@/components/rpg/deferred-stage-slot";
 import { RealmLandmarkBadge } from "@/components/rpg/realm-landmark-badge";
+import {
+  renderRpgKeywords,
+  type RpgKeywordEntry,
+} from "@/components/rpg/typography/rpg-interactive-keyword";
+import { RpgSplitReveal } from "@/components/rpg/typography/rpg-split-reveal";
+import { RpgTextMaskReveal } from "@/components/rpg/typography/rpg-text-mask-reveal";
+import { RpgBlurReveal } from "@/components/rpg/typography/rpg-blur-reveal";
+
+const ABOUT_RPG_KEYWORDS: readonly RpgKeywordEntry[] = [
+  {
+    phrase: "hands-on projects",
+    imageSrc: "/images/web-preview/gamevo.png",
+    caption: "Gamevo · Full-Stack",
+    loreTag: "Lore Archive · Production",
+  },
+  {
+    phrase: "proyek nyata",
+    imageSrc: "/images/web-preview/gamevo.png",
+    caption: "Gamevo · Full-Stack",
+    loreTag: "Lore Archive · Production",
+  },
+];
 import { getAboutContent } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { AboutCharacterCard } from "./about-character-card";
@@ -97,7 +119,7 @@ export function About() {
                 id="about-title"
                 className="font-display text-display-lg text-warm-cream"
               >
-                {t.about.sectionTitle}
+                <RpgTextMaskReveal>{t.about.sectionTitle}</RpgTextMaskReveal>
               </h2>
             </div>
             <RealmLandmarkBadge sectionId="about" accent="turquoise" />
@@ -152,7 +174,7 @@ export function About() {
                       : "font-body text-body-md leading-relaxed text-on-surface-variant text-pretty"
                   }
                 >
-                  {paragraph}
+                  {renderRpgKeywords(paragraph, ABOUT_RPG_KEYWORDS)}
                 </p>
               ))}
 
@@ -169,7 +191,9 @@ export function About() {
                     {t.about.engineeringFocusLabel}
                   </span>
                   <p className="font-body text-body-md text-midnight-navy">
-                    {aboutContent.headlineLines.join(" ")}
+                    <RpgBlurReveal>
+                      {aboutContent.headlineLines.join(" ")}
+                    </RpgBlurReveal>
                   </p>
                 </div>
               </div>
@@ -198,7 +222,7 @@ export function About() {
                   </span>
                   <div>
                     <h3 className="font-headline text-headline-md font-semibold text-warm-cream">
-                      {principle.title}
+                      <RpgSplitReveal>{principle.title}</RpgSplitReveal>
                     </h3>
                     <p className="font-body text-body-sm text-on-surface-variant">
                       {principle.summary}
@@ -216,7 +240,7 @@ export function About() {
                 </span>
                 <div>
                   <h3 className="font-headline text-headline-md font-semibold text-warm-cream">
-                    {aboutContent.sidebar.explorationLabel}
+                    <RpgSplitReveal>{aboutContent.sidebar.explorationLabel}</RpgSplitReveal>
                   </h3>
                   <p className="font-body text-body-sm text-on-surface-variant">
                     {aboutContent.sidebar.explorationValue}
