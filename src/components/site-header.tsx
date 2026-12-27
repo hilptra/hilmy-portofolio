@@ -10,6 +10,9 @@ import { setLocale } from "@/lib/i18n/locale-store";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 
+/** Temporarily hidden from Pixel RPG navigation while keeping `/professional` accessible directly. */
+const SHOW_PRO_MODE_LINK = false;
+
 /**
  * Updates the 4px HUD scroll bar via ref and tracks sticky header elevation.
  * Coalesces scroll/resize/ResizeObserver events to at most one RAF flush per frame
@@ -278,17 +281,19 @@ export function SiteHeader() {
             </button>
           </div>
 
-          <Link
-            href="/professional"
-            prefetch={false}
-            aria-label={t.header.switchToProAria}
-            className={`hidden xl:inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-turquoise/65 bg-midnight-navy px-2.5 font-label text-[11px] font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
-              motionPaused ? "transition-none" : "transition-colors duration-120"
-            }`}
-          >
-            <span>{t.header.proModeDesktop}</span>
-            <span aria-hidden="true">↗</span>
-          </Link>
+          {SHOW_PRO_MODE_LINK && (
+            <Link
+              href="/professional"
+              prefetch={false}
+              aria-label={t.header.switchToProAria}
+              className={`hidden xl:inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-turquoise/65 bg-midnight-navy px-2.5 font-label text-[11px] font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
+                motionPaused ? "transition-none" : "transition-colors duration-120"
+              }`}
+            >
+              <span>{t.header.proModeDesktop}</span>
+              <span aria-hidden="true">↗</span>
+            </Link>
+          )}
 
           <button
             type="button"
@@ -446,23 +451,25 @@ export function SiteHeader() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-3 pb-gutter-sm border-b border-outline-variant/60">
-              <span className="font-label text-label-sm text-turquoise uppercase">
-                {t.header.proModeDesktop}
-              </span>
-              <Link
-                href="/professional"
-                prefetch={false}
-                onClick={() => setOpen(false)}
-                aria-label={t.header.switchToProAria}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-turquoise/70 bg-deep-blue px-3 font-label text-label-sm font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
-                  motionPaused ? "transition-none" : "transition-colors duration-120"
-                }`}
-              >
-                <span>{t.header.proModeMobile}</span>
-                <span aria-hidden="true">→</span>
-              </Link>
-            </div>
+            {SHOW_PRO_MODE_LINK && (
+              <div className="flex items-center justify-between gap-3 pb-gutter-sm border-b border-outline-variant/60">
+                <span className="font-label text-label-sm text-turquoise uppercase">
+                  {t.header.proModeDesktop}
+                </span>
+                <Link
+                  href="/professional"
+                  prefetch={false}
+                  onClick={() => setOpen(false)}
+                  aria-label={t.header.switchToProAria}
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-turquoise/70 bg-deep-blue px-3 font-label text-label-sm font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+                    motionPaused ? "transition-none" : "transition-colors duration-120"
+                  }`}
+                >
+                  <span>{t.header.proModeMobile}</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+              </div>
+            )}
 
             <ul className="flex flex-col gap-gutter-xs">
               {headerNavItems.map((item) => {
