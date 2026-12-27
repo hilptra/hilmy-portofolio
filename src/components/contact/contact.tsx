@@ -1,14 +1,29 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
+import {
+  DeferredStageSlot,
+  StageSlotPlaceholder,
+} from "@/components/rpg/deferred-stage-slot";
 import { RealmLandmarkBadge } from "@/components/rpg/realm-landmark-badge";
 import { getContactContent } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { CopyEmailButton } from "./copy-email-button";
 import { PortalCta } from "./portal-cta";
-import { PortalGuardians } from "./portal-guardians";
 import { PortalStage } from "./portal-stage";
+
+const PORTAL_STAGE_SLOT_CLASS =
+  "pointer-events-none absolute -top-14 inset-x-0 h-14 z-20";
+
+const PortalGuardians = dynamic(
+  () => import("./portal-guardians").then((mod) => mod.PortalGuardians),
+  {
+    ssr: false,
+    loading: () => <StageSlotPlaceholder className={PORTAL_STAGE_SLOT_CLASS} />,
+  },
+);
 
 const channelThemes: Record<string, { border: string; iconColor: string }> = {
   LinkedIn: {
@@ -73,7 +88,9 @@ export function Contact() {
           data-scrub-end="top 58%"
           className="relative island-base"
         >
-          <PortalGuardians />
+          <DeferredStageSlot placeholderClassName={PORTAL_STAGE_SLOT_CLASS}>
+            <PortalGuardians />
+          </DeferredStageSlot>
           <div className="rounded bg-dark-teal border-2 border-turquoise rpg-shadow-lg overflow-hidden grid grid-cols-12 items-stretch">
             {/* Pixel Warp Portal Stage (5 cols) */}
             <PortalStage />
@@ -165,7 +182,7 @@ export function Contact() {
                       channel.value,
                       channel.external,
                     )}
-                    className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-sm bg-deep-blue border border-candy-pink/70 hover:border-candy-pink font-label text-label-sm text-candy-pink transition-colors duration-120"
+                    className="inline-flex min-h-12 lg:min-h-11 items-center gap-1.5 px-3 py-2 rounded-sm bg-deep-blue border border-candy-pink/70 hover:border-candy-pink font-label text-label-sm text-candy-pink transition-colors duration-120"
                   >
                     <span>
                       {channel.label}: {channel.value}

@@ -205,13 +205,13 @@ export function PlayerProfileSheet() {
 
         {/* Equipped Technology Slots (7 cols) */}
         <div className="lg:col-span-7 flex flex-col gap-2">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="font-label text-label-md text-turquoise">
               {t.about.profile.equippedHeading}
             </h4>
             <a
               href="#expertise"
-              className="font-label text-label-sm text-on-surface-variant hover:text-pixel-yellow transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow rounded-xs"
+              className="inline-flex min-h-11 min-w-11 items-center justify-end px-2 font-label text-label-sm text-on-surface-variant hover:text-pixel-yellow transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow rounded-xs"
             >
               {t.header.navLabels.expertise} →
             </a>

@@ -115,7 +115,7 @@ export function RealmLandmarkBadge({
         aria-controls={panelId}
         aria-label={t.rpg.landmarkAria(location.code, location.name)}
         onClick={() => setOpen((prev) => !prev)}
-        className={`inline-flex min-h-11 sm:min-h-8 items-center gap-1.5 rounded-xs border bg-midnight-navy/90 px-2.5 py-1 font-label text-[11px] font-semibold uppercase tracking-wide cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+        className={`inline-flex min-h-12 lg:min-h-8 items-center gap-1.5 rounded-xs border bg-midnight-navy/90 px-2.5 py-1 font-label text-[11px] font-semibold uppercase tracking-wide cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
           motionPaused ? "transition-none" : "transition-colors duration-120"
         } ${tone.border} ${tone.text}`}
       >
@@ -174,14 +174,14 @@ export function RealmLandmarkBadge({
             <span className="font-label text-[10px] text-on-surface-variant truncate">
               {t.rpg.realmGuardiansLabel}: {location.guardians}
             </span>
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   setOpen(false);
                   openWorldMap();
                 }}
-                className="inline-flex min-h-8 items-center rounded-xs border border-pixel-yellow/80 bg-deep-blue px-2 py-0.5 font-label text-[10px] font-semibold text-pixel-yellow hover:bg-pixel-yellow hover:text-midnight-navy transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
+                className="inline-flex min-h-11 lg:min-h-8 items-center rounded-xs border border-pixel-yellow/80 bg-deep-blue px-2.5 py-1 font-label text-[10px] font-semibold text-pixel-yellow hover:bg-pixel-yellow hover:text-midnight-navy transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
               >
                 {t.rpg.openWorldMapShort} →
               </button>
@@ -189,7 +189,7 @@ export function RealmLandmarkBadge({
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={t.rpg.closeLandmarkAria}
-                className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-xs text-on-surface-variant hover:bg-deep-blue hover:text-coral-red font-label text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
+                className="inline-flex min-h-11 min-w-11 lg:min-h-8 lg:min-w-8 items-center justify-center rounded-xs text-on-surface-variant hover:bg-deep-blue hover:text-coral-red font-label text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
               >
                 ×
               </button>

@@ -38,7 +38,7 @@ export function FooterClient({ year }: FooterClientProps) {
               <a
                 key={item.id}
                 href={`#${item.id}`}
-                className="inline-flex shrink-0 whitespace-nowrap min-h-11 items-center rounded-xs px-1 font-label text-label-md text-on-surface-variant hover:text-pixel-yellow transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
+                className="inline-flex shrink-0 whitespace-nowrap min-h-11 min-w-11 items-center justify-center rounded-xs px-2 font-label text-label-md text-on-surface-variant hover:text-pixel-yellow transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
               >
                 {item.label}
               </a>
@@ -54,7 +54,7 @@ export function FooterClient({ year }: FooterClientProps) {
             <a
               href={contactContent.primaryEmail.href}
               aria-label={t.footer.emailAria(contactContent.primaryEmail.value)}
-              className="inline-flex min-h-11 items-center rounded-xs px-1 font-label text-label-sm text-pixel-yellow hover:text-warm-cream transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xs px-2 font-label text-label-sm text-pixel-yellow hover:text-warm-cream transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
             >
               {t.footer.emailLabel}
             </a>
@@ -65,7 +65,7 @@ export function FooterClient({ year }: FooterClientProps) {
                 target={channel.external ? "_blank" : undefined}
                 rel={channel.external ? "noopener noreferrer" : undefined}
                 aria-label={t.footer.channelAria(channel.label)}
-                className="inline-flex min-h-11 items-center rounded-xs px-1 font-label text-label-sm text-on-surface-variant hover:text-turquoise transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xs px-2 font-label text-label-sm text-on-surface-variant hover:text-turquoise transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
               >
                 {channel.label}
               </a>

@@ -11,8 +11,9 @@ import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 
 /**
- * Updates the 4px HUD scroll bar via ref and tracks sticky header elevation
- * without maintaining a duplicate IntersectionObserver.
+ * Updates the 4px HUD scroll bar via ref and tracks sticky header elevation.
+ * Coalesces scroll/resize/ResizeObserver events to at most one RAF flush per frame
+ * and caches scrollable height while ResizeObserver is active.
  */
 function useWorldScrollProgress(
   progressRef: React.RefObject<HTMLDivElement | null>,
@@ -20,36 +21,73 @@ function useWorldScrollProgress(
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const updateScrollUi = () => {
+    let disposed = false;
+    let rafId = 0;
+    let cachedScrollable: number | null = null;
+    let hasResizeObserver = false;
+
+    const flushScrollUi = () => {
+      rafId = 0;
+      const scrollY = window.scrollY;
+      const scrollable =
+        hasResizeObserver && cachedScrollable !== null
+          ? cachedScrollable
+          : document.documentElement.scrollHeight - window.innerHeight;
+      if (hasResizeObserver) {
+        cachedScrollable = scrollable;
+      }
+
       const bar = progressRef.current;
       if (bar) {
-        const scrollable =
-          document.documentElement.scrollHeight - window.innerHeight;
         const ratio =
-          scrollable > 0
-            ? Math.min(1, Math.max(0, window.scrollY / scrollable))
-            : 0;
+          scrollable > 0 ? Math.min(1, Math.max(0, scrollY / scrollable)) : 0;
         bar.style.transform = `scaleX(${ratio})`;
       }
-      const nextScrolled = window.scrollY > 16;
+      const nextScrolled = scrollY > 16;
       setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
     };
 
-    const frame = window.requestAnimationFrame(updateScrollUi);
-    window.addEventListener("scroll", updateScrollUi, { passive: true });
-    window.addEventListener("resize", updateScrollUi, { passive: true });
+    const scheduleScrollUi = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(flushScrollUi);
+    };
+
+    const invalidateAndSchedule = () => {
+      cachedScrollable = null;
+      scheduleScrollUi();
+    };
+
+    scheduleScrollUi();
+    window.addEventListener("scroll", scheduleScrollUi, { passive: true });
+    window.addEventListener("resize", invalidateAndSchedule, { passive: true });
 
     let resizeObserver: ResizeObserver | null = null;
     if ("ResizeObserver" in window) {
-      resizeObserver = new ResizeObserver(updateScrollUi);
+      hasResizeObserver = true;
+      resizeObserver = new ResizeObserver(invalidateAndSchedule);
       resizeObserver.observe(document.documentElement);
+      if (document.body) {
+        resizeObserver.observe(document.body);
+      }
+    }
+
+    if ("fonts" in document && document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (!disposed) {
+          invalidateAndSchedule();
+        }
+      });
     }
 
     return () => {
-      window.cancelAnimationFrame(frame);
+      disposed = true;
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
       resizeObserver?.disconnect();
-      window.removeEventListener("scroll", updateScrollUi);
-      window.removeEventListener("resize", updateScrollUi);
+      window.removeEventListener("scroll", scheduleScrollUi);
+      window.removeEventListener("resize", invalidateAndSchedule);
     };
   }, [progressRef]);
 
@@ -117,12 +155,12 @@ export function SiteHeader() {
           : "border-turquoise/35 bg-midnight-navy/92"
       }`}
     >
-      <div className="mx-auto flex h-16 w-full max-w-340 items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 w-full max-w-340 items-center justify-between gap-2 xl:gap-3 2xl:gap-4 px-4 sm:px-6">
         {/* Left — Brand */}
         <a
           href="#home"
           onClick={() => lockSection("home")}
-          className="group inline-flex shrink-0 items-center gap-gutter-sm rounded-sm xl:mr-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
+          className="group inline-flex min-h-11 shrink-0 items-center gap-gutter-sm rounded-sm 2xl:mr-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
         >
           <span
             aria-hidden="true"
@@ -142,7 +180,7 @@ export function SiteHeader() {
         {/* Center — Primary Navigation */}
         <nav
           aria-label={t.header.primaryNavAria}
-          className="hidden items-center gap-1 2xl:gap-2 xl:flex"
+          className="hidden items-center gap-0.5 2xl:gap-2 xl:flex"
         >
           {headerNavItems.map((item) => {
             const isActive = active === item.id;
@@ -168,7 +206,7 @@ export function SiteHeader() {
                 href={`#${item.id}`}
                 aria-current={isActive ? "location" : undefined}
                 onClick={() => lockSection(item.id)}
-                className={`relative rounded-xs px-2.5 2xl:px-3 py-1.5 font-label text-label-md font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise after:pointer-events-none after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:origin-center ${motionClass} ${stateClass}`}
+                className={`relative rounded-xs px-2 2xl:px-3 py-1.5 font-label text-label-md font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise after:pointer-events-none after:absolute after:inset-x-2 2xl:after:inset-x-2.5 after:bottom-0 after:h-0.5 after:origin-center ${motionClass} ${stateClass}`}
               >
                 {t.header.navLabels[item.id]}
               </a>
@@ -185,7 +223,7 @@ export function SiteHeader() {
               activeRealmLocation.code,
               activeRealmLocation.name,
             )}
-            className={`hidden md:inline-flex xl:hidden min-h-9 items-center gap-2 rounded-xs border border-outline-variant/80 bg-deep-blue/90 px-2.5 py-1 font-label text-label-sm text-warm-cream hover:border-turquoise cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
+            className={`hidden md:inline-flex xl:hidden min-h-11 items-center gap-2 rounded-xs border border-outline-variant/80 bg-deep-blue/90 px-2.5 py-1 font-label text-label-sm text-warm-cream hover:border-turquoise cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
               motionPaused ? "transition-none" : "transition-colors duration-120"
             }`}
           >
@@ -196,7 +234,7 @@ export function SiteHeader() {
         )}
 
         {/* Right — Utility Controls */}
-        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5 xl:ml-4">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 2xl:gap-2.5 2xl:ml-4">
           {/* Desktop Theme Switcher */}
           <div className="hidden xl:inline-flex">
             <ThemeSwitcher variant="desktop" />
@@ -242,6 +280,7 @@ export function SiteHeader() {
 
           <Link
             href="/professional"
+            prefetch={false}
             aria-label={t.header.switchToProAria}
             className={`hidden xl:inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-turquoise/65 bg-midnight-navy px-2.5 font-label text-[11px] font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
               motionPaused ? "transition-none" : "transition-colors duration-120"
@@ -370,7 +409,7 @@ export function SiteHeader() {
                   }}
                   aria-pressed={locale === "en"}
                   aria-label={t.header.switchToEnAria}
-                  className={`inline-flex min-h-10 min-w-11 items-center justify-center rounded-xs px-2.5 font-label text-label-sm font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xs px-2.5 font-label text-label-sm font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
                     motionPaused ? "transition-none" : "transition-colors duration-120"
                   } ${
                     locale === "en"
@@ -394,7 +433,7 @@ export function SiteHeader() {
                   }}
                   aria-pressed={locale === "id"}
                   aria-label={t.header.switchToIdAria}
-                  className={`inline-flex min-h-10 min-w-11 items-center justify-center rounded-xs px-2.5 font-label text-label-sm font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xs px-2.5 font-label text-label-sm font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
                     motionPaused ? "transition-none" : "transition-colors duration-120"
                   } ${
                     locale === "id"
@@ -413,6 +452,7 @@ export function SiteHeader() {
               </span>
               <Link
                 href="/professional"
+                prefetch={false}
                 onClick={() => setOpen(false)}
                 aria-label={t.header.switchToProAria}
                 className={`inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-turquoise/70 bg-deep-blue px-3 font-label text-label-sm font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${

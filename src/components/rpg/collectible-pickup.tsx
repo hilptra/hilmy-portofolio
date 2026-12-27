@@ -79,7 +79,7 @@ export function CollectiblePickup({
       onClick={handleCollect}
       title={t.rpg.collectArtifactTitle(item.name, item.xpReward)}
       aria-label={t.rpg.collectArtifactAria(item.name, item.xpReward)}
-      className={`group relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border bg-midnight-navy/80 p-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+      className={`group relative inline-flex min-h-12 min-w-12 lg:min-h-11 lg:min-w-11 items-center justify-center rounded-sm border bg-midnight-navy/80 p-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
         motionDisabled
           ? "transition-none"
           : "transition-[transform,opacity,border-color] duration-150"

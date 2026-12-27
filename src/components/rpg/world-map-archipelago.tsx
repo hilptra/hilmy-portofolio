@@ -5,6 +5,7 @@ import { memo, useEffect, useMemo, useRef, type MouseEvent } from "react";
 import { getArchipelagoRealmNodes } from "@/data/i18n/rpg-content";
 import type { SectionId } from "@/data/navigation";
 import { useTranslations } from "@/lib/i18n/use-translations";
+import { useFinePointer } from "@/lib/motion/fine-pointer";
 import {
   ARCHIPELAGO_CLOUDS,
   ARCHIPELAGO_PARTICLES,
@@ -166,6 +167,7 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
   onSelect,
 }: WorldMapArchipelagoProps) {
   const { locale, t } = useTranslations();
+  const finePointer = useFinePointer();
   const isHero = variant === "hero";
   const realmNodes = useMemo(
     () => getArchipelagoRealmNodes(locale),
@@ -202,7 +204,7 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
       });
     };
 
-    if (reducedMotion) {
+    if (reducedMotion || !finePointer) {
       resetLayers();
       return;
     }
@@ -234,10 +236,10 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
       container.removeEventListener("mouseleave", onMouseLeave);
       resetLayers();
     };
-  }, [reducedMotion]);
+  }, [finePointer, reducedMotion]);
 
   function handleIslandMouseMove(event: MouseEvent<HTMLButtonElement>) {
-    if (reducedMotion) return;
+    if (reducedMotion || !finePointer) return;
     const tiltTarget = event.currentTarget.querySelector<HTMLElement>(
       "[data-island-tilt]",
     );
@@ -481,6 +483,14 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
               : 0.95
             : undefined;
 
+          const isRightEdge = node.x >= 70;
+          const isLeftEdge = node.x <= 30;
+          const mobileLabelShiftClass = isRightEdge
+            ? "-translate-x-3 sm:translate-x-0"
+            : isLeftEdge
+              ? "translate-x-2 sm:translate-x-0"
+              : "";
+
           return (
             <button
               key={node.sectionId}
@@ -563,10 +573,15 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
                       alt={node.imageAlt}
                       fill
                       priority={isHero && node.isPrimaryHub}
+                      fetchPriority={isHero && node.isPrimaryHub ? "high" : undefined}
                       sizes={
-                        isHero
-                          ? "(max-width: 640px) 110px, (max-width: 1279px) 180px, 260px"
-                          : "(max-width: 640px) 110px, 180px"
+                        node.isPrimaryHub
+                          ? isHero
+                            ? "(max-width: 640px) 110px, (max-width: 1279px) 180px, 260px"
+                            : "(max-width: 640px) 110px, 180px"
+                          : isHero
+                            ? "(max-width: 639px) 80px, (max-width: 1023px) 104px, (max-width: 1279px) 120px, (max-width: 1535px) 160px, 180px"
+                            : "(max-width: 639px) 80px, (max-width: 1023px) 104px, 120px"
                       }
                       className="object-contain select-none"
                     />
@@ -605,7 +620,7 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
 
                 {/* Zone & Realm Label */}
                 <span
-                  className={`-mt-3 sm:-mt-3.5 inline-flex items-center gap-1 rounded-xs border px-1.5 py-0.5 font-label text-[10px] sm:text-[11px] font-semibold leading-none whitespace-nowrap rpg-shadow transition-colors duration-120 ${
+                  className={`-mt-3 sm:-mt-3.5 inline-flex items-center gap-1 rounded-xs border px-1.5 py-0.5 font-label text-[10px] sm:text-[11px] font-semibold leading-none whitespace-nowrap rpg-shadow transition-colors duration-120 ${mobileLabelShiftClass} ${
                     isSelected
                       ? "border-pixel-yellow bg-midnight-navy text-pixel-yellow ring-1 ring-pixel-yellow/60"
                       : isCurrentRealm
@@ -626,8 +641,8 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
                   <span
                     className={
                       isSelected || isCurrentRealm
-                        ? "inline"
-                        : "inline max-w-20.5 truncate sm:max-w-none"
+                        ? "inline max-w-20 truncate sm:max-w-none"
+                        : "inline max-w-17.5 truncate sm:max-w-none"
                     }
                   >
                     {node.title}

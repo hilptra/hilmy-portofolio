@@ -159,7 +159,7 @@ export function Hero() {
               </a>
             </div>
 
-            <div className="flex flex-wrap items-center gap-gutter-md px-3 py-2 xl:px-4 xl:py-2.5 rounded-sm bg-deep-blue border-2 border-outline-variant rpg-shadow w-full">
+            <div className="flex flex-wrap items-center gap-x-gutter-md gap-y-1 px-3 py-1 lg:py-2 xl:px-4 xl:py-2.5 rounded-sm bg-deep-blue border-2 border-outline-variant rpg-shadow w-full">
               <span className="font-label text-label-sm text-on-surface-variant">
                 {t.hero.linksLabel}
               </span>
@@ -169,7 +169,7 @@ export function Hero() {
                   href={link.href}
                   target={link.external ? "_blank" : undefined}
                   rel={link.external ? "noopener noreferrer" : undefined}
-                  className={`inline-flex min-h-8 items-center gap-1.5 font-label text-label-md transition-colors duration-120 ${
+                  className={`inline-flex min-h-11 min-w-11 lg:min-h-8 lg:min-w-0 items-center justify-center gap-1.5 font-label text-label-md transition-colors duration-120 ${
                     linkColors[link.label] ??
                     "text-candy-pink hover:text-pixel-yellow"
                   }`}
