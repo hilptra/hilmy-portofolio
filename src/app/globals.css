@@ -3,7 +3,7 @@
 /*
  * Neutral Shared Base & Theme Token Aliases.
  * Mode-specific palettes, typography overrides, backgrounds, and visual effects
- * live in src/styles/rpg.css (.rpg-shell) and src/styles/professional.css (.pro-shell).
+ * live in src/styles/rpg.css (.rpg-shell).
  */
 :root {
   --container-max: 1200px;

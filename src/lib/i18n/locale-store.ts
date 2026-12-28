@@ -4,16 +4,12 @@ import { useSyncExternalStore } from "react";
 
 export type Locale = "en" | "id";
 
-export type LocaleSeoEntry = {
-  title: string;
-  description: string;
-};
-
-export type LocaleMetadataMap = Record<Locale, LocaleSeoEntry>;
-
 export const LOCALE_STORAGE_KEY = "hilmy_portfolio_locale_v1";
 
-const DEFAULT_SEO_METADATA: LocaleMetadataMap = {
+const DEFAULT_SEO_METADATA: Record<
+  Locale,
+  { title: string; description: string }
+> = {
   en: {
     title: "Hilmy Putra — Full-Stack Developer",
     description:
@@ -27,7 +23,6 @@ const DEFAULT_SEO_METADATA: LocaleMetadataMap = {
 };
 
 let currentLocale: Locale = "en";
-let activeRouteMetadata: LocaleMetadataMap | null = null;
 let isHydrated = false;
 const listeners = new Set<() => void>();
 
@@ -53,7 +48,7 @@ function getServerSnapshot(): Locale {
 function syncDocumentMetadata(locale: Locale) {
   if (typeof document === "undefined") return;
   document.documentElement.lang = locale;
-  const meta = (activeRouteMetadata ?? DEFAULT_SEO_METADATA)[locale];
+  const meta = DEFAULT_SEO_METADATA[locale];
   document.title = meta.title;
   const descriptionTag = document.querySelector<HTMLMetaElement>(
     'meta[name="description"]',
@@ -84,23 +79,6 @@ function syncDocumentMetadata(locale: Locale) {
 function parseLocale(raw: string | null): Locale | null {
   if (raw === "en" || raw === "id") return raw;
   return null;
-}
-
-/**
- * Allows a route (such as /professional) to register localized metadata
- * so client-side locale switches update document title/description accurately
- * without reverting to RPG defaults. Returns a cleanup callback.
- */
-export function setRouteSeoMetadata(
-  metadata: LocaleMetadataMap | null,
-): () => void {
-  activeRouteMetadata = metadata;
-  syncDocumentMetadata(currentLocale);
-  return () => {
-    if (activeRouteMetadata === metadata) {
-      activeRouteMetadata = null;
-    }
-  };
 }
 
 /**

@@ -1,17 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ThemeSwitcher } from "@/components/layout/theme-switcher";
+import { useRpgMagnetic } from "@/components/rpg/motion/use-rpg-magnetic";
 import { useRpgExploration } from "@/components/rpg/rpg-exploration-provider";
 import { headerNavItems } from "@/data/navigation";
 import { getWorldLocations } from "@/data/i18n/rpg-content";
 import { setLocale } from "@/lib/i18n/locale-store";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
-
-/** Temporarily hidden from Pixel RPG navigation while keeping `/professional` accessible directly. */
-const SHOW_PRO_MODE_LINK = false;
 
 /**
  * Updates the 4px HUD scroll bar via ref and tracks sticky header elevation.
@@ -102,7 +99,10 @@ export function SiteHeader() {
   const progressRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const worldMapBtnRef = useRef<HTMLButtonElement>(null);
   const scrolled = useWorldScrollProgress(progressRef);
+
+  useRpgMagnetic(worldMapBtnRef, { strength: 4 });
   const motionPaused = useGlobalMotionPaused();
   const { locale, t } = useTranslations();
   const { snapshot, activeSection, openWorldMap, lockRealm } =
@@ -148,17 +148,21 @@ export function SiteHeader() {
   return (
     <header
       ref={headerRef}
-      className={`sticky top-0 z-40 border-b-2 ${
-        motionPaused
-          ? "transition-none"
-          : "transition-[background-color,border-color,box-shadow] duration-200"
-      } ${
-        scrolled
-          ? "border-turquoise/60 bg-deep-blue/98 shadow-[0_4px_16px_var(--header-shadow-color)]"
-          : "border-turquoise/35 bg-midnight-navy/92"
-      }`}
+      style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))" }}
+      className="pointer-events-none fixed top-0 inset-x-0 z-40 px-2 sm:px-4 lg:px-6"
     >
-      <div className="mx-auto flex h-16 w-full max-w-340 items-center justify-between gap-2 xl:gap-3 2xl:gap-4 px-4 sm:px-6">
+      <div
+        className={`pointer-events-auto relative mx-auto w-full rounded-sm border-2 ${
+          motionPaused
+            ? "transition-none"
+            : "transition-[background-color,border-color,box-shadow] duration-200"
+        } ${
+          scrolled
+            ? "border-turquoise/65 bg-deep-blue/88 shadow-[0_4px_16px_var(--header-shadow-color)]"
+            : "border-turquoise/30 bg-midnight-navy/38"
+        }`}
+      >
+        <div className="flex h-14 sm:h-15 w-full items-center justify-between gap-2 xl:gap-3 2xl:gap-4 px-3 sm:px-5">
         {/* Left — Brand */}
         <a
           href="#home"
@@ -281,21 +285,8 @@ export function SiteHeader() {
             </button>
           </div>
 
-          {SHOW_PRO_MODE_LINK && (
-            <Link
-              href="/professional"
-              prefetch={false}
-              aria-label={t.header.switchToProAria}
-              className={`hidden xl:inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-turquoise/65 bg-midnight-navy px-2.5 font-label text-[11px] font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
-                motionPaused ? "transition-none" : "transition-colors duration-120"
-              }`}
-            >
-              <span>{t.header.proModeDesktop}</span>
-              <span aria-hidden="true">↗</span>
-            </Link>
-          )}
-
           <button
+            ref={worldMapBtnRef}
             type="button"
             onClick={() => {
               setOpen(false);
@@ -375,7 +366,7 @@ export function SiteHeader() {
       <div
         id="mobile-menu"
         aria-hidden={!open}
-        className={`absolute inset-x-0 top-full z-40 grid border-b-2 bg-midnight-navy/98 shadow-[0_8px_24px_var(--header-shadow-color)] xl:hidden ${
+        className={`absolute inset-x-0 top-full mt-1.5 z-40 grid rounded-sm border-2 bg-midnight-navy/95 shadow-[0_8px_24px_var(--header-shadow-color)] xl:hidden ${
           motionPaused
             ? "transition-none"
             : "transition-[grid-template-rows,opacity,visibility] duration-150 ease-out"
@@ -451,26 +442,6 @@ export function SiteHeader() {
               </div>
             </div>
 
-            {SHOW_PRO_MODE_LINK && (
-              <div className="flex items-center justify-between gap-3 pb-gutter-sm border-b border-outline-variant/60">
-                <span className="font-label text-label-sm text-turquoise uppercase">
-                  {t.header.proModeDesktop}
-                </span>
-                <Link
-                  href="/professional"
-                  prefetch={false}
-                  onClick={() => setOpen(false)}
-                  aria-label={t.header.switchToProAria}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-turquoise/70 bg-deep-blue px-3 font-label text-label-sm font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
-                    motionPaused ? "transition-none" : "transition-colors duration-120"
-                  }`}
-                >
-                  <span>{t.header.proModeMobile}</span>
-                  <span aria-hidden="true">→</span>
-                </Link>
-              </div>
-            )}
-
             <ul className="flex flex-col gap-gutter-xs">
               {headerNavItems.map((item) => {
                 const isActive = active === item.id;
@@ -518,6 +489,7 @@ export function SiteHeader() {
             </ul>
           </nav>
         </div>
+      </div>
       </div>
     </header>
   );
