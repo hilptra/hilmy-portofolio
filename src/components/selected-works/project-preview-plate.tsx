@@ -38,6 +38,7 @@ interface ProjectPreviewPlateProps {
   variant: "card" | "modal";
   featuredLabel: string;
   previewAlt: string;
+  animateWipe?: boolean;
 }
 
 /**
@@ -50,8 +51,10 @@ export function ProjectPreviewPlate({
   variant,
   featuredLabel,
   previewAlt,
+  animateWipe = false,
 }: ProjectPreviewPlateProps) {
   const isModal = variant === "modal";
+  const shouldWipe = animateWipe && !isModal;
 
   if (project.previewImage) {
     return (
@@ -60,17 +63,21 @@ export function ProjectPreviewPlate({
           isModal ? "rounded-sm border-2 max-h-85" : ""
         }`}
       >
-        <Image
-          src={project.previewImage}
-          alt={previewAlt}
-          fill
-          sizes={
-            isModal
-              ? "(max-width: 768px) 95vw, 640px"
-              : "(max-width: 767px) 95vw, (max-width: 1023px) 46vw, 30vw"
-          }
-          className="object-contain object-center"
-        />
+        <div
+          className={`relative h-full w-full ${shouldWipe ? "rpg-plate-wipe" : ""}`}
+        >
+          <Image
+            src={project.previewImage}
+            alt={previewAlt}
+            fill
+            sizes={
+              isModal
+                ? "(max-width: 768px) 95vw, 640px"
+                : "(max-width: 767px) 95vw, (max-width: 1023px) 46vw, 30vw"
+            }
+            className={`object-contain object-center ${isModal ? "" : "rpg-plate-img"}`}
+          />
+        </div>
 
         {/* Subtle RPG region badge overlay */}
         <div className="pointer-events-none absolute inset-x-2.5 top-2.5 flex items-center justify-between gap-2">
@@ -125,7 +132,9 @@ export function ProjectPreviewPlate({
       </div>
 
       {/* Center visual title / focus */}
-      <div className="my-auto py-2 flex flex-col gap-1">
+      <div
+        className={`my-auto py-2 flex flex-col gap-1 ${shouldWipe ? "rpg-plate-wipe" : ""}`}
+      >
         <p
           className={`font-display text-warm-cream ${
             isModal ? "text-headline-lg sm:text-display-md" : "text-headline-md"
