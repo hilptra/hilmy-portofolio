@@ -16,15 +16,19 @@ export interface RpgTiltOptions {
   maxTilt?: number;
   /** CSS perspective distance in px. */
   perspective?: number;
+  /** Updates pointer highlight CSS variables only without writing `transform`. */
+  highlightOnly?: boolean;
 }
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-function clearRpgTiltStyles(el: HTMLElement): void {
-  el.style.removeProperty("transform");
-  el.style.removeProperty("will-change");
+function clearRpgTiltStyles(el: HTMLElement, highlightOnly: boolean): void {
+  if (!highlightOnly) {
+    el.style.removeProperty("transform");
+    el.style.removeProperty("will-change");
+  }
   el.style.removeProperty("--rpg-tilt-gx");
   el.style.removeProperty("--rpg-tilt-gy");
   el.style.removeProperty("--rpg-tilt-glow");
@@ -48,6 +52,7 @@ export function useRpgTilt<T extends HTMLElement>(
   const resetKey = options?.resetKey;
   const maxTilt = clamp(options?.maxTilt ?? DEFAULT_MAX_TILT, 1, 4);
   const perspective = options?.perspective ?? DEFAULT_PERSPECTIVE;
+  const highlightOnly = options?.highlightOnly ?? false;
 
   const rafRef = useRef<number>(0);
   const rectRef = useRef<DOMRect | null>(null);
@@ -70,9 +75,9 @@ export function useRpgTilt<T extends HTMLElement>(
     currentRef.current = { rx: 0, ry: 0, gx: 50, gy: 50, glow: 0 };
     const el = ref.current;
     if (el) {
-      clearRpgTiltStyles(el);
+      clearRpgTiltStyles(el, highlightOnly);
     }
-  }, [ref, stopRaf]);
+  }, [highlightOnly, ref, stopRaf]);
 
   useEffect(() => {
     resetImmediate();
@@ -103,19 +108,22 @@ export function useRpgTilt<T extends HTMLElement>(
 
       if (
         !isHoveringRef.current &&
-        Math.abs(cur.rx) < SETTLE_EPSILON &&
-        Math.abs(cur.ry) < SETTLE_EPSILON &&
+        (highlightOnly ||
+          (Math.abs(cur.rx) < SETTLE_EPSILON &&
+            Math.abs(cur.ry) < SETTLE_EPSILON)) &&
         cur.glow < 0.005
       ) {
         cur.rx = 0;
         cur.ry = 0;
         cur.glow = 0;
-        clearRpgTiltStyles(node);
+        clearRpgTiltStyles(node, highlightOnly);
         stopRaf();
         return;
       }
 
-      node.style.transform = `perspective(${perspective}px) rotateX(${cur.rx.toFixed(3)}deg) rotateY(${cur.ry.toFixed(3)}deg)`;
+      if (!highlightOnly) {
+        node.style.transform = `perspective(${perspective}px) rotateX(${cur.rx.toFixed(3)}deg) rotateY(${cur.ry.toFixed(3)}deg)`;
+      }
       node.style.setProperty("--rpg-tilt-gx", `${cur.gx.toFixed(1)}%`);
       node.style.setProperty("--rpg-tilt-gy", `${cur.gy.toFixed(1)}%`);
       node.style.setProperty("--rpg-tilt-glow", cur.glow.toFixed(3));
@@ -141,19 +149,51 @@ export function useRpgTilt<T extends HTMLElement>(
       const ny = clamp((event.clientY - rect.top) / rect.height, 0, 1);
 
       targetRef.current = {
-        rx: (0.5 - ny) * 2 * maxTilt,
-        ry: (nx - 0.5) * 2 * maxTilt,
+        rx: highlightOnly ? 0 : (0.5 - ny) * 2 * maxTilt,
+        ry: highlightOnly ? 0 : (nx - 0.5) * 2 * maxTilt,
         gx: nx * 100,
         gy: ny * 100,
         glow: 1,
       };
     };
 
+    let globalListenersAttached = false;
+
+    const invalidateRect = () => {
+      rectRef.current = null;
+    };
+
+    const detachGlobalListeners = () => {
+      if (!globalListenersAttached) return;
+      globalListenersAttached = false;
+      window.removeEventListener("scroll", invalidateRect);
+      window.removeEventListener("resize", invalidateRect);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        detachGlobalListeners();
+        resetImmediate();
+      }
+    };
+
+    const attachGlobalListeners = () => {
+      if (globalListenersAttached) return;
+      globalListenersAttached = true;
+      window.addEventListener("scroll", invalidateRect, { passive: true });
+      window.addEventListener("resize", invalidateRect, { passive: true });
+      document.addEventListener("visibilitychange", onVisibilityChange);
+    };
+
     const onPointerEnter = (event: PointerEvent) => {
       if (event.pointerType !== "mouse") return;
       isHoveringRef.current = true;
       rectRef.current = el.getBoundingClientRect();
-      el.style.willChange = "transform";
+      if (!highlightOnly) {
+        el.style.willChange = "transform";
+      }
+      attachGlobalListeners();
       updateTargetFromPointer(event);
       scheduleTick();
     };
@@ -161,9 +201,10 @@ export function useRpgTilt<T extends HTMLElement>(
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType !== "mouse") return;
       isHoveringRef.current = true;
-      if (!el.style.willChange) {
+      if (!highlightOnly && !el.style.willChange) {
         el.style.willChange = "transform";
       }
+      attachGlobalListeners();
       updateTargetFromPointer(event);
       scheduleTick();
     };
@@ -171,43 +212,31 @@ export function useRpgTilt<T extends HTMLElement>(
     const onPointerLeave = () => {
       isHoveringRef.current = false;
       rectRef.current = null;
+      detachGlobalListeners();
       targetRef.current = { rx: 0, ry: 0, gx: 50, gy: 50, glow: 0 };
       scheduleTick();
     };
 
     const onPointerCancel = () => {
+      detachGlobalListeners();
       resetImmediate();
-    };
-
-    const invalidateRect = () => {
-      rectRef.current = null;
-    };
-
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "hidden") {
-        resetImmediate();
-      }
     };
 
     el.addEventListener("pointerenter", onPointerEnter, { passive: true });
     el.addEventListener("pointermove", onPointerMove, { passive: true });
     el.addEventListener("pointerleave", onPointerLeave);
     el.addEventListener("pointercancel", onPointerCancel);
-    window.addEventListener("scroll", invalidateRect, { passive: true });
-    window.addEventListener("resize", invalidateRect, { passive: true });
-    document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
       el.removeEventListener("pointerenter", onPointerEnter);
       el.removeEventListener("pointermove", onPointerMove);
       el.removeEventListener("pointerleave", onPointerLeave);
       el.removeEventListener("pointercancel", onPointerCancel);
-      window.removeEventListener("scroll", invalidateRect);
-      window.removeEventListener("resize", invalidateRect);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
+      detachGlobalListeners();
       resetImmediate();
     };
   }, [
+    highlightOnly,
     isFinePointer,
     maxTilt,
     motionDisabled,

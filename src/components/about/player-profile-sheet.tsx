@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { getExpertiseContent } from "@/data/i18n/content";
 import type { TechnologyEntry } from "@/data/expertise";
+import { useRpgTilt } from "@/components/rpg/motion/use-rpg-tilt";
 import { useTranslations } from "@/lib/i18n/use-translations";
 
 interface AttributeSpec {
@@ -17,6 +18,93 @@ interface AttributeSpec {
 interface EquippedSpec {
   techId: string;
   slotLabel: string;
+}
+
+function ProfileAttributeButton({
+  attr,
+  isSelected,
+  verifiedCount,
+  verifiedLabel,
+  onActivate,
+}: {
+  attr: AttributeSpec;
+  isSelected: boolean;
+  verifiedCount: number;
+  verifiedLabel: string;
+  onActivate: (id: string) => void;
+}) {
+  const btnRef = useRef<HTMLButtonElement>(null);
+
+  useRpgTilt(btnRef, { maxTilt: 2.5 });
+
+  return (
+    <button
+      ref={btnRef}
+      type="button"
+      aria-pressed={isSelected}
+      onMouseEnter={() => onActivate(attr.id)}
+      onFocus={() => onActivate(attr.id)}
+      onClick={() => onActivate(attr.id)}
+      className={`w-full min-h-11 px-3 py-1.5 rounded-sm border text-left transition-colors duration-120 cursor-pointer rpg-tilt-card rpg-tilt-card-compact flex items-center justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+        isSelected
+          ? `bg-midnight-navy ${attr.accentBorder}`
+          : "bg-midnight-navy/60 border-outline-variant hover:border-turquoise"
+      }`}
+    >
+      <span aria-hidden="true" className="rpg-tilt-highlight z-0!" />
+      <span className="relative z-1 font-headline text-body-sm font-semibold text-warm-cream">
+        {attr.label}
+      </span>
+
+      <span className="relative z-1 flex items-center gap-2 shrink-0">
+        <span className="inline-flex items-center gap-1" aria-hidden="true">
+          {Array.from({ length: verifiedCount }).map((_, idx) => (
+            <span
+              key={idx}
+              className={`w-2 h-2.5 rounded-[1px] ${attr.pipColor}`}
+            />
+          ))}
+        </span>
+        <span className={`font-label text-label-sm ${attr.accentText}`}>
+          {verifiedLabel}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function EquippedTechLink({
+  slotLabel,
+  techName,
+  isHighlighted,
+}: {
+  slotLabel: string;
+  techName: string;
+  isHighlighted: boolean;
+}) {
+  const linkRef = useRef<HTMLAnchorElement>(null);
+
+  useRpgTilt(linkRef, { maxTilt: 2.8 });
+
+  return (
+    <a
+      ref={linkRef}
+      href="#expertise"
+      className={`min-h-12 px-2.5 py-2 rounded-sm border text-left transition-colors duration-120 rpg-tilt-card rpg-tilt-card-compact flex flex-col justify-center gap-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+        isHighlighted
+          ? "bg-midnight-navy border-pixel-yellow"
+          : "bg-midnight-navy/60 border-outline-variant hover:border-turquoise"
+      }`}
+    >
+      <span aria-hidden="true" className="rpg-tilt-highlight z-0!" />
+      <span className="relative z-1 font-label text-label-sm tracking-wide text-sky-blue">
+        {slotLabel}
+      </span>
+      <span className="relative z-1 font-headline text-body-sm font-semibold text-warm-cream leading-tight">
+        {techName}
+      </span>
+    </a>
+  );
 }
 
 /**
@@ -164,40 +252,14 @@ export function PlayerProfileSheet() {
               ).length;
 
               return (
-                <button
+                <ProfileAttributeButton
                   key={attr.id}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onMouseEnter={() => setActiveAttrId(attr.id)}
-                  onFocus={() => setActiveAttrId(attr.id)}
-                  onClick={() => setActiveAttrId(attr.id)}
-                  className={`w-full min-h-11 px-3 py-1.5 rounded-sm border text-left transition-colors duration-120 cursor-pointer flex items-center justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
-                    isSelected
-                      ? `bg-midnight-navy ${attr.accentBorder}`
-                      : "bg-midnight-navy/60 border-outline-variant hover:border-turquoise"
-                  }`}
-                >
-                  <span className="font-headline text-body-sm font-semibold text-warm-cream">
-                    {attr.label}
-                  </span>
-
-                  <span className="flex items-center gap-2 shrink-0">
-                    <span
-                      className="inline-flex items-center gap-1"
-                      aria-hidden="true"
-                    >
-                      {Array.from({ length: verifiedCount }).map((_, idx) => (
-                        <span
-                          key={idx}
-                          className={`w-2 h-2.5 rounded-[1px] ${attr.pipColor}`}
-                        />
-                      ))}
-                    </span>
-                    <span className={`font-label text-label-sm ${attr.accentText}`}>
-                      {t.about.profile.toolsVerified(verifiedCount)}
-                    </span>
-                  </span>
-                </button>
+                  attr={attr}
+                  isSelected={isSelected}
+                  verifiedCount={verifiedCount}
+                  verifiedLabel={t.about.profile.toolsVerified(verifiedCount)}
+                  onActivate={setActiveAttrId}
+                />
               );
             })}
           </div>
@@ -221,25 +283,14 @@ export function PlayerProfileSheet() {
             {equippedItems.map((item) => {
               const tech = techMap.get(item.techId);
               if (!tech) return null;
-              const isHighlighted = activeTechSet.has(item.techId);
 
               return (
-                <a
+                <EquippedTechLink
                   key={item.techId}
-                  href="#expertise"
-                  className={`min-h-12 px-2.5 py-2 rounded-sm border text-left transition-colors duration-120 flex flex-col justify-center gap-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
-                    isHighlighted
-                      ? "bg-midnight-navy border-pixel-yellow"
-                      : "bg-midnight-navy/60 border-outline-variant hover:border-turquoise"
-                  }`}
-                >
-                  <span className="font-label text-label-sm tracking-wide text-sky-blue">
-                    {item.slotLabel}
-                  </span>
-                  <span className="font-headline text-body-sm font-semibold text-warm-cream leading-tight">
-                    {tech.name}
-                  </span>
-                </a>
+                  slotLabel={item.slotLabel}
+                  techName={tech.name}
+                  isHighlighted={activeTechSet.has(item.techId)}
+                />
               );
             })}
           </div>

@@ -2,8 +2,10 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import { useRef } from "react";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { CollectiblePickup } from "@/components/rpg/collectible-pickup";
+import { useRpgTilt } from "@/components/rpg/motion/use-rpg-tilt";
 import {
   DeferredStageSlot,
   StageSlotPlaceholder,
@@ -60,9 +62,56 @@ const principleBadges = [
   "bg-coral-red text-midnight-navy",
 ] as const;
 
+function AboutPrincipleCard({
+  index,
+  title,
+  summary,
+  borderClass,
+  badgeClass,
+}: {
+  index: string;
+  title: string;
+  summary: string;
+  borderClass: string;
+  badgeClass: string;
+}) {
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useRpgTilt(cardRef, { maxTilt: 2.5 });
+
+  return (
+    <div data-scrub-item className="flex">
+      <div
+        ref={cardRef}
+        className={`w-full rounded bg-deep-blue border-2 ${borderClass} rpg-tilt-card p-3 sm:p-3.5 flex items-start gap-3`}
+      >
+        <span aria-hidden="true" className="rpg-tilt-highlight" />
+        <span
+          className={`w-8 h-8 rounded-sm ${badgeClass} flex items-center justify-center shrink-0 font-label text-label-sm font-semibold`}
+        >
+          {index}
+        </span>
+        <div>
+          <h3 className="font-headline text-headline-md font-semibold text-warm-cream">
+            <RpgSplitReveal>{title}</RpgSplitReveal>
+          </h3>
+          <p className="font-body text-body-sm text-on-surface-variant">
+            {summary}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function About() {
   const { locale, t } = useTranslations();
   const aboutContent = getAboutContent(locale);
+  const bioPanelRef = useRef<HTMLElement>(null);
+  const philosophyBoxRef = useRef<HTMLDivElement>(null);
+
+  useRpgTilt(bioPanelRef, { highlightOnly: true });
+  useRpgTilt(philosophyBoxRef, { maxTilt: 2 });
 
   return (
     <section
@@ -82,10 +131,11 @@ export function About() {
           fill
           unoptimized
           sizes="100vw"
+          data-env-scrub
           className="pixel-env-bg"
         />
         <div className="absolute inset-0 env-scrim-about" />
-        <div data-parallax="14" className="container-page pt-6 flex items-end justify-between opacity-55">
+        <div data-parallax="30" className="container-page pt-6 flex items-end justify-between opacity-55">
           {/* Pixel Village Cottage Silhouette (Left) */}
           <div className="hidden md:flex items-end gap-3">
             <div className="w-4 h-10 bg-meadow-green/60 border border-midnight-navy" />
@@ -139,13 +189,15 @@ export function About() {
           {/* Biography & Philosophy Dialogue Panel (8 cols) */}
           <div className="col-span-12 lg:col-span-8 mt-14 sm:mt-16 lg:mt-0 flex flex-col gap-3.5 lg:gap-4">
             <article
+              ref={bioPanelRef}
               data-scrub="right"
-              className="relative rounded bg-deep-blue border-2 border-sunset-orange rpg-shadow p-4 sm:p-5 flex flex-col gap-3"
+              className="relative rounded bg-deep-blue border-2 border-sunset-orange rpg-shadow rpg-tilt-card p-4 sm:p-5 flex flex-col gap-3"
             >
+              <span aria-hidden="true" className="rpg-tilt-highlight z-0!" />
               <DeferredStageSlot placeholderClassName={ABOUT_STAGE_SLOT_CLASS}>
                 <AboutSpidermanStage />
               </DeferredStageSlot>
-              <div className="flex items-center justify-between gap-gutter-sm">
+              <div className="relative z-1 flex items-center justify-between gap-gutter-sm">
                 <span className="font-label text-label-md text-sunset-orange">
                   {t.about.biographyLabel}
                 </span>
@@ -170,8 +222,8 @@ export function About() {
                   key={paragraph}
                   className={
                     idx === 0
-                      ? "font-body text-body-lg leading-relaxed text-warm-cream text-pretty"
-                      : "font-body text-body-md leading-relaxed text-on-surface-variant text-pretty"
+                      ? "relative z-1 font-body text-body-lg leading-relaxed text-warm-cream text-pretty"
+                      : "relative z-1 font-body text-body-md leading-relaxed text-on-surface-variant text-pretty"
                   }
                 >
                   {renderRpgKeywords(paragraph, ABOUT_RPG_KEYWORDS)}
@@ -179,7 +231,11 @@ export function About() {
               ))}
 
               {/* Philosophy Box (Warm Cream Highlight Panel) */}
-              <div className="mt-0.5 p-3 rounded-sm bg-warm-cream text-midnight-navy border-2 border-coral-red flex items-start gap-3">
+              <div
+                ref={philosophyBoxRef}
+                className="relative z-20 mt-0.5 p-3 rounded-sm bg-warm-cream text-midnight-navy border-2 border-coral-red rpg-tilt-card flex items-start gap-3"
+              >
+                <span aria-hidden="true" className="rpg-tilt-highlight" />
                 <span
                   aria-hidden="true"
                   className="w-7 h-7 rounded-xs bg-coral-red text-warm-cream flex items-center justify-center shrink-0 mt-0.5 font-display text-base"
@@ -206,47 +262,25 @@ export function About() {
               className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1"
             >
               {aboutContent.principles.map((principle, idx) => (
-                <div
+                <AboutPrincipleCard
                   key={principle.index}
-                  data-scrub-item
-                  className={`rounded bg-deep-blue border-2 ${
-                    principleBorders[idx] ?? "border-sky-blue"
-                  } p-3 sm:p-3.5 flex items-start gap-3`}
-                >
-                  <span
-                    className={`w-8 h-8 rounded-sm ${
-                      principleBadges[idx] ?? "bg-sky-blue text-midnight-navy"
-                    } flex items-center justify-center shrink-0 font-label text-label-sm font-semibold`}
-                  >
-                    {principle.index}
-                  </span>
-                  <div>
-                    <h3 className="font-headline text-headline-md font-semibold text-warm-cream">
-                      <RpgSplitReveal>{principle.title}</RpgSplitReveal>
-                    </h3>
-                    <p className="font-body text-body-sm text-on-surface-variant">
-                      {principle.summary}
-                    </p>
-                  </div>
-                </div>
+                  index={principle.index}
+                  title={principle.title}
+                  summary={principle.summary}
+                  borderClass={principleBorders[idx] ?? "border-sky-blue"}
+                  badgeClass={
+                    principleBadges[idx] ?? "bg-sky-blue text-midnight-navy"
+                  }
+                />
               ))}
 
-              <div
-                data-scrub-item
-                className="rounded bg-deep-blue border-2 border-lavender p-3 sm:p-3.5 flex items-start gap-3"
-              >
-                <span className="w-8 h-8 rounded-sm bg-lavender text-midnight-navy flex items-center justify-center shrink-0 font-label text-label-sm font-semibold">
-                  04
-                </span>
-                <div>
-                  <h3 className="font-headline text-headline-md font-semibold text-warm-cream">
-                    <RpgSplitReveal>{aboutContent.sidebar.explorationLabel}</RpgSplitReveal>
-                  </h3>
-                  <p className="font-body text-body-sm text-on-surface-variant">
-                    {aboutContent.sidebar.explorationValue}
-                  </p>
-                </div>
-              </div>
+              <AboutPrincipleCard
+                index="04"
+                title={aboutContent.sidebar.explorationLabel}
+                summary={aboutContent.sidebar.explorationValue}
+                borderClass="border-lavender"
+                badgeClass="bg-lavender text-midnight-navy"
+              />
             </div>
           </div>
         </div>

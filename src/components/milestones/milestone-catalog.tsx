@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import type { MilestoneEntry } from "@/data/activity";
+import { useRpgTilt } from "@/components/rpg/motion/use-rpg-tilt";
 import { RpgSplitReveal } from "@/components/rpg/typography/rpg-split-reveal";
 import { RpgBlurReveal } from "@/components/rpg/typography/rpg-blur-reveal";
 import { useTranslations } from "@/lib/i18n/use-translations";
@@ -71,6 +72,90 @@ const cardAccentThemes = [
     badgeBg: "bg-meadow-green/15 text-meadow-green border-meadow-green/50",
   },
 ] as const;
+
+function MilestoneCatalogCard({
+  borderClass,
+  accentText,
+  hasDetails,
+  entry,
+  transitionClass,
+  inspectCardAria,
+  inspectDetailsLabel,
+  openLinkAria,
+  cardContent,
+  onOpen,
+}: {
+  borderClass: string;
+  accentText: string;
+  hasDetails: boolean;
+  entry: MilestoneEntry;
+  transitionClass: string;
+  inspectCardAria: string;
+  inspectDetailsLabel: string;
+  openLinkAria: string;
+  cardContent: ReactNode;
+  onOpen: (event: MouseEvent<HTMLButtonElement>) => void;
+}) {
+  const cardRef = useRef<HTMLElement>(null);
+
+  useRpgTilt(cardRef, { highlightOnly: true });
+
+  return (
+    <article
+      ref={cardRef}
+      className={`group flex-1 w-full rounded bg-deep-blue border-2 ${borderClass} rpg-shadow rpg-tilt-card rpg-project-card flex flex-col justify-between overflow-hidden ${transitionClass}`}
+    >
+      <span aria-hidden="true" className="rpg-tilt-highlight" />
+      {hasDetails ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={inspectCardAria}
+          className="w-full flex-1 flex flex-col justify-start text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pixel-yellow"
+        >
+          {cardContent}
+        </button>
+      ) : (
+        cardContent
+      )}
+
+      {(hasDetails || entry.linkUrl) && (
+        <div className="w-full px-4 py-2 border-t border-outline-variant flex items-center justify-between gap-2 bg-midnight-navy/35">
+          {hasDetails && (
+            <button
+              type="button"
+              onClick={onOpen}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xs font-label text-label-sm text-on-surface-variant hover:text-warm-cream cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+                entry.linkUrl ? "" : "w-full justify-between"
+              } ${transitionClass}`}
+            >
+              <span>{inspectDetailsLabel}</span>
+              <span
+                aria-hidden="true"
+                className={`font-label text-label-md ${accentText}`}
+              >
+                →
+              </span>
+            </button>
+          )}
+
+          {entry.linkUrl && (
+            <a
+              href={entry.linkUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={openLinkAria}
+              className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xs border border-turquoise/75 bg-midnight-navy px-2.5 py-1 font-label text-[11px] font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
+            >
+              <span>{entry.linkLabel ?? "View Link"}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}
 
 export function MilestoneCatalog({
   entries,
@@ -545,63 +630,24 @@ export function MilestoneCatalog({
                     data-scrub-item
                     className={`flex flex-col ${cardWidthClass} ${!stickyActive && hasHorizontalLayout ? "snap-start" : ""}`}
                   >
-                    <article
-                      className={`group flex-1 w-full rounded bg-deep-blue border-2 ${theme.border} rpg-shadow flex flex-col justify-between overflow-hidden ${transitionClass}`}
-                    >
-                      {hasDetails ? (
-                        <button
-                          type="button"
-                          onClick={(event) => openEntry(entry.id, event)}
-                          aria-label={t.milestones.inspectCardAria(
-                            entry.title,
-                            entry.organization,
-                          )}
-                          className="w-full flex-1 flex flex-col justify-start text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pixel-yellow"
-                        >
-                          {cardContent}
-                        </button>
-                      ) : (
-                        cardContent
+                    <MilestoneCatalogCard
+                      borderClass={theme.border}
+                      accentText={theme.accentText}
+                      hasDetails={hasDetails}
+                      entry={entry}
+                      transitionClass={transitionClass}
+                      inspectCardAria={t.milestones.inspectCardAria(
+                        entry.title,
+                        entry.organization,
                       )}
-
-                      {(hasDetails || entry.linkUrl) && (
-                        <div className="w-full px-4 py-2 border-t border-outline-variant flex items-center justify-between gap-2 bg-midnight-navy/35">
-                          {hasDetails && (
-                            <button
-                              type="button"
-                              onClick={(event) => openEntry(entry.id, event)}
-                              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xs font-label text-label-sm text-on-surface-variant hover:text-warm-cream cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
-                                entry.linkUrl ? "" : "w-full justify-between"
-                              } ${transitionClass}`}
-                            >
-                              <span>{t.common.inspectDetails}</span>
-                              <span
-                                aria-hidden="true"
-                                className={`font-label text-label-md ${theme.accentText}`}
-                              >
-                                →
-                              </span>
-                            </button>
-                          )}
-
-                          {entry.linkUrl && (
-                            <a
-                              href={entry.linkUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={t.milestones.openLinkAria(
-                                entry.linkLabel ?? t.common.inspectDetails,
-                                entry.title,
-                              )}
-                              className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xs border border-turquoise/75 bg-midnight-navy px-2.5 py-1 font-label text-[11px] font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
-                            >
-                              <span>{entry.linkLabel ?? "View Link"}</span>
-                              <span aria-hidden="true">↗</span>
-                            </a>
-                          )}
-                        </div>
+                      inspectDetailsLabel={t.common.inspectDetails}
+                      openLinkAria={t.milestones.openLinkAria(
+                        entry.linkLabel ?? t.common.inspectDetails,
+                        entry.title,
                       )}
-                    </article>
+                      cardContent={cardContent}
+                      onOpen={(event) => openEntry(entry.id, event)}
+                    />
                   </div>
                 );
               })}

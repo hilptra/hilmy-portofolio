@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { LivingNpc } from "@/components/pixel-sprites/living-npc";
+import { useRpgTilt } from "@/components/rpg/motion/use-rpg-tilt";
 import { RealmLandmarkBadge } from "@/components/rpg/realm-landmark-badge";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { isGlobalMotionPaused } from "@/lib/motion/global-motion";
@@ -86,23 +87,30 @@ const TechInventoryCard = memo(function TechInventoryCard({
   borderClass,
   onSelect,
 }: TechInventoryCardProps) {
+  const btnRef = useRef<HTMLButtonElement>(null);
+
+  useRpgTilt(btnRef, { maxTilt: 4, perspective: 520 });
+
   return (
-    <button
-      type="button"
-      data-scrub-item
-      aria-pressed={isSelected}
-      onClick={() => onSelect(tech)}
-      className={`skill-slot snap-start sm:snap-none text-left rounded bg-dark-teal border-2 rpg-shadow px-2.5 py-1.5 sm:py-2 min-h-11 sm:min-h-12 flex items-center gap-2 sm:gap-2.5 cursor-pointer transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
-        isSelected
-          ? "border-pixel-yellow bg-surface-container-high"
-          : borderClass
-      }`}
-    >
-      <TechLogo id={tech.id} name={tech.name} className="size-6" />
-      <span className="font-headline text-label-md font-semibold text-warm-cream leading-tight line-clamp-2">
-        {tech.name}
-      </span>
-    </button>
+    <div data-scrub-item className="snap-start sm:snap-none flex">
+      <button
+        ref={btnRef}
+        type="button"
+        aria-pressed={isSelected}
+        onClick={() => onSelect(tech)}
+        className={`skill-slot w-full text-left rounded bg-dark-teal border-2 rpg-shadow rpg-tilt-card rpg-tilt-card-compact px-2.5 py-1.5 sm:py-2 min-h-11 sm:min-h-12 flex items-center gap-2 sm:gap-2.5 cursor-pointer transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+          isSelected
+            ? "border-pixel-yellow bg-surface-container-high"
+            : borderClass
+        }`}
+      >
+        <span aria-hidden="true" className="rpg-tilt-highlight z-0!" />
+        <TechLogo id={tech.id} name={tech.name} className="relative z-1 size-6" />
+        <span className="relative z-1 font-headline text-label-md font-semibold text-warm-cream leading-tight line-clamp-2">
+          {tech.name}
+        </span>
+      </button>
+    </div>
   );
 });
 
@@ -135,6 +143,9 @@ export function TechExplorer({
     key: number;
   } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const inspectorRef = useRef<HTMLElement>(null);
+
+  useRpgTilt(inspectorRef, { maxTilt: 2, perspective: 1000 });
 
   useGSAP(
     () => {
@@ -312,10 +323,12 @@ export function TechExplorer({
         {/* Selected Item Lore Inspector (4 cols, Warm Cream RPG Panel) + Living Deadpool NPC */}
         {selectedTech && (
           <aside
+            ref={inspectorRef}
             aria-live="polite"
             aria-label={t.expertise.selectedDetailsAria}
-            className="relative col-span-12 lg:col-span-4 lg:sticky lg:top-[max(9.5rem,calc(50vh-10.5rem))] mt-16 sm:mt-20 lg:mt-0 rounded bg-warm-cream text-midnight-navy border-2 border-sunset-orange rpg-shadow-lg p-gutter-lg flex flex-col gap-gutter-md"
+            className="col-span-12 lg:col-span-4 lg:sticky lg:top-[max(8rem,calc(50vh-10.5rem))] mt-16 sm:mt-20 lg:mt-0 rounded bg-warm-cream text-midnight-navy border-2 border-sunset-orange rpg-shadow-lg rpg-tilt-card rpg-tilt-card-light p-gutter-lg flex flex-col gap-gutter-md"
           >
+            <span aria-hidden="true" className="rpg-tilt-highlight z-0!" />
             {/* Living NPC Ledge: Deadpool roaming along the top of the inspector */}
             <div
               id="skills-npc-stage"
@@ -346,7 +359,10 @@ export function TechExplorer({
               />
             </div>
 
-            <div data-scrub="right" className="flex flex-col gap-gutter-md">
+            <div
+              data-scrub="right"
+              className="relative z-1 flex flex-col gap-gutter-md"
+            >
               <div className="flex items-center justify-between gap-2 pb-gutter-sm border-b border-deep-blue/20">
                 <div className="flex items-center gap-gutter-sm min-w-0">
                   <span

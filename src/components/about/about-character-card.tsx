@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { PixelHeroGuardian } from "@/components/pixel-sprites/pixel-hero-guardian";
@@ -9,40 +10,62 @@ import { useTranslations } from "@/lib/i18n/use-translations";
 import { useDocumentVisible } from "@/lib/motion/global-motion";
 import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
 
+const RpgLiquidBlob = dynamic(
+  () =>
+    import("@/components/rpg/about/rpg-liquid-blob").then(
+      (mod) => mod.RpgLiquidBlob,
+    ),
+  { ssr: false },
+);
+
+const PORTRAIT_BASE_SRC = "/images/profile/hilmy-portrait.jpg";
+const PORTRAIT_PIXEL_SRC = "/images/profile/hilmy-pixel.jpg";
+const PORTRAIT_SIZES = "(max-width: 1023px) 90vw, 340px";
+
 type PortraitFrame = "idle" | "smile" | "talk";
 
 interface AboutCharacterCardProps {
   roleValue: string;
   educationValue: string;
-  explorationValue: string;
+  explorationValue?: string;
 }
 
 export function AboutCharacterCard({
   roleValue,
   educationValue,
-  explorationValue,
 }: AboutCharacterCardProps) {
-  const { locale, t } = useTranslations();
-  const dialogueLines =
-    locale === "id"
-      ? [
-          `"${roleValue} — antarmuka, API, dan basis data."`,
-          `"Mendalami ${explorationValue}."`,
-        ]
-      : [
-          `"${roleValue} — interfaces, APIs, and databases."`,
-          `"Exploring ${explorationValue}."`,
-        ];
+  const { t } = useTranslations();
 
   const motionDisabled = useRpgMotionDisabled();
   const docVisible = useDocumentVisible();
   const cardRef = useRef<HTMLElement>(null);
-  const [dialogueIdx, setDialogueIdx] = useState(0);
+  const portraitBtnRef = useRef<HTMLButtonElement>(null);
+  const [isHovered, setIsHovered] = useState(false);
+  const [talkStep, setTalkStep] = useState<number | null>(null);
+  const [blobMounted, setBlobMounted] = useState(false);
 
   useRpgTilt(cardRef);
-  const [isHovered, setIsHovered] = useState(false);
-  const [hasInteracted, setHasInteracted] = useState(false);
-  const [talkStep, setTalkStep] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (motionDisabled || blobMounted) return;
+    const btn = portraitBtnRef.current;
+    if (!btn || typeof IntersectionObserver === "undefined") return;
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setBlobMounted(true);
+            io.disconnect();
+            break;
+          }
+        }
+      },
+      { rootMargin: "120px", threshold: 0.01 },
+    );
+    io.observe(btn);
+    return () => io.disconnect();
+  }, [blobMounted, motionDisabled]);
 
   const talkIntervalRef = useRef<number | null>(null);
   const talkStopTimerRef = useRef<number | null>(null);
@@ -74,8 +97,9 @@ export function AboutCharacterCard({
   }, [docVisible, motionDisabled]);
 
   function handlePortraitClick() {
-    setHasInteracted(true);
-    setDialogueIdx((prev) => (prev + 1) % dialogueLines.length);
+    if (!motionDisabled && !blobMounted) {
+      setBlobMounted(true);
+    }
 
     clearTalkTimers();
 
@@ -145,81 +169,40 @@ export function AboutCharacterCard({
         </header>
 
         <button
+          ref={portraitBtnRef}
           type="button"
+          data-cursor="INSPECT"
+          data-expression={activeFrame}
           onMouseEnter={() => {
-            setHasInteracted(true);
+            if (!motionDisabled && !blobMounted) {
+              setBlobMounted(true);
+            }
             setIsHovered(true);
           }}
           onMouseLeave={() => setIsHovered(false)}
           onClick={handlePortraitClick}
-          aria-label="Interact with Hilmy Putra character portrait to cycle profile dialogue"
-          className="group relative w-full max-w-55 sm:max-w-60 lg:max-w-47 xl:max-w-52 mx-auto aspect-square rounded-sm overflow-hidden border-2 border-turquoise hover:border-pixel-yellow bg-midnight-navy transition-colors duration-120 cursor-pointer"
+          aria-label="Interact with Hilmy Putra character portrait"
+          className="group relative w-full aspect-square rounded-sm overflow-hidden border-2 border-turquoise hover:border-pixel-yellow bg-midnight-navy transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
         >
           <div className="relative w-full h-full animate-char-breathe group-hover:scale-[1.03] transition-transform duration-200">
             <Image
-              src="/images/about-character-portrait.png"
-              alt="Pixel-art character portrait of Hilmy Putra"
-              width={512}
-              height={512}
-              sizes="(max-width: 640px) 220px, 208px"
-              className={`absolute inset-0 w-full h-full object-cover ${
-                activeFrame === "idle" ? "opacity-100" : "opacity-0"
-              }`}
+              src={PORTRAIT_BASE_SRC}
+              alt="Portrait of Hilmy Putra"
+              width={1085}
+              height={1450}
+              sizes={PORTRAIT_SIZES}
+              className="absolute inset-0 w-full h-full object-cover object-[50%_45%]"
             />
-            {hasInteracted && (
-              <>
-                <Image
-                  src="/images/about-character-portrait-smile.png"
-                  alt=""
-                  width={512}
-                  height={512}
-                  sizes="(max-width: 640px) 220px, 208px"
-                  aria-hidden="true"
-                  className={`absolute inset-0 w-full h-full object-cover ${
-                    activeFrame === "smile" ? "opacity-100" : "opacity-0"
-                  }`}
-                />
-                <Image
-                  src="/images/about-character-portrait-talk.png"
-                  alt=""
-                  width={512}
-                  height={512}
-                  sizes="(max-width: 640px) 220px, 208px"
-                  aria-hidden="true"
-                  className={`absolute inset-0 w-full h-full object-cover ${
-                    activeFrame === "talk" ? "opacity-100" : "opacity-0"
-                  }`}
-                />
-              </>
+            {blobMounted && !motionDisabled && (
+              <RpgLiquidBlob
+                baseSrc={PORTRAIT_BASE_SRC}
+                pixelSrc={PORTRAIT_PIXEL_SRC}
+                sizes={PORTRAIT_SIZES}
+                portraitRef={portraitBtnRef}
+              />
             )}
           </div>
-          <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-xs bg-midnight-navy/90 border border-pixel-yellow font-label text-label-sm text-pixel-yellow">
-            {t.about.tapToTalk}
-          </span>
         </button>
-
-        <div
-          aria-live="polite"
-          className="p-2.5 rounded-sm bg-warm-cream text-midnight-navy border-2 border-sky-blue flex items-start gap-2"
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            aria-hidden="true"
-            className="text-deep-blue shrink-0 mt-0.5"
-          >
-            <path
-              d="M2.5 3.5H13.5V10.5H6L3 13V10.5H2.5V3.5Z"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            />
-          </svg>
-          <p className="font-body text-body-sm text-midnight-navy">
-            {dialogueLines[dialogueIdx]}
-          </p>
-        </div>
 
         <div className="flex flex-col gap-0.5">
           <h3 className="font-display text-display-md text-warm-cream">
