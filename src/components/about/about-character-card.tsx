@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { PixelHeroGuardian } from "@/components/pixel-sprites/pixel-hero-guardian";
 import { CollectiblePickup } from "@/components/rpg/collectible-pickup";
+import { useRpgTilt } from "@/components/rpg/motion/use-rpg-tilt";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useDocumentVisible } from "@/lib/motion/global-motion";
 import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
@@ -35,7 +36,10 @@ export function AboutCharacterCard({
 
   const motionDisabled = useRpgMotionDisabled();
   const docVisible = useDocumentVisible();
+  const cardRef = useRef<HTMLElement>(null);
   const [dialogueIdx, setDialogueIdx] = useState(0);
+
+  useRpgTilt(cardRef);
   const [isHovered, setIsHovered] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
   const [talkStep, setTalkStep] = useState<number | null>(null);
@@ -112,10 +116,12 @@ export function AboutCharacterCard({
   }
 
   return (
-    <article
-      data-scrub="left"
-      className="col-span-12 lg:col-span-4 rounded bg-deep-blue border-2 border-turquoise rpg-shadow p-3.5 sm:p-4 flex flex-col justify-between gap-2.5"
-    >
+    <div data-scrub="left" className="col-span-12 lg:col-span-4 flex">
+      <article
+        ref={cardRef}
+        className="w-full rounded bg-deep-blue border-2 border-turquoise rpg-shadow rpg-tilt-card p-3.5 sm:p-4 flex flex-col justify-between gap-2.5"
+      >
+        <span aria-hidden="true" className="rpg-tilt-highlight" />
       <div className="flex flex-col gap-2.5">
         <header className="flex items-center justify-between gap-gutter-sm pb-2 border-b border-outline-variant">
           <span className="font-label text-label-md text-pixel-yellow">
@@ -236,6 +242,7 @@ export function AboutCharacterCard({
         </div>
         <CollectiblePickup id="arc-reactor" className="shrink-0" />
       </div>
-    </article>
+      </article>
+    </div>
   );
 }
