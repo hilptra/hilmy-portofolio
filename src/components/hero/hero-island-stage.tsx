@@ -105,7 +105,8 @@ export function HeroControls() {
  */
 export function HeroIslandStage() {
   const { motionPaused } = useHeroMotion();
-  const { snapshot, activeSection, lockRealm } = useRpgExploration();
+  const { snapshot, activeSection, lockRealm, triggerWarpPulse } =
+    useRpgExploration();
 
   const [selectedId, setSelectedId] = useState<SectionId | null>(null);
   const reducedMotion = useRpgReducedMotion();
@@ -127,6 +128,7 @@ export function HeroIslandStage() {
     if (!targetEl) return;
 
     lockRealm(sectionId);
+    triggerWarpPulse();
     targetEl.scrollIntoView({
       behavior: motionDisabled ? "auto" : "smooth",
       block: "start",
@@ -153,7 +155,7 @@ export function HeroIslandStage() {
         motionDisabled ? "is-paused" : ""
       }`}
     >
-      <div className="w-full">
+      <div data-hero-story-stage className="w-full">
         <WorldMapArchipelago
           variant="hero"
           selectedId={selectedId}

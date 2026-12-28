@@ -713,6 +713,30 @@ html:has(.rpg-shell)[data-theme="pink"] .env-scrim-contact {
   );
 }
 
+/* Full-Bleed RPG World Container (overrides shared 1200px cap inside .rpg-shell only) */
+.rpg-shell .container-page {
+  max-width: none;
+  padding-inline: 1rem;
+}
+
+@media (min-width: 640px) {
+  .rpg-shell .container-page {
+    padding-inline: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .rpg-shell .container-page {
+    padding-inline: 2.5rem;
+  }
+}
+
+@media (min-width: 1440px) {
+  .rpg-shell .container-page {
+    padding-inline: 3rem;
+  }
+}
+
 /* RPG Shadow & Viewport Utilities */
 html:has(.rpg-shell) .rpg-shadow {
   box-shadow: 4px 4px 0px var(--rpg-shadow-color);
@@ -734,6 +758,20 @@ html:has(.rpg-shell) .hero-viewport-height {
 
 @media (min-width: 1280px) {
   html:has(.rpg-shell) .hero-viewport-height {
+    min-height: 100vh;
+    min-height: 100svh;
+  }
+}
+
+@media (min-width: 1024px) {
+  html:has(.rpg-shell) .rpg-hero-runway {
+    min-height: 260vh;
+    min-height: 260svh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.rpg-shell) .rpg-hero-runway {
     min-height: 100vh;
     min-height: 100svh;
   }
@@ -1632,8 +1670,23 @@ body.motion-paused .rpg-shell .rpg-blur-reveal {
 }
 
 /* Pixel RPG 3D Tilt & Pointer Highlight */
-.rpg-shell .rpg-tilt-card {
-  position: relative;
+@layer components {
+  .rpg-shell .rpg-tilt-card {
+    position: relative;
+  }
+}
+
+.rpg-shell .rpg-tilt-card-compact {
+  --rpg-tilt-size: 130px;
+  --rpg-tilt-alpha: 20%;
+  --rpg-tilt-stop: 72%;
+}
+
+.rpg-shell .rpg-tilt-card-light {
+  --rpg-tilt-size: 300px;
+  --rpg-tilt-color: var(--sunset-orange);
+  --rpg-tilt-alpha: 18%;
+  --rpg-tilt-stop: 68%;
 }
 
 .rpg-shell .rpg-tilt-highlight {
@@ -1642,20 +1695,27 @@ body.motion-paused .rpg-shell .rpg-blur-reveal {
   inset: 0;
   z-index: 10;
   opacity: var(--rpg-tilt-glow, 0);
+  transition: opacity 120ms ease-out;
   background: radial-gradient(
-    340px circle at var(--rpg-tilt-gx, 50%) var(--rpg-tilt-gy, 50%),
-    color-mix(in srgb, var(--turquoise) 12%, transparent),
-    transparent 65%
+    var(--rpg-tilt-size, 340px) circle at var(--rpg-tilt-gx, 50%) var(--rpg-tilt-gy, 50%),
+    color-mix(
+      in srgb,
+      var(--rpg-tilt-color, var(--turquoise)) var(--rpg-tilt-alpha, 12%),
+      transparent
+    ),
+    transparent var(--rpg-tilt-stop, 65%)
   );
 }
 
 body.motion-paused .rpg-shell .rpg-tilt-highlight {
   opacity: 0;
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce), (hover: none), (pointer: coarse) {
   .rpg-shell .rpg-tilt-highlight {
     opacity: 0;
+    transition: none;
   }
 }
 
@@ -1671,6 +1731,88 @@ body.motion-paused .rpg-shell .rpg-tilt-highlight {
 
 .rpg-shell .rpg-plate-wipe {
   animation: rpgPlateWipe 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rpg-shell .rpg-plate-wipe-stepped {
+  animation: rpgPlateWipe 260ms steps(8, end) both;
+}
+
+/* Contact Portal Charge Reaction */
+.rpg-shell .portal-charge-glow,
+.rpg-shell .portal-charge-ring-outer,
+.rpg-shell .portal-charge-ring-inner,
+.rpg-shell .portal-charge-particle {
+  transition:
+    opacity 220ms ease-out,
+    transform 220ms ease-out,
+    border-color 220ms ease-out,
+    box-shadow 220ms ease-out;
+}
+
+.rpg-shell #portal-stage[data-portal-charged="true"] .portal-charge-glow {
+  opacity: 0.62;
+  transform: scale(1.18);
+}
+
+.rpg-shell #portal-stage[data-portal-charged="true"] .portal-charge-ring-outer {
+  border-color: rgba(255, 230, 109, 0.55);
+  animation-duration: 10s;
+}
+
+.rpg-shell #portal-stage[data-portal-charged="true"] .portal-charge-ring-inner {
+  border-color: rgba(56, 217, 197, 0.45);
+  transform: scale(1.1);
+}
+
+.rpg-shell #portal-stage[data-portal-charged="true"] .portal-charge-particle {
+  transform: scale(1.25);
+  box-shadow: 0 0 8px currentColor;
+}
+
+/* In-Page Realm Warp Pulse */
+@keyframes rpgWarpPulse {
+  0% {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+  30% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+.rpg-warp-pulse {
+  background:
+    radial-gradient(
+      ellipse 78% 72% at 50% 50%,
+      transparent 48%,
+      rgba(56, 217, 197, 0.16) 82%,
+      rgba(255, 230, 109, 0.22) 100%
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(56, 217, 197, 0.04) 0px,
+      rgba(56, 217, 197, 0.04) 2px,
+      transparent 2px,
+      transparent 6px
+    );
+  animation: rpgWarpPulse 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+body.motion-paused .rpg-warp-pulse {
+  display: none;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rpg-warp-pulse {
+    display: none;
+    animation: none;
+  }
 }
 
 .rpg-shell .rpg-project-card {
@@ -1698,9 +1840,18 @@ body.motion-paused .rpg-shell .rpg-tilt-highlight {
   transition: transform 200ms ease-out;
 }
 
-body.motion-paused .rpg-shell .rpg-plate-wipe {
+body.motion-paused .rpg-shell .rpg-plate-wipe,
+body.motion-paused .rpg-shell .rpg-plate-wipe-stepped {
   animation: none;
   clip-path: none;
+}
+
+body.motion-paused .rpg-shell .portal-charge-glow,
+body.motion-paused .rpg-shell .portal-charge-ring-outer,
+body.motion-paused .rpg-shell .portal-charge-ring-inner,
+body.motion-paused .rpg-shell .portal-charge-particle {
+  transition: none;
+  transform: none;
 }
 
 body.motion-paused .rpg-shell .rpg-project-card,
@@ -1713,9 +1864,18 @@ body.motion-paused .rpg-shell .rpg-project-card:hover .rpg-plate-img {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rpg-shell .rpg-plate-wipe {
+  .rpg-shell .rpg-plate-wipe,
+  .rpg-shell .rpg-plate-wipe-stepped {
     animation: none;
     clip-path: none;
+  }
+
+  .rpg-shell .portal-charge-glow,
+  .rpg-shell .portal-charge-ring-outer,
+  .rpg-shell .portal-charge-ring-inner,
+  .rpg-shell .portal-charge-particle {
+    transition: none;
+    transform: none;
   }
 
   .rpg-shell .rpg-project-card,

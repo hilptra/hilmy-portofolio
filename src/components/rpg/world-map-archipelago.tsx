@@ -363,7 +363,7 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
         ))}
       </div>
 
-      {/* Layer 3: Midground Magical Energy Pathways & Six Interactive Realm Islands */}
+      {/* Layer 3: Midground Magical Energy Pathways & Eight Interactive Realm Islands */}
       <div
         ref={realmsMidRef}
         className="pointer-events-none absolute inset-0 z-20 transition-transform duration-220 ease-out"
@@ -372,6 +372,7 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
           aria-hidden="true"
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
+          data-hero-routes={isHero ? "true" : undefined}
           className="pointer-events-none absolute inset-0 h-full w-full"
         >
           {ARCHIPELAGO_ROUTES.map(([fromId, toId]) => {
@@ -495,6 +496,7 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
             <button
               key={node.sectionId}
               type="button"
+              data-cursor="INSPECT"
               onClick={() => onSelect(node.sectionId)}
               onMouseMove={handleIslandMouseMove}
               onMouseLeave={handleIslandMouseLeave}
@@ -506,6 +508,11 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
                 isSelected || isCurrentRealm ? "z-30" : "z-20"
               }`}
             >
+              {/* Hero scroll-driven orbital reorganization wrapper (hero variant only) */}
+              <div
+                data-hero-orbit-id={isHero ? node.sectionId : undefined}
+                className="relative flex flex-col items-center"
+              >
               {/* Selection elevation & bounce wrapper */}
               <div
                 data-hero-depth={heroDepth}
@@ -659,6 +666,7 @@ export const WorldMapArchipelago = memo(function WorldMapArchipelago({
                     />
                   )}
                 </span>
+              </div>
               </div>
             </button>
           );

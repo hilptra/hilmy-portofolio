@@ -407,20 +407,74 @@ export function ScrollReveal({ children, className }: ScrollRevealProps) {
       }
     };
 
-    mm.add(`(min-width: 1024px) and ${MOTION_ALLOWED_QUERY}`, () => {
-      registerOneTimeAssembly(true);
+    const registerEnvironmentScrub = (intensity: "desktop" | "tablet") => {
+      const isDesktop = intensity === "desktop";
 
-      // Decorative background parallax (non-assembly atmospheric layer)
+      // Hero scroll-out background depth separation (never animates HeroEntrance targets)
+      const heroEnvEls = root.querySelectorAll<HTMLElement>("[data-hero-env-scrub]");
+      for (const el of heroEnvEls) {
+        gsap.fromTo(
+          el,
+          { yPercent: 0, scale: 1, opacity: 1 },
+          {
+            yPercent: isDesktop ? 14 : 8,
+            scale: isDesktop ? 1.1 : 1.05,
+            opacity: isDesktop ? 0.55 : 0.75,
+            ease: "none",
+            force3D: true,
+            scrollTrigger: {
+              trigger: root,
+              start: "top top",
+              end: "bottom top",
+              scrub: 0.65,
+              invalidateOnRefresh: true,
+            },
+          },
+        );
+        trackedRef.current.targets.add(el);
+      }
+
+      // Subtle realm backdrop depth scrub (transform only, separate from [data-parallax]).
+      // Scale stays >= 1.14 on desktop (>= 1.07 on tablet) so ±yPercent never exposes edge bleed.
+      const envScrubEls = root.querySelectorAll<HTMLElement>("[data-env-scrub]");
+      const yShift = isDesktop ? 7 : 3.5;
+      const startScale = isDesktop ? 1.18 : 1.1;
+      const endScale = isDesktop ? 1.14 : 1.07;
+
+      for (const el of envScrubEls) {
+        gsap.fromTo(
+          el,
+          { yPercent: -yShift, scale: startScale },
+          {
+            yPercent: yShift,
+            scale: endScale,
+            ease: "none",
+            force3D: true,
+            scrollTrigger: {
+              trigger: root,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.75,
+              invalidateOnRefresh: true,
+            },
+          },
+        );
+        trackedRef.current.targets.add(el);
+      }
+    };
+
+    const registerDecorativeParallax = (intensity: "desktop" | "tablet") => {
+      const factor = intensity === "desktop" ? 0.5 : 0.25;
       const parallaxEls = root.querySelectorAll<HTMLElement>("[data-parallax]");
       for (const el of parallaxEls) {
-        const shift = Number(el.dataset.parallax ?? 18);
+        const shift = Number(el.dataset.parallax ?? 28);
         if (!Number.isFinite(shift) || shift === 0) continue;
 
         gsap.fromTo(
           el,
-          { y: -shift * 0.5 },
+          { y: -shift * factor },
           {
-            y: shift * 0.5,
+            y: shift * factor,
             ease: "none",
             force3D: true,
             scrollTrigger: {
@@ -434,9 +488,24 @@ export function ScrollReveal({ children, className }: ScrollRevealProps) {
         );
         trackedRef.current.targets.add(el);
       }
+    };
+
+    mm.add(`(min-width: 1024px) and ${MOTION_ALLOWED_QUERY}`, () => {
+      registerOneTimeAssembly(true);
+      registerEnvironmentScrub("desktop");
+      registerDecorativeParallax("desktop");
     });
 
-    mm.add(`(max-width: 1023px) and ${MOTION_ALLOWED_QUERY}`, () => {
+    mm.add(
+      `(min-width: 640px) and (max-width: 1023px) and ${MOTION_ALLOWED_QUERY}`,
+      () => {
+        registerOneTimeAssembly(false);
+        registerEnvironmentScrub("tablet");
+        registerDecorativeParallax("tablet");
+      },
+    );
+
+    mm.add(`(max-width: 639px) and ${MOTION_ALLOWED_QUERY}`, () => {
       registerOneTimeAssembly(false);
     });
   }, [motionDisabled]);

@@ -52,7 +52,7 @@ export function Activity() {
             className="pixel-env-bg"
           />
           <div className="absolute inset-0 env-scrim-activity" />
-          <div data-parallax="16" className="absolute inset-0">
+          <div data-parallax="32" className="absolute inset-0">
             <span className="absolute top-16 left-[12%] w-1.5 h-1.5 bg-sunset-orange/80 animate-star-twinkle" />
             <span className="absolute top-28 right-[18%] w-2 h-2 bg-pixel-yellow/80 animate-star-twinkle" />
             <span className="hidden md:block absolute bottom-28 left-[16%] w-2 h-3 bg-sunset-orange/70 border border-midnight-navy animate-particle-bob" />

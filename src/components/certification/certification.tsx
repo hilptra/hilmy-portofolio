@@ -54,7 +54,7 @@ export function Certification() {
             className="pixel-env-bg"
           />
           <div className="absolute inset-0 env-scrim-certification" />
-          <div data-parallax="14" className="absolute inset-0">
+          <div data-parallax="28" className="absolute inset-0">
             <span className="absolute top-14 left-[14%] w-1.5 h-1.5 bg-lavender/85 animate-star-twinkle" />
             <span className="absolute top-24 right-[16%] w-2 h-2 bg-turquoise/80 animate-star-twinkle" />
             <span className="hidden md:block absolute bottom-24 left-[10%] w-2.5 h-4 bg-lavender/70 border border-warm-cream/40 animate-particle-bob" />
