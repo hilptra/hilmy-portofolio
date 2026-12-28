@@ -87,6 +87,7 @@ export function AssistantCompanion() {
       <button
         ref={triggerRef}
         type="button"
+        data-cursor="TALK"
         onClick={() => {
           setHasOpened(true);
           setOpen((prev) => !prev);

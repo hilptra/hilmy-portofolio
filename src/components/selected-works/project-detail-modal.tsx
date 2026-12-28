@@ -1,7 +1,15 @@
 "use client";
 
-import { useEffect, useRef, type MouseEvent, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type RefObject,
+} from "react";
 import type { ProjectEntry } from "@/data/projects";
+import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
 import {
   renderRpgKeywords,
   type RpgKeywordEntry,
@@ -30,26 +38,56 @@ import {
 interface ProjectDetailModalProps {
   project: ProjectEntry;
   theme: ProjectCardTheme;
+  currentPosition: number;
+  totalProjects: number;
   triggerRef: RefObject<HTMLButtonElement | null>;
   transitionClass: string;
+  onPrev?: () => void;
+  onNext?: () => void;
   onClose: () => void;
+}
+
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  const tag = target.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 }
 
 /**
  * Dynamically loaded RPG case-study dialog for Selected Works.
  * Preserves top-layer `showModal()`, Escape/backdrop closing, scrollbar width
- * compensation, and trigger focus restoration without shipping dialog markup
- * in the `/` initial bundle.
+ * compensation, trigger focus restoration, and circular Prev/Next cycling
+ * without closing/reopening the dialog.
  */
 export function ProjectDetailModal({
   project,
   theme,
+  currentPosition,
+  totalProjects,
   triggerRef,
   transitionClass,
+  onPrev,
+  onNext,
   onClose,
 }: ProjectDetailModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [hasCycled, setHasCycled] = useState(false);
+  const motionDisabled = useRpgMotionDisabled();
   const { t } = useTranslations();
+
+  const triggerPrev = useCallback(() => {
+    if (!onPrev) return;
+    setHasCycled(true);
+    onPrev();
+  }, [onPrev]);
+
+  const triggerNext = useCallback(() => {
+    if (!onNext) return;
+    setHasCycled(true);
+    onNext();
+  }, [onNext]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -76,7 +114,44 @@ export function ProjectDetailModal({
       document.body.style.overflow = prevOverflow;
       document.body.style.paddingRight = prevPaddingRight;
     };
+  }, []);
+
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (container) {
+      container.scrollTop = 0;
+    }
   }, [project.slug]);
+
+  useEffect(() => {
+    if (!onPrev && !onNext) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey ||
+        isEditableElement(event.target)
+      ) {
+        return;
+      }
+
+      if (event.key === "ArrowLeft" && onPrev) {
+        event.preventDefault();
+        triggerPrev();
+      } else if (event.key === "ArrowRight" && onNext) {
+        event.preventDefault();
+        triggerNext();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [onNext, onPrev, triggerNext, triggerPrev]);
 
   function closeDialog() {
     dialogRef.current?.close();
@@ -101,7 +176,10 @@ export function ProjectDetailModal({
       aria-labelledby="project-dialog-title"
       className="m-auto w-[calc(100%-1.5rem)] max-w-2xl rounded bg-deep-blue border-2 border-pixel-yellow text-warm-cream rpg-shadow-lg p-0 backdrop:bg-midnight-navy/80"
     >
-      <div className="flex max-h-[85dvh] flex-col gap-5 overflow-y-auto p-5 sm:p-7">
+      <div
+        ref={scrollContainerRef}
+        className="flex max-h-[85dvh] flex-col gap-5 overflow-y-auto p-5 sm:p-7"
+      >
         <div className="flex items-start justify-between gap-4 border-b border-outline-variant pb-4">
           <div className="flex flex-col gap-1">
             <p className="font-label text-label-sm uppercase text-pixel-yellow">
@@ -128,12 +206,49 @@ export function ProjectDetailModal({
           </button>
         </div>
 
+        {(onPrev || onNext) && (
+          <nav
+            aria-label={t.projects.paginationAria}
+            className="flex items-center justify-between gap-2 rounded-xs border border-outline-variant bg-midnight-navy/85 px-2.5 py-1.5"
+          >
+            <button
+              type="button"
+              onClick={triggerPrev}
+              aria-label={t.common.previous}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xs border border-turquoise/70 bg-dark-teal px-3 py-1.5 font-label text-label-sm font-semibold text-warm-cream rpg-btn-press hover:border-pixel-yellow hover:text-pixel-yellow cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
+            >
+              <span aria-hidden="true">←</span>
+              <span>{t.common.previous}</span>
+            </button>
+
+            <p
+              aria-live="polite"
+              className="font-label text-label-sm font-semibold text-pixel-yellow tabular-nums"
+            >
+              {String(currentPosition).padStart(2, "0")} /{" "}
+              {String(totalProjects).padStart(2, "0")}
+            </p>
+
+            <button
+              type="button"
+              onClick={triggerNext}
+              aria-label={t.common.next}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xs border border-turquoise/70 bg-dark-teal px-3 py-1.5 font-label text-label-sm font-semibold text-warm-cream rpg-btn-press hover:border-pixel-yellow hover:text-pixel-yellow cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
+            >
+              <span>{t.common.next}</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </nav>
+        )}
+
         <ProjectPreviewPlate
+          key={project.slug}
           project={project}
           theme={theme}
           variant="modal"
           featuredLabel={t.projects.featuredBadge}
           previewAlt={t.projects.previewAlt(project.title)}
+          animateWipe={hasCycled && !motionDisabled}
         />
 
         <dl className="grid grid-cols-1 gap-4 border-b border-outline-variant pb-4 sm:grid-cols-2">

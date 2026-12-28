@@ -5,6 +5,7 @@ import { AssistantCompanion } from "@/components/assistant/assistant-companion";
 import { Footer } from "@/components/footer/footer";
 import { GlobalVoxelClouds } from "@/components/layout/global-voxel-clouds";
 import { FloatingIronMan } from "@/components/pixel-sprites/floating-iron-man";
+import { RpgInteractiveCursorLoader } from "@/components/rpg/cursor/rpg-interactive-cursor-loader";
 import { RpgExplorationProvider } from "@/components/rpg/rpg-exploration-provider";
 import { RpgThemeScript } from "@/components/rpg/rpg-theme-script";
 import { SiteHeader } from "@/components/site-header";
@@ -36,6 +37,7 @@ export default function RpgLayout({ children }: { children: ReactNode }) {
         <Footer />
         <FloatingIronMan />
         <AssistantCompanion />
+        <RpgInteractiveCursorLoader />
       </RpgExplorationProvider>
     </div>
   );

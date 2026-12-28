@@ -15,7 +15,7 @@ export interface RpgSplitRevealProps {
 /**
  * Progressive-enhancement word-by-word reveal for Pixel RPG card and entry headings.
  * - Preserves parent semantic heading (`<h3>`, etc.) and full text for screen readers.
- * - Independent from `/professional` (uses `@/lib/rpg/reduced-motion`).
+ * - Uses `@/lib/rpg/reduced-motion` for Motion Off and reduced-motion gating.
  * - Single `IntersectionObserver` (`once`) per instance; zero RAF, zero timers.
  */
 export function RpgSplitReveal({

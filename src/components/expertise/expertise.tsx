@@ -28,11 +28,12 @@ export function Expertise() {
           fill
           unoptimized
           sizes="100vw"
+          data-env-scrub
           className="pixel-env-bg"
         />
         <div className="absolute inset-0 env-scrim-skills" />
         <div className="relative h-2 w-full bg-dark-indigo border-b-2 border-outline-variant/60" />
-        <div data-parallax="18" className="container-page flex items-start justify-between opacity-80">
+        <div data-parallax="34" className="container-page flex items-start justify-between opacity-80">
           <div className="flex flex-col items-center">
             <span className="w-0.5 h-6 bg-outline" />
             <span className="w-5 h-3 bg-pixel-yellow border border-midnight-navy" />

@@ -60,6 +60,7 @@ function ProjectShowcaseCard({
         <span aria-hidden="true" className="rpg-tilt-highlight" />
         <button
           type="button"
+          data-cursor="OPEN"
           onMouseEnter={preloadProjectModal}
           onFocus={preloadProjectModal}
           onClick={(event) => onOpen(project.slug, event)}
@@ -179,6 +180,26 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
     setActiveSlug(null);
   }, []);
 
+  const handlePrevProject = useCallback(() => {
+    if (projects.length <= 1) return;
+    setActiveSlug((prevSlug) => {
+      const idx = projects.findIndex((p) => p.slug === prevSlug);
+      const current = idx >= 0 ? idx : 0;
+      const nextIdx = (current - 1 + projects.length) % projects.length;
+      return projects[nextIdx]?.slug ?? prevSlug;
+    });
+  }, [projects]);
+
+  const handleNextProject = useCallback(() => {
+    if (projects.length <= 1) return;
+    setActiveSlug((prevSlug) => {
+      const idx = projects.findIndex((p) => p.slug === prevSlug);
+      const current = idx >= 0 ? idx : 0;
+      const nextIdx = (current + 1) % projects.length;
+      return projects[nextIdx]?.slug ?? prevSlug;
+    });
+  }, [projects]);
+
   const transitionClass = motionPaused
     ? "transition-none"
     : "transition-colors duration-120";
@@ -254,8 +275,12 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
         <ProjectDetailModal
           project={activeProject}
           theme={activeTheme}
+          currentPosition={activeIndex + 1}
+          totalProjects={projects.length}
           triggerRef={triggerRef}
           transitionClass={transitionClass}
+          onPrev={projects.length > 1 ? handlePrevProject : undefined}
+          onNext={projects.length > 1 ? handleNextProject : undefined}
           onClose={handleCloseModal}
         />
       )}

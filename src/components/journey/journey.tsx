@@ -51,11 +51,12 @@ export function Journey() {
           fill
           unoptimized
           sizes="100vw"
+          data-env-scrub
           className="pixel-env-bg"
         />
         <div className="absolute inset-0 env-scrim-quests" />
         <div
-          data-parallax="14"
+          data-parallax="30"
           className="absolute inset-x-0 bottom-0 container-page flex items-end justify-between opacity-50"
         >
           <div className="hidden md:flex items-end gap-2">

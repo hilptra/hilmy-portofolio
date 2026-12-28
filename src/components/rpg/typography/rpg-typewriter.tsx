@@ -22,7 +22,7 @@ export interface RpgTypewriterProps {
 
 /**
  * Continuous cycling typewriter for Pixel RPG Hero subtitle.
- * - Independent from `/professional` (uses `@/lib/rpg/reduced-motion`).
+ * - Uses `@/lib/rpg/reduced-motion` for Motion Off and reduced-motion gating.
  * - Single chained `setTimeout` state machine; zero permanent RAF.
  * - Direct `textContent` updates with `inline-grid` sizer to prevent CLS.
  * - Pauses timer & caret blink when `document.visibilityState === "hidden"` or

@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRpgTilt } from "@/components/rpg/motion/use-rpg-tilt";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
-import { gsap } from "@/lib/motion/gsap";
+import { gsap, ScrollTrigger } from "@/lib/motion/gsap";
 import {
   MOTION_ALLOWED_QUERY,
   MOTION_EASE,
@@ -65,9 +66,113 @@ const questTheme: Record<
   },
 };
 
-const TRIGGER_VIEWPORT_RATIO = 0.6;
+const QUEST_RAIL_START = "top 68%";
+const QUEST_RAIL_END = "bottom 68%";
 const QUEST_REVEAL_START = "top 85%";
 const QUEST_REVEAL_DURATION = 0.55;
+
+function JourneyQuestCard({
+  entry,
+  theme,
+  isExpanded,
+  transitionClass,
+  inspectLabel,
+  hideLabel,
+  onToggle,
+}: {
+  entry: JourneyEntry;
+  theme: (typeof questTheme)[JourneyType];
+  isExpanded: boolean;
+  transitionClass: string;
+  inspectLabel: string;
+  hideLabel: string;
+  onToggle: () => void;
+}) {
+  const cardRef = useRef<HTMLElement>(null);
+
+  useRpgTilt(cardRef, { maxTilt: 2 });
+
+  return (
+    <article
+      ref={cardRef}
+      className={`w-full rounded bg-deep-blue border-2 ${theme.cardBorder} rpg-shadow rpg-tilt-card p-4 sm:p-5 flex flex-col gap-3 ${transitionClass}`}
+    >
+      <span aria-hidden="true" className="rpg-tilt-highlight" />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-label text-label-sm text-pixel-yellow">
+            #{entry.index}
+          </span>
+          <span
+            className={`px-2 py-0.5 rounded-xs font-label text-[11px] font-semibold ${
+              entry.featured
+                ? theme.badgeBg
+                : "bg-deep-blue border border-turquoise/70 text-turquoise"
+            }`}
+          >
+            {entry.status}
+          </span>
+        </div>
+
+        <span className="font-label text-label-sm text-on-surface-variant tabular-nums">
+          {entry.period ?? entry.status}
+        </span>
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <span className={`font-label text-label-sm ${theme.orgText}`}>
+          {entry.organization}
+        </span>
+        <h3 className="font-headline text-headline-lg font-semibold text-warm-cream">
+          <RpgSplitReveal>{entry.title}</RpgSplitReveal>
+        </h3>
+        <p className="font-body text-body-sm sm:text-body-md text-on-surface-variant text-pretty">
+          <RpgBlurReveal>{entry.description}</RpgBlurReveal>
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-outline-variant/70">
+        <div className="flex flex-wrap gap-1.5">
+          <span
+            className={`px-2 py-0.5 rounded-xs bg-dark-teal border font-label text-[11px] ${theme.tagBorder}`}
+          >
+            {entry.type}
+          </span>
+          <span className="px-2 py-0.5 rounded-xs bg-dark-teal border border-sky-blue/60 font-label text-[11px] text-sky-blue">
+            {entry.status}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          aria-expanded={isExpanded}
+          onClick={onToggle}
+          className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1 rounded-sm bg-midnight-navy text-warm-cream border border-outline-variant hover:border-pixel-yellow active:translate-y-px font-label text-label-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
+        >
+          <span>{isExpanded ? hideLabel : inspectLabel}</span>
+          <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>
+        </button>
+      </div>
+
+      {isExpanded && (
+        <ul className="border-t border-outline-variant pt-2.5 flex flex-col gap-1.5">
+          {entry.details.map((detail) => (
+            <li
+              key={detail}
+              className="flex items-start gap-2 font-body text-body-sm text-on-surface-variant"
+            >
+              <span
+                aria-hidden="true"
+                className="mt-2 w-1.5 h-1.5 shrink-0 bg-turquoise"
+              />
+              <span>{detail}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </article>
+  );
+}
 
 export function JourneyTimeline({ entries }: JourneyTimelineProps) {
   const [selectedId, setSelectedId] = useState<string>(entries[0]?.id ?? "");
@@ -80,21 +185,45 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
   const motionDisabled = motionPaused || reducedMotion;
   const mmRef = useRef<gsap.MatchMedia | null>(null);
   const trackedCardsRef = useRef<HTMLElement[]>([]);
+  const railRefreshRafRef = useRef<number>(0);
   const { t } = useTranslations();
 
   // Reserve full GSAP context revert for unmount/Strict Mode only so Motion Off
   // toggles do not run synchronous revert + getComputedStyle across cards.
   useIsomorphicLayoutEffect(() => {
     return () => {
+      if (railRefreshRafRef.current !== 0) {
+        window.cancelAnimationFrame(railRefreshRafRef.current);
+        railRefreshRafRef.current = 0;
+      }
       mmRef.current?.revert();
       mmRef.current = null;
       trackedCardsRef.current = [];
     };
   }, []);
 
+  // Re-sync ScrollTrigger rail geometry when accordion state expands/collapses
+  useEffect(() => {
+    if (motionDisabled) return;
+    if (typeof window === "undefined" || railRefreshRafRef.current !== 0) return;
+    railRefreshRafRef.current = window.requestAnimationFrame(() => {
+      railRefreshRafRef.current = 0;
+      ScrollTrigger.refresh();
+    });
+  }, [selectedId, motionDisabled]);
+
   useIsomorphicLayoutEffect(() => {
     const timeline = timelineRef.current;
+    const line = lineRef.current;
     if (!timeline) return;
+
+    const setAllNodesCompleted = () => {
+      for (const node of nodeRefs.current) {
+        if (node && node.dataset.state !== "completed") {
+          node.dataset.state = "completed";
+        }
+      }
+    };
 
     if (motionDisabled) {
       if (mmRef.current) {
@@ -105,14 +234,12 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
         clearTimelineCardStyles(trackedCardsRef.current);
         trackedCardsRef.current = [];
       }
+      if (line) {
+        line.style.transform = "scaleY(1)";
+      }
+      setAllNodesCompleted();
       return;
     }
-
-    const unrevealedCards = cardRefs.current.filter(
-      (card): card is HTMLElement =>
-        card !== null && card.dataset.questRevealed !== "true",
-    );
-    if (unrevealedCards.length === 0) return;
 
     if (mmRef.current) {
       mmRef.current.kill();
@@ -163,113 +290,87 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
       });
     };
 
+    const registerProgressRail = () => {
+      if (!line) return;
+      const thresholds: number[] = [];
+
+      const computeThresholds = () => {
+        const tlRect = timeline.getBoundingClientRect();
+        const total = tlRect.height;
+        thresholds.length = 0;
+        for (let i = 0; i < entries.length; i++) {
+          const node = nodeRefs.current[i];
+          if (!node || total <= 0) {
+            thresholds.push((i + 0.5) / Math.max(1, entries.length));
+            continue;
+          }
+          const nodeRect = node.getBoundingClientRect();
+          const ratio =
+            (nodeRect.top + nodeRect.height / 2 - tlRect.top) / total;
+          thresholds.push(Math.min(0.98, Math.max(0.01, ratio)));
+        }
+      };
+
+      const syncNodesByProgress = (progress: number) => {
+        let lastPassedIdx = -1;
+        for (let i = 0; i < thresholds.length; i++) {
+          if (progress >= thresholds[i]) {
+            lastPassedIdx = i;
+          }
+        }
+
+        for (let i = 0; i < entries.length; i++) {
+          const node = nodeRefs.current[i];
+          if (!node) continue;
+          const nextState =
+            progress >= 0.995 || i < lastPassedIdx
+              ? "completed"
+              : i === lastPassedIdx
+                ? "active"
+                : "upcoming";
+          if (node.dataset.state !== nextState) {
+            node.dataset.state = nextState;
+          }
+        }
+      };
+
+      computeThresholds();
+
+      gsap.fromTo(
+        line,
+        { scaleY: 0 },
+        {
+          scaleY: 1,
+          ease: "none",
+          force3D: true,
+          scrollTrigger: {
+            trigger: timeline,
+            start: QUEST_RAIL_START,
+            end: QUEST_RAIL_END,
+            scrub: 0.35,
+            invalidateOnRefresh: true,
+            onRefresh: (self) => {
+              computeThresholds();
+              syncNodesByProgress(self.progress);
+            },
+            onUpdate: (self) => {
+              syncNodesByProgress(self.progress);
+            },
+          },
+        },
+      );
+    };
+
     mm.add(`(min-width: 1024px) and ${MOTION_ALLOWED_QUERY}`, () => {
       registerCardReveals(true);
+      registerProgressRail();
     });
 
     mm.add(`(max-width: 1023px) and ${MOTION_ALLOWED_QUERY}`, () => {
       registerCardReveals(false);
+      registerProgressRail();
     });
-  }, [motionDisabled]);
-
-  useEffect(() => {
-    const timeline = timelineRef.current;
-    const line = lineRef.current;
-    if (!timeline || !line) return;
-
-    let rafId: number | null = null;
-
-    const syncNodes = (
-      triggerY: number,
-      progress: number,
-      instantFill: boolean,
-    ) => {
-      if (instantFill) {
-        for (const node of nodeRefs.current) {
-          if (node) node.dataset.state = "completed";
-        }
-        return;
-      }
-
-      let lastPassedIdx = -1;
-      const centers: number[] = [];
-
-      for (let i = 0; i < entries.length; i++) {
-        const node = nodeRefs.current[i];
-        if (!node) {
-          centers.push(Infinity);
-          continue;
-        }
-        const rect = node.getBoundingClientRect();
-        const centerY = rect.top + rect.height / 2;
-        centers.push(centerY);
-        if (centerY <= triggerY) {
-          lastPassedIdx = i;
-        }
-      }
-
-      for (let i = 0; i < entries.length; i++) {
-        const node = nodeRefs.current[i];
-        if (!node) continue;
-        if (progress >= 0.995 || i < lastPassedIdx) {
-          node.dataset.state = "completed";
-        } else if (i === lastPassedIdx) {
-          node.dataset.state = "active";
-        } else {
-          node.dataset.state = "upcoming";
-        }
-      }
-    };
-
-    const updateProgress = () => {
-      rafId = null;
-
-      if (motionPaused || reducedMotion) {
-        line.style.transform = "scaleY(1)";
-        syncNodes(0, 1, true);
-        return;
-      }
-
-      const rect = timeline.getBoundingClientRect();
-      const total = rect.height;
-      if (total <= 0) {
-        line.style.transform = "scaleY(0)";
-        syncNodes(0, 0, false);
-        return;
-      }
-
-      const triggerY = window.innerHeight * TRIGGER_VIEWPORT_RATIO;
-      const raw = (triggerY - rect.top) / total;
-      const progress = Math.min(1, Math.max(0, raw));
-      line.style.transform = `scaleY(${progress.toFixed(4)})`;
-      syncNodes(triggerY, progress, false);
-    };
-
-    const scheduleUpdate = () => {
-      if (rafId !== null) return;
-      rafId = window.requestAnimationFrame(updateProgress);
-    };
-
-    scheduleUpdate();
-
-    window.addEventListener("scroll", scheduleUpdate, { passive: true });
-    window.addEventListener("resize", scheduleUpdate, { passive: true });
-
-    let resizeObserver: ResizeObserver | null = null;
-    if ("ResizeObserver" in window) {
-      resizeObserver = new ResizeObserver(scheduleUpdate);
-      resizeObserver.observe(timeline);
-    }
-
-    return () => {
-      if (rafId !== null) {
-        window.cancelAnimationFrame(rafId);
-      }
-      resizeObserver?.disconnect();
-      window.removeEventListener("scroll", scheduleUpdate);
-      window.removeEventListener("resize", scheduleUpdate);
-    };
-  }, [entries.length, motionPaused, reducedMotion]);
+  }, [entries.length, motionDisabled]);
 
   const transitionClass = motionPaused
     ? "transition-none"
@@ -324,94 +425,37 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
                 }}
                 data-state="upcoming"
                 aria-hidden="true"
-                className={`relative z-10 flex size-4 rounded-xs border-2 ${transitionClass} data-[state=upcoming]:bg-deep-blue data-[state=upcoming]:border-outline-variant data-[state=active]:bg-pixel-yellow data-[state=active]:border-warm-cream data-[state=active]:shadow-[0_0_0_3px_var(--glow-candy)] data-[state=completed]:bg-turquoise data-[state=completed]:border-warm-cream`}
-              />
+                className={`group/node relative z-10 flex size-4 items-center justify-center rounded-xs border-2 ${
+                  motionPaused
+                    ? "transition-none"
+                    : "transition-[transform,background-color,border-color,opacity,box-shadow] duration-150"
+                } data-[state=upcoming]:scale-90 data-[state=upcoming]:opacity-75 data-[state=upcoming]:bg-deep-blue data-[state=upcoming]:border-outline-variant data-[state=active]:scale-125 data-[state=active]:opacity-100 data-[state=active]:bg-pixel-yellow data-[state=active]:border-warm-cream data-[state=active]:shadow-[0_0_0_3px_var(--glow-candy)] data-[state=completed]:scale-100 data-[state=completed]:opacity-100 data-[state=completed]:bg-turquoise data-[state=completed]:border-warm-cream`}
+              >
+                <span className="size-1.5 rounded-none bg-midnight-navy opacity-0 transition-opacity duration-120 group-data-[state=active]/node:opacity-100 group-data-[state=completed]/node:opacity-100" />
+              </span>
             </div>
 
             {/* Compact Quest Card (alternating left/right on md+, right on mobile) */}
-            <article
+            <div
               ref={(el) => {
                 cardRefs.current[idx] = el;
               }}
               className={`col-start-2 md:row-start-1 ${
                 isLeft ? "md:col-start-1" : "md:col-start-3"
-              } rounded bg-deep-blue border-2 ${theme.cardBorder} rpg-shadow p-4 sm:p-5 flex flex-col gap-3 ${transitionClass}`}
+              } flex`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-label text-label-sm text-pixel-yellow">
-                    #{entry.index}
-                  </span>
-                  <span
-                    className={`px-2 py-0.5 rounded-xs font-label text-[11px] font-semibold ${
-                      entry.featured
-                        ? theme.badgeBg
-                        : "bg-deep-blue border border-turquoise/70 text-turquoise"
-                    }`}
-                  >
-                    {entry.status}
-                  </span>
-                </div>
-
-                <span className="font-label text-label-sm text-on-surface-variant tabular-nums">
-                  {entry.period ?? entry.status}
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-1">
-                <span className={`font-label text-label-sm ${theme.orgText}`}>
-                  {entry.organization}
-                </span>
-                <h3 className="font-headline text-headline-lg font-semibold text-warm-cream">
-                  <RpgSplitReveal>{entry.title}</RpgSplitReveal>
-                </h3>
-                <p className="font-body text-body-sm sm:text-body-md text-on-surface-variant text-pretty">
-                  <RpgBlurReveal>{entry.description}</RpgBlurReveal>
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-outline-variant/70">
-                <div className="flex flex-wrap gap-1.5">
-                  <span
-                    className={`px-2 py-0.5 rounded-xs bg-dark-teal border font-label text-[11px] ${theme.tagBorder}`}
-                  >
-                    {entry.type}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-xs bg-dark-teal border border-sky-blue/60 font-label text-[11px] text-sky-blue">
-                    {entry.status}
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  aria-expanded={isExpanded}
-                  onClick={() =>
-                    setSelectedId((prev) => (prev === entry.id ? "" : entry.id))
-                  }
-                  className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1 rounded-sm bg-midnight-navy text-warm-cream border border-outline-variant hover:border-pixel-yellow font-label text-label-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
-                >
-                  <span>{isExpanded ? t.journey.hideLog : t.journey.inspectLog}</span>
-                  <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>
-                </button>
-              </div>
-
-              {isExpanded && (
-                <ul className="border-t border-outline-variant pt-2.5 flex flex-col gap-1.5">
-                  {entry.details.map((detail) => (
-                    <li
-                      key={detail}
-                      className="flex items-start gap-2 font-body text-body-sm text-on-surface-variant"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="mt-2 w-1.5 h-1.5 shrink-0 bg-turquoise"
-                      />
-                      <span>{detail}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </article>
+              <JourneyQuestCard
+                entry={entry}
+                theme={theme}
+                isExpanded={isExpanded}
+                transitionClass={transitionClass}
+                inspectLabel={t.journey.inspectLog}
+                hideLabel={t.journey.hideLog}
+                onToggle={() =>
+                  setSelectedId((prev) => (prev === entry.id ? "" : entry.id))
+                }
+              />
+            </div>
           </div>
         );
       })}

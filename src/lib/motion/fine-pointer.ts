@@ -50,7 +50,7 @@ function getServerSnapshot(): boolean {
 /**
  * Reactive `(hover: hover) and (pointer: fine)` hook backed by a single shared
  * `MediaQueryList` listener so interactive effects can skip mouse-only listeners
- * on touch devices without pulling GSAP/Professional dependencies into `/`.
+ * on touch devices without pulling heavy GSAP listeners into `/`.
  */
 export function useFinePointer(): boolean {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);

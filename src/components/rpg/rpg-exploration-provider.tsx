@@ -16,7 +16,6 @@ import { createPortal } from "react-dom";
 import {
   getHiddenCollectibles,
   getRpgQuests,
-  getWorldLocations,
 } from "@/data/i18n/rpg-content";
 import { navItems, type SectionId } from "@/data/navigation";
 import type { HiddenCollectible, RpgQuest } from "@/data/rpg-exploration";
@@ -47,6 +46,7 @@ interface RpgExplorationContextValue {
   openWorldMap: () => void;
   closeWorldMap: () => void;
   lockRealm: (sectionId: SectionId) => void;
+  triggerWarpPulse: () => void;
   resetProgress: () => void;
 }
 
@@ -66,6 +66,7 @@ type ExplorationToastItem = ToastInput & {
 };
 
 const MAX_VISIBLE_TOASTS = 2;
+const WARP_PULSE_DURATION_MS = 240;
 const TOAST_STAY_MS = 3100;
 const TOAST_EXIT_MS = 180;
 
@@ -84,7 +85,6 @@ export function useRpgExploration(): RpgExplorationContextValue {
 }
 
 const VALID_SECTION_SET = new Set<string>(navItems.map((item) => item.id));
-const REALM_BANNER_MS = 1900;
 const SCROLL_IDLE_RELEASE_MS = 140;
 const SCROLL_LOCK_MAX_MS = 1400;
 const SCROLL_KEYS = new Set([
@@ -139,9 +139,10 @@ export function RpgExplorationProvider({
   const { locale, t } = useTranslations();
 
   const [activeSection, setActiveSection] = useState<SectionId>("home");
-  const [enteringRealm, setEnteringRealm] = useState<SectionId | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
   const [hasOpenedMap, setHasOpenedMap] = useState(false);
+  const [warpPulseKey, setWarpPulseKey] = useState(0);
+  const warpPulseTimerRef = useRef<number | null>(null);
   const [toasts, setToasts] = useState<ExplorationToastItem[]>([]);
   const isClient = useSyncExternalStore(
     () => () => {},
@@ -150,10 +151,6 @@ export function RpgExplorationProvider({
   );
 
   const motionReducedRef = useRef(false);
-  const mapOpenRef = useRef(false);
-  const hasObservedRef = useRef(false);
-  const prevRealmRef = useRef<SectionId>("home");
-  const realmBannerTimerRef = useRef<number | null>(null);
   const lockedRealmRef = useRef<{ id: SectionId } | null>(null);
   const startLockRef = useRef<(id: SectionId) => void>(() => {});
   const nextKeyRef = useRef(1);
@@ -164,10 +161,6 @@ export function RpgExplorationProvider({
   useEffect(() => {
     motionReducedRef.current = motionReduced;
   }, [motionReduced]);
-
-  useEffect(() => {
-    mapOpenRef.current = mapOpen;
-  }, [mapOpen]);
 
   const clearToastTimers = useCallback((key: number) => {
     const timers = timersMapRef.current.get(key);
@@ -263,37 +256,6 @@ export function RpgExplorationProvider({
     }
   }, [toasts, motionReduced, clearToastTimers, startToastExit]);
 
-  // Track active realm transitions cleanly after initial mount
-  useEffect(() => {
-    if (!hasObservedRef.current) {
-      prevRealmRef.current = activeSection;
-      return;
-    }
-    if (prevRealmRef.current === activeSection) return;
-    prevRealmRef.current = activeSection;
-
-    if (realmBannerTimerRef.current !== null) {
-      window.clearTimeout(realmBannerTimerRef.current);
-      realmBannerTimerRef.current = null;
-    }
-
-    if (mapOpenRef.current || activeSection === "home") {
-      return;
-    }
-
-    const showTimer = window.setTimeout(() => {
-      setEnteringRealm(activeSection);
-      realmBannerTimerRef.current = window.setTimeout(() => {
-        setEnteringRealm(null);
-        realmBannerTimerRef.current = null;
-      }, REALM_BANNER_MS);
-    }, 0);
-
-    return () => {
-      window.clearTimeout(showTimer);
-    };
-  }, [activeSection]);
-
   // Hydrate stores, subscribe to newly unlocked quests & artifacts, and observe all 8 sections
   useEffect(() => {
     const cleanupLocale = hydrateLocaleStore();
@@ -382,7 +344,6 @@ export function RpgExplorationProvider({
 
     const startLock = (id: SectionId) => {
       if (!VALID_SECTION_SET.has(id)) return;
-      hasObservedRef.current = true;
       setActiveSection((prev) => (prev === id ? prev : id));
       discoverSection(id);
 
@@ -416,7 +377,6 @@ export function RpgExplorationProvider({
         if (fromHashChange) {
           startLock(hash as SectionId);
         } else {
-          hasObservedRef.current = true;
           setActiveSection(hash as SectionId);
           discoverSection(hash as SectionId);
         }
@@ -441,7 +401,6 @@ export function RpgExplorationProvider({
         if (!lockedRealmRef.current) {
           syncActiveRealm();
         }
-        hasObservedRef.current = true;
       },
       { threshold: 0, rootMargin: "-20% 0px -50% 0px" },
     );
@@ -529,10 +488,6 @@ export function RpgExplorationProvider({
       cleanupStorage();
       cleanupTheme();
       cleanupLocale();
-      if (realmBannerTimerRef.current !== null) {
-        window.clearTimeout(realmBannerTimerRef.current);
-        realmBannerTimerRef.current = null;
-      }
       timersMap.forEach((entry) => {
         if (entry.stay !== undefined) window.clearTimeout(entry.stay);
         if (entry.exit !== undefined) window.clearTimeout(entry.exit);
@@ -548,6 +503,28 @@ export function RpgExplorationProvider({
   const closeWorldMap = useCallback(() => setMapOpen(false), []);
   const lockRealm = useCallback((sectionId: SectionId) => {
     startLockRef.current(sectionId);
+  }, []);
+
+  const triggerWarpPulse = useCallback(() => {
+    if (motionReduced) return;
+    if (warpPulseTimerRef.current !== null) {
+      window.clearTimeout(warpPulseTimerRef.current);
+      warpPulseTimerRef.current = null;
+    }
+    setWarpPulseKey((k) => k + 1);
+    warpPulseTimerRef.current = window.setTimeout(() => {
+      setWarpPulseKey(0);
+      warpPulseTimerRef.current = null;
+    }, WARP_PULSE_DURATION_MS);
+  }, [motionReduced]);
+
+  useEffect(() => {
+    return () => {
+      if (warpPulseTimerRef.current !== null) {
+        window.clearTimeout(warpPulseTimerRef.current);
+        warpPulseTimerRef.current = null;
+      }
+    };
   }, []);
 
   const handleResetProgress = useCallback(() => {
@@ -568,6 +545,7 @@ export function RpgExplorationProvider({
       openWorldMap,
       closeWorldMap,
       lockRealm,
+      triggerWarpPulse,
       resetProgress: handleResetProgress,
     }),
     [
@@ -577,6 +555,7 @@ export function RpgExplorationProvider({
       openWorldMap,
       closeWorldMap,
       lockRealm,
+      triggerWarpPulse,
       handleResetProgress,
     ],
   );
@@ -586,15 +565,6 @@ export function RpgExplorationProvider({
     () => getHiddenCollectibles(locale),
     [locale],
   );
-  const localizedLocations = useMemo(
-    () => getWorldLocations(locale),
-    [locale],
-  );
-  const activeEnteringLocation =
-    !mapOpen && enteringRealm
-      ? (localizedLocations.find((loc) => loc.id === enteringRealm) ?? null)
-      : null;
-
   // Render viewport-fixed compact toast stack via Portal so section scroll never affects position
   const visibleToasts = toasts.slice(-MAX_VISIBLE_TOASTS);
 
@@ -602,30 +572,15 @@ export function RpgExplorationProvider({
     <RpgExplorationContext.Provider value={contextValue}>
       {children}
 
-      {/* Subtle Realm Transition Indicator (non-blocking top-center HUD banner below sticky header) */}
       {isClient &&
-        activeEnteringLocation &&
+        warpPulseKey > 0 &&
+        !motionReduced &&
         createPortal(
           <div
+            key={warpPulseKey}
             aria-hidden="true"
-            className={`${fontVariableClass} pointer-events-none fixed inset-x-0 top-[calc(var(--header-height)+0.5rem)] z-35 flex justify-center px-4`}
-          >
-            <div
-              key={activeEnteringLocation.id}
-              className={`inline-flex items-center gap-2 rounded-xs border border-turquoise/70 bg-midnight-navy/95 px-3 py-1 rpg-shadow ${
-                motionReduced ? "" : "animate-quest-toast-in"
-              }`}
-            >
-              <span className="size-1.5 bg-pixel-yellow shrink-0" />
-              <span className="font-label text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.12em] text-turquoise">
-                {t.rpg.enteringRealmLabel}
-              </span>
-              <span className="text-outline-variant text-[10px]">{"//"}</span>
-              <span className="font-display text-xs sm:text-sm text-warm-cream whitespace-nowrap">
-                {activeEnteringLocation.code} {activeEnteringLocation.name}
-              </span>
-            </div>
-          </div>,
+            className={`${fontVariableClass} rpg-warp-pulse pointer-events-none fixed inset-0 z-50`}
+          />,
           document.body,
         )}
 

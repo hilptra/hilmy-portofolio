@@ -54,7 +54,11 @@ export function ProjectPreviewPlate({
   animateWipe = false,
 }: ProjectPreviewPlateProps) {
   const isModal = variant === "modal";
-  const shouldWipe = animateWipe && !isModal;
+  const wipeClass = animateWipe
+    ? isModal
+      ? "rpg-plate-wipe-stepped"
+      : "rpg-plate-wipe"
+    : "";
 
   if (project.previewImage) {
     return (
@@ -63,9 +67,7 @@ export function ProjectPreviewPlate({
           isModal ? "rounded-sm border-2 max-h-85" : ""
         }`}
       >
-        <div
-          className={`relative h-full w-full ${shouldWipe ? "rpg-plate-wipe" : ""}`}
-        >
+        <div className={`relative h-full w-full ${wipeClass}`}>
           <Image
             src={project.previewImage}
             alt={previewAlt}
@@ -132,9 +134,7 @@ export function ProjectPreviewPlate({
       </div>
 
       {/* Center visual title / focus */}
-      <div
-        className={`my-auto py-2 flex flex-col gap-1 ${shouldWipe ? "rpg-plate-wipe" : ""}`}
-      >
+      <div className={`my-auto py-2 flex flex-col gap-1 ${wipeClass}`}>
         <p
           className={`font-display text-warm-cream ${
             isModal ? "text-headline-lg sm:text-display-md" : "text-headline-md"

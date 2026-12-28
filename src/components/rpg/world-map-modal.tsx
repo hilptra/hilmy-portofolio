@@ -461,7 +461,7 @@ export const WorldMapModal = memo(function WorldMapModal({
   onResetProgress,
 }: WorldMapModalProps) {
   const globalMotionPaused = useGlobalMotionPaused();
-  const { activeSection, lockRealm } = useRpgExploration();
+  const { activeSection, lockRealm, triggerWarpPulse } = useRpgExploration();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const pendingScrollTargetRef = useRef<SectionId | null>(null);
@@ -516,6 +516,7 @@ export const WorldMapModal = memo(function WorldMapModal({
       const targetEl = document.getElementById(targetId);
       if (targetEl) {
         lockRealm(targetId);
+        triggerWarpPulse();
         const motionAllowed =
           !globalMotionPaused && !getRpgReducedMotionSnapshot();
         targetEl.scrollIntoView({
