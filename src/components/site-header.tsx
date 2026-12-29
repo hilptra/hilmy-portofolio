@@ -148,21 +148,17 @@ export function SiteHeader() {
   return (
     <header
       ref={headerRef}
-      style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))" }}
-      className="pointer-events-none fixed top-0 inset-x-0 z-40 px-2 sm:px-4 lg:px-6"
+      className={`sticky top-0 z-40 border-b-2 ${
+        motionPaused
+          ? "transition-none"
+          : "transition-[background-color,border-color,box-shadow] duration-200"
+      } ${
+        scrolled
+          ? "border-turquoise/60 bg-deep-blue/98 shadow-[0_4px_16px_var(--header-shadow-color)]"
+          : "border-turquoise/35 bg-midnight-navy/92"
+      }`}
     >
-      <div
-        className={`pointer-events-auto relative mx-auto w-full rounded-sm border-2 ${
-          motionPaused
-            ? "transition-none"
-            : "transition-[background-color,border-color,box-shadow] duration-200"
-        } ${
-          scrolled
-            ? "border-turquoise/65 bg-deep-blue/88 shadow-[0_4px_16px_var(--header-shadow-color)]"
-            : "border-turquoise/30 bg-midnight-navy/38"
-        }`}
-      >
-        <div className="flex h-14 sm:h-15 w-full items-center justify-between gap-2 xl:gap-3 2xl:gap-4 px-3 sm:px-5">
+      <div className="container-page flex h-16 w-full items-center justify-between gap-2 xl:gap-3 2xl:gap-4">
         {/* Left — Brand */}
         <a
           href="#home"
@@ -213,7 +209,7 @@ export function SiteHeader() {
                 href={`#${item.id}`}
                 aria-current={isActive ? "location" : undefined}
                 onClick={() => lockSection(item.id)}
-                className={`relative rounded-xs px-2 2xl:px-3 py-1.5 font-label text-label-md font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise after:pointer-events-none after:absolute after:inset-x-2 2xl:after:inset-x-2.5 after:bottom-0 after:h-0.5 after:origin-center ${motionClass} ${stateClass}`}
+                className={`relative rounded-xs px-1.5 2xl:px-3 py-1.5 font-label text-label-md font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise after:pointer-events-none after:absolute after:inset-x-1.5 2xl:after:inset-x-2.5 after:bottom-0 after:h-0.5 after:origin-center ${motionClass} ${stateClass}`}
               >
                 {t.header.navLabels[item.id]}
               </a>
@@ -366,7 +362,7 @@ export function SiteHeader() {
       <div
         id="mobile-menu"
         aria-hidden={!open}
-        className={`absolute inset-x-0 top-full mt-1.5 z-40 grid rounded-sm border-2 bg-midnight-navy/95 shadow-[0_8px_24px_var(--header-shadow-color)] xl:hidden ${
+        className={`absolute inset-x-0 top-full z-40 grid border-b-2 bg-midnight-navy/98 shadow-[0_8px_24px_var(--header-shadow-color)] xl:hidden ${
           motionPaused
             ? "transition-none"
             : "transition-[grid-template-rows,opacity,visibility] duration-150 ease-out"
@@ -489,7 +485,6 @@ export function SiteHeader() {
             </ul>
           </nav>
         </div>
-      </div>
       </div>
     </header>
   );

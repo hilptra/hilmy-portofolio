@@ -713,27 +713,28 @@ html:has(.rpg-shell)[data-theme="pink"] .env-scrim-contact {
   );
 }
 
-/* Full-Bleed RPG World Container (overrides shared 1200px cap inside .rpg-shell only) */
+/* RPG World Container: generous horizontal margins clearing corner companions on desktop */
 .rpg-shell .container-page {
-  max-width: none;
+  max-width: 90rem; /* 1440px cap keeps wide desktop compositions proportional */
+  margin-inline: auto;
   padding-inline: 1rem;
 }
 
 @media (min-width: 640px) {
   .rpg-shell .container-page {
-    padding-inline: 1.5rem;
+    padding-inline: 2rem;
   }
 }
 
 @media (min-width: 1024px) {
   .rpg-shell .container-page {
-    padding-inline: 2.5rem;
+    padding-inline: 5.5rem; /* 88px: clears bottom-left AI Pixel (80px) & bottom-right Iron Man (80px) */
   }
 }
 
 @media (min-width: 1440px) {
   .rpg-shell .container-page {
-    padding-inline: 3rem;
+    padding-inline: 6rem; /* 96px inner padding; at 1440px content = 1248px, at 1536px margin = 144px, at 1920px margin = 336px */
   }
 }
 
