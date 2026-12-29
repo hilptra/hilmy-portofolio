@@ -151,20 +151,19 @@ export function HeroIslandStage() {
 
   return (
     <div
-      className={`col-span-12 lg:col-span-6 flex flex-col items-center lg:items-stretch ${
+      data-hero-story-stage
+      className={`col-span-12 lg:col-span-6 lg:-mt-2 flex flex-col items-center lg:items-stretch ${
         motionDisabled ? "is-paused" : ""
       }`}
     >
-      <div data-hero-story-stage className="w-full">
-        <WorldMapArchipelago
-          variant="hero"
-          selectedId={selectedId}
-          currentRealmId={activeSection}
-          visitedSet={visitedSet}
-          reducedMotion={motionDisabled}
-          onSelect={handleSelectRealm}
-        />
-      </div>
+      <WorldMapArchipelago
+        variant="hero"
+        selectedId={selectedId}
+        currentRealmId={activeSection}
+        visitedSet={visitedSet}
+        reducedMotion={motionDisabled}
+        onSelect={handleSelectRealm}
+      />
     </div>
   );
 }
