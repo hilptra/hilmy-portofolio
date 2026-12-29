@@ -9,6 +9,7 @@ import { useRpgTilt } from "@/components/rpg/motion/use-rpg-tilt";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useDocumentVisible } from "@/lib/motion/global-motion";
 import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
+import { usePortfolioTheme } from "@/lib/theme/theme-store";
 
 const RpgLiquidBlob = dynamic(
   () =>
@@ -18,8 +19,9 @@ const RpgLiquidBlob = dynamic(
   { ssr: false },
 );
 
-const PORTRAIT_BASE_SRC = "/images/profile/hilmy-portrait.jpg";
-const PORTRAIT_PIXEL_SRC = "/images/profile/hilmy-pixel.jpg";
+const PORTRAIT_BASE_SRC = "/images/profile/hilmy-portrait-v2.jpg";
+const PORTRAIT_PIXEL_SRC = "/images/profile/hilmy-pixel-v2.jpg";
+const PORTRAIT_PIXEL_PINK_SRC = "/images/profile/hilmy-pixel-pink.jpg";
 const PORTRAIT_SIZES = "(max-width: 1023px) 90vw, 340px";
 
 type PortraitFrame = "idle" | "smile" | "talk";
@@ -35,6 +37,9 @@ export function AboutCharacterCard({
   educationValue,
 }: AboutCharacterCardProps) {
   const { t } = useTranslations();
+  const theme = usePortfolioTheme();
+  const pixelPortraitSrc =
+    theme === "pink" ? PORTRAIT_PIXEL_PINK_SRC : PORTRAIT_PIXEL_SRC;
 
   const motionDisabled = useRpgMotionDisabled();
   const docVisible = useDocumentVisible();
@@ -191,12 +196,12 @@ export function AboutCharacterCard({
               width={1085}
               height={1450}
               sizes={PORTRAIT_SIZES}
-              className="absolute inset-0 w-full h-full object-cover object-[50%_45%]"
+              className="absolute inset-0 w-full h-full object-cover object-[50%_60%]"
             />
             {blobMounted && !motionDisabled && (
               <RpgLiquidBlob
                 baseSrc={PORTRAIT_BASE_SRC}
-                pixelSrc={PORTRAIT_PIXEL_SRC}
+                pixelSrc={pixelPortraitSrc}
                 sizes={PORTRAIT_SIZES}
                 portraitRef={portraitBtnRef}
               />
