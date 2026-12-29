@@ -94,9 +94,12 @@ uniform sampler2D uBaseTexture;
 uniform sampler2D uPixelTexture;
 uniform sampler2D uDyeTexture;
 uniform sampler2D uVelocityTexture;
+uniform float uAspect;
 uniform float uSimEnergy;
 uniform float uRadiusScale;
+uniform vec2 uPointerVel;
 uniform vec4 uNoiseShift;
+uniform vec4 uRipple;
 
 varying vec2 vUv;
 varying vec2 vPos;
@@ -117,27 +120,86 @@ void main() {
   vec2 vel = texture2D(uVelocityTexture, vUv).xy;
   float speed = length(vel);
 
-  if (dye <= 0.003 && speed <= 0.01) {
+  // Metaball-like neighborhood bridge so adjacent reveal areas merge organically
+  vec2 bridgeOffset = vec2(0.012);
+  float dyeBridge = 0.25 * (
+    texture2D(uDyeTexture, clamp(vUv - vec2(bridgeOffset.x, 0.0), vec2(0.001), vec2(0.999))).r +
+    texture2D(uDyeTexture, clamp(vUv + vec2(bridgeOffset.x, 0.0), vec2(0.001), vec2(0.999))).r +
+    texture2D(uDyeTexture, clamp(vUv - vec2(0.0, bridgeOffset.y), vec2(0.001), vec2(0.999))).r +
+    texture2D(uDyeTexture, clamp(vUv + vec2(0.0, bridgeOffset.y), vec2(0.001), vec2(0.999))).r
+  );
+  float connectedDye = dye + max(0.0, dyeBridge - dye) * 0.42;
+
+  if (connectedDye <= 0.003 && speed <= 0.01) {
     vec4 baseSample = texture2D(uBaseTexture, coverUv);
     gl_FragColor = vec4(clamp(baseSample.rgb, 0.0, 1.0), baseSample.a);
     return;
   }
 
-  // Velocity-modulated organic contour along the fluid boundary
-  float edgeBand = smoothstep(0.02, 0.18, dye) * (1.0 - smoothstep(0.34, 0.72, dye));
+  // Velocity-modulated organic contour along the connected fluid boundary
+  float edgeBand = smoothstep(0.02, 0.18, connectedDye) * (1.0 - smoothstep(0.34, 0.72, connectedDye));
   float noiseFreqScale = mix(1.0, 1.0 / max(uRadiusScale, 0.35), 0.45);
-  float n1 = snoise(vPos * (4.2 * noiseFreqScale) + uNoiseShift.xy);
-  float n2 = snoise(vPos * (8.4 * noiseFreqScale) - uNoiseShift.zw + vel * 0.18);
-  float contourNoise = (n1 * 0.65 + n2 * 0.35) * (0.045 + clamp(speed * 0.006, 0.0, 0.032));
+  float ptrSpeed = length(uPointerVel);
+  vec2 ptrDir = ptrSpeed > 0.001 ? uPointerVel / ptrSpeed : vec2(0.0, 1.0);
+  vec2 velDir = speed > 0.001 ? vel / speed : ptrDir;
+  vec2 flowDir = normalize(mix(ptrDir, velDir, clamp(speed * 0.35, 0.0, 1.0)) + vec2(0.0001));
+  vec2 flowPerp = vec2(-flowDir.y, flowDir.x);
+
+  float flowIntensity = clamp(ptrSpeed * 0.42 + speed * 0.14, 0.0, 1.0);
+  float alongFlow = dot(vPos, flowDir);
+  float acrossFlow = dot(vPos, flowPerp);
+
+  float n1 = snoise(vPos * (3.6 * noiseFreqScale) + uNoiseShift.xy);
+  float n2 = snoise(
+    vec2(alongFlow * (4.4 * noiseFreqScale), acrossFlow * (6.2 * noiseFreqScale)) -
+    uNoiseShift.zw +
+    vel * 0.18
+  );
+  float contourAmp = 0.045 + 0.028 * flowIntensity + clamp(speed * 0.005, 0.0, 0.024);
+  float contourNoise = (n1 * 0.6 + n2 * 0.4) * contourAmp;
+
+  // Interaction-driven organic liquid ripple following flow & existing noise
+  float rippleAmp = uRipple.w;
+  float wavePulse = 0.0;
+  vec2 rippleDir = vec2(0.0);
+  if (rippleAmp > 0.004) {
+    vec2 rVec = vec2((vUv.x - uRipple.x) * uAspect, vUv.y - uRipple.y);
+    float rLen = length(rVec);
+    rippleDir = rLen > 0.0001 ? rVec / rLen : flowDir;
+    float rDist = rLen + n1 * 0.022 - dot(rippleDir, flowDir) * (0.018 * flowIntensity);
+    float waveRadius = uRipple.z * 0.34 * max(uRadiusScale, 0.35);
+    float ringDist = rDist - waveRadius;
+    float ringEnv = exp(-(ringDist * ringDist) / 0.0014) * rippleAmp;
+    wavePulse = sin(ringDist * 42.0) * ringEnv;
+  }
 
   float energyFade = smoothstep(0.002, 0.12, uSimEnergy);
-  float mask = smoothstep(0.10, 0.42, dye + contourNoise * edgeBand) * energyFade;
+  float mask = smoothstep(0.10, 0.42, connectedDye + (contourNoise + wavePulse * 0.026) * edgeBand) * energyFade;
 
-  // Bounded velocity-driven liquid refraction (zero distortion at rest)
-  vec2 velDir = speed > 0.001 ? vel / speed : vec2(0.0);
-  float distortStrength = clamp(speed * 0.0032, 0.0, 0.015 * uRadiusScale) * (0.2 + 0.8 * edgeBand) * energyFade;
-  vec2 baseUv = clamp(coverUv - velDir * distortStrength * (1.0 - mask * 0.4), vec2(0.001), vec2(0.999));
-  vec2 pixelUv = clamp(coverUv + velDir * distortStrength * 0.65, vec2(0.001), vec2(0.999));
+  // Velocity-driven liquid surface refraction: follows fluid flow, pointer direction,
+  // organic contour, and ripple waves; center stays relatively stable while meniscus bends
+  vec2 refractDir = normalize(
+    mix(velDir, flowDir, 0.42) +
+    flowPerp * (n2 * 0.32 + contourNoise * 1.4) +
+    vec2(0.0001)
+  );
+  float refractStrength =
+    clamp(speed * 0.0032 + ptrSpeed * 0.0020, 0.0, 0.0165 * uRadiusScale) *
+    (0.12 + 0.88 * edgeBand) *
+    energyFade;
+  vec2 rippleRefract =
+    rippleDir * (wavePulse * 0.0052 * uRadiusScale * (0.35 + 0.65 * edgeBand) * energyFade);
+  vec2 refractOffset = refractDir * refractStrength;
+  vec2 baseUv = clamp(
+    coverUv - refractOffset * (1.0 - mask * 0.45) + rippleRefract,
+    vec2(0.001),
+    vec2(0.999)
+  );
+  vec2 pixelUv = clamp(
+    coverUv + refractOffset * 0.62 + rippleRefract * 0.6,
+    vec2(0.001),
+    vec2(0.999)
+  );
 
   vec4 baseSample = texture2D(uBaseTexture, baseUv);
   if (mask <= 0.0) {
@@ -165,8 +227,11 @@ uniform vec4 uWarpParams;
 uniform vec4 uWakeParams;
 uniform vec4 uBlobParams;
 uniform vec4 uNoiseShift;
+uniform float uAspect;
 uniform float uRadiusScale;
+uniform vec4 uRipple;
 
+varying vec2 vUv;
 varying vec2 vPos;
 varying vec2 vCoverUv;
 
@@ -211,8 +276,17 @@ void main() {
   float strokeFeather =
     snoise(vec2((along + across) * 16.0, (across - along) * 38.0)) * 0.45 +
     grainNoise * 0.55;
+  float rippleWave = 0.0;
+  if (uRipple.w > 0.004) {
+    vec2 rVec = vec2((vUv.x - uRipple.x) * uAspect, vUv.y - uRipple.y);
+    float rDist = length(rVec) + n1 * 0.018;
+    float waveRadius = uRipple.z * 0.34 * max(uRadiusScale, 0.35);
+    float ringDist = rDist - waveRadius;
+    rippleWave = sin(ringDist * 40.0) * exp(-(ringDist * ringDist) / 0.0014) * uRipple.w;
+  }
+
   float distortedDist =
-    liquidField - organicRipple * uBlobParams.w - strokeFeather * (0.016 * uRadiusScale);
+    liquidField - organicRipple * uBlobParams.w - strokeFeather * (0.016 * uRadiusScale) - rippleWave * (0.018 * uRadiusScale);
 
   float mask =
     (1.0 - smoothstep(uBlobParams.y, uBlobParams.z, distortedDist)) * activeEase;
@@ -222,7 +296,24 @@ void main() {
     return;
   }
 
-  vec4 pixelSample = texture2D(uPixelTexture, coverUv);
+  // Lightweight velocity & ripple refraction consistent with WebGL composite shader
+  float sdfEdgeBand = clamp(mask * (1.0 - mask) * 4.0, 0.0, 1.0);
+  vec2 sdfFlowDir = normalize(uMoveDir + perpDir * (organicRipple * 0.3) + vec2(0.0001));
+  float sdfRefractStrength = (0.0075 * uRadiusScale) * (0.15 + 0.85 * sdfEdgeBand) * activeEase;
+  vec2 sdfRippleDir = normalize(delta + vec2(0.0001));
+  vec2 sdfRippleOffset = sdfRippleDir * (rippleWave * 0.0045 * uRadiusScale * activeEase);
+  vec2 baseUv = clamp(
+    coverUv - sdfFlowDir * sdfRefractStrength * (1.0 - mask * 0.45) + sdfRippleOffset,
+    vec2(0.001),
+    vec2(0.999)
+  );
+  vec2 pixelUv = clamp(
+    coverUv + sdfFlowDir * sdfRefractStrength * 0.65 + sdfRippleOffset * 0.6,
+    vec2(0.001),
+    vec2(0.999)
+  );
+  baseSample = texture2D(uBaseTexture, baseUv);
+  vec4 pixelSample = texture2D(uPixelTexture, pixelUv);
   vec3 finalColor = mix(baseSample.rgb, pixelSample.rgb, mask);
   float finalAlpha = mix(baseSample.a, pixelSample.a, mask);
 
@@ -351,13 +442,32 @@ export function RpgLiquidBlob({
     const uWakeParams = new THREE.Vector4(0.5, 0.5, 0.065, 0.35);
     const uBlobParams = new THREE.Vector4(0, 0, 0.1, 0.04);
     const uNoiseShift = new THREE.Vector4(0, 0, 0, 0);
+    const uRipple = new THREE.Vector4(0.5, 0.5, 0, 0);
 
     let targetX = 0.5;
     let targetY = 0.5;
     let prevPointerX = 0.5;
     let prevPointerY = 0.5;
+    let prevMoveDirX = 0;
+    let prevMoveDirY = 0;
+    let hasMoveDir = false;
+    let rippleOriginX = 0.5;
+    let rippleOriginY = 0.5;
+    let rippleProgress = 0;
+    let rippleAmp = 0;
     let hasMovedSinceEnter = false;
     let pointerInside = false;
+
+    const triggerRipple = (x: number, y: number, strength: number) => {
+      const clamped = Math.max(0, Math.min(1, strength));
+      if (clamped <= 0.05) return;
+      if (rippleAmp < 0.18 || clamped >= rippleAmp * 0.85) {
+        rippleOriginX = x;
+        rippleOriginY = y;
+        rippleProgress = 0;
+      }
+      rippleAmp = Math.max(rippleAmp, clamped);
+    };
     let stickyReveal = false;
     let activeTouchTap: ActiveTouchTap | null = null;
     let targetActive = 0;
@@ -381,10 +491,10 @@ export function RpgLiquidBlob({
       let offsetX = 0;
       let offsetY = 0;
 
-      // Matches CSS object-cover with object-[50%_45%]
+      // Matches CSS object-cover with object-[50%_60%]
       if (canvasAspect > imageAspect) {
         scaleY = imageAspect / canvasAspect;
-        offsetY = (1 - scaleY) * (1 - 0.45);
+        offsetY = (1 - scaleY) * (1 - 0.6);
       } else {
         scaleX = canvasAspect / imageAspect;
         offsetX = (1 - scaleX) * 0.5;
@@ -418,7 +528,7 @@ export function RpgLiquidBlob({
       const clampedActive = Math.max(0, Math.min(1, pointerActive));
       const activeEase =
         clampedActive * clampedActive * (3 - 2 * clampedActive);
-      const baseRadius = (0.21 * activeEase + stretch * 0.032) * linearScale;
+      const baseRadius = (0.158 * activeEase + stretch * 0.024) * linearScale;
       const feather = (0.036 + stretch * 0.012) * linearScale;
       const edge0 = baseRadius - feather;
       const edge1 = baseRadius + feather;
@@ -499,6 +609,27 @@ export function RpgLiquidBlob({
       lastTime = now;
       simTime += dt;
 
+      if (now - lastMoveTime > 48) {
+        const stopDecay = Math.exp(-9 * dt);
+        rawVelX *= stopDecay;
+        rawVelY *= stopDecay;
+      }
+
+      const velFollow = 1 - Math.exp(-11 * dt);
+      velX = lerp(velX, rawVelX, velFollow);
+      velY = lerp(velY, rawVelY, velFollow);
+      uVelocity.set(velX, velY);
+
+      if (rippleAmp > 0.004) {
+        rippleProgress += dt * 1.35;
+        rippleAmp *= Math.exp(-3.4 * dt);
+        if (rippleAmp <= 0.004) {
+          rippleAmp = 0;
+          rippleProgress = 0;
+        }
+      }
+      uRipple.set(rippleOriginX, rippleOriginY, rippleProgress, rippleAmp);
+
       if (fluidSim) {
         const aspect = uResolution.x / Math.max(uResolution.y, 1);
 
@@ -510,7 +641,7 @@ export function RpgLiquidBlob({
             Math.cos(simTime * 1.4) * 0.45 * linearScale,
             Math.sin(simTime * 1.7) * 0.45 * linearScale,
             0.35,
-            0.095 * radiusSqScale,
+            0.0535 * radiusSqScale,
             aspect,
           );
           simEnergy = 1;
@@ -524,7 +655,7 @@ export function RpgLiquidBlob({
               0,
               0,
               0.26,
-              0.014 * radiusSqScale,
+              0.0079 * radiusSqScale,
               aspect,
             );
           }
@@ -533,7 +664,7 @@ export function RpgLiquidBlob({
           simEnergy *= Math.exp(-DYE_DISSIPATION_RATE * dt);
         }
 
-        fluidSim.step(dt, stickyReveal);
+        fluidSim.step(dt, stickyReveal, pointerInside);
         renderSingleFrame();
 
         if (pointerInside || stickyReveal || simEnergy > 0.003) {
@@ -552,17 +683,6 @@ export function RpgLiquidBlob({
       uMouse.x = lerp(uMouse.x, targetX, posFollow);
       uMouse.y = lerp(uMouse.y, targetY, posFollow);
 
-      if (now - lastMoveTime > 48) {
-        const stopDecay = Math.exp(-9 * dt);
-        rawVelX *= stopDecay;
-        rawVelY *= stopDecay;
-      }
-
-      const velFollow = 1 - Math.exp(-11 * dt);
-      velX = lerp(velX, rawVelX, velFollow);
-      velY = lerp(velY, rawVelY, velFollow);
-      uVelocity.set(velX, velY);
-
       const speed = Math.hypot(velX, velY);
       const targetTrail = Math.min(1, speed * 0.6) * targetActive;
       const trailFollow =
@@ -580,7 +700,7 @@ export function RpgLiquidBlob({
 
       renderSingleFrame();
 
-      if (targetActive > 0 || pointerActive > 0.003 || trailStrength > 0.003) {
+      if (targetActive > 0 || pointerActive > 0.003 || trailStrength > 0.003 || rippleAmp > 0.004) {
         rafId = window.requestAnimationFrame(tick);
       } else {
         pointerActive = 0;
@@ -701,7 +821,9 @@ export function RpgLiquidBlob({
               uCoverTransform: { value: uCoverTransform },
               uSimEnergy: { value: 0 },
               uRadiusScale: { value: linearScale },
+              uPointerVel: { value: uVelocity },
               uNoiseShift: { value: uNoiseShift },
+              uRipple: { value: uRipple },
             },
           });
         } else {
@@ -723,6 +845,7 @@ export function RpgLiquidBlob({
               uBlobParams: { value: uBlobParams },
               uNoiseShift: { value: uNoiseShift },
               uRadiusScale: { value: linearScale },
+              uRipple: { value: uRipple },
             },
           });
         }
@@ -816,9 +939,11 @@ export function RpgLiquidBlob({
         prevPointerX = targetX;
         prevPointerY = targetY;
         hasMovedSinceEnter = true;
+        hasMoveDir = false;
         uMouse.set(targetX, targetY);
         rawVelX = 0;
         rawVelY = 0;
+        triggerRipple(targetX, targetY, 0.55);
       }
 
       if (fluidSim && texturesLoaded && inView && !document.hidden && !contextLost) {
@@ -826,13 +951,31 @@ export function RpgLiquidBlob({
         const dx = targetX - prevPointerX;
         const dy = targetY - prevPointerY;
         const dist = Math.hypot(dx, dy);
+
+        if (dist > 0.008) {
+          const dirX = dx / dist;
+          const dirY = dy / dist;
+          if (hasMoveDir) {
+            const dirDot = prevMoveDirX * dirX + prevMoveDirY * dirY;
+            if (dirDot < 0.45) {
+              const turnStrength = 0.35 + 0.45 * ((1 - Math.max(-1, dirDot)) * 0.5);
+              triggerRipple(targetX, targetY, turnStrength);
+            }
+          }
+          if (dist > 0.032) {
+            triggerRipple(targetX, targetY, Math.min(0.9, dist * 9.5));
+          }
+          prevMoveDirX = dirX;
+          prevMoveDirY = dirY;
+          hasMoveDir = true;
+        }
         const stepSpacing = Math.max(0.008, 0.018 * linearScale);
         const steps = Math.min(6, Math.max(1, Math.ceil(dist / stepSpacing)));
 
         const vx = Math.max(-38, Math.min(38, dx * 420 * linearScale));
         const vy = Math.max(-38, Math.min(38, dy * 420 * linearScale));
-        const radius = Math.min(0.026, 0.013 + dist * 0.16) * radiusSqScale;
-        const dyeStep = Math.min(0.95, 0.85 / steps + 0.12);
+        const radius = Math.min(0.0146, 0.0073 + dist * 0.09) * radiusSqScale;
+        const dyeStep = Math.min(0.95, 0.72 / Math.sqrt(steps) + 0.24);
 
         for (let i = 1; i <= steps; i++) {
           const t = i / steps;
@@ -843,6 +986,21 @@ export function RpgLiquidBlob({
             vy,
             dyeStep,
             radius,
+            aspect,
+          );
+        }
+
+        // Tapered directional wake splat behind fast pointer motion for fluid trail memory
+        if (dist > 0.012) {
+          const wakeX = Math.max(0.02, Math.min(0.98, prevPointerX - dx * 0.35));
+          const wakeY = Math.max(0.02, Math.min(0.98, prevPointerY - dy * 0.35));
+          fluidSim.splat(
+            wakeX,
+            wakeY,
+            vx * 0.65,
+            vy * 0.65,
+            Math.min(0.28, dist * 1.9),
+            radius * 0.85,
             aspect,
           );
         }
@@ -895,6 +1053,7 @@ export function RpgLiquidBlob({
         rawVelY = 0;
         targetActive = 1;
         simEnergy = 1;
+        triggerRipple(targetX, targetY, 0.78);
         if (fluidSim && texturesLoaded && !contextLost) {
           const aspect = uResolution.x / Math.max(uResolution.y, 1);
           fluidSim.splat(
@@ -903,7 +1062,7 @@ export function RpgLiquidBlob({
             0,
             0,
             1.0,
-            0.085 * radiusSqScale,
+            0.048 * radiusSqScale,
             aspect,
           );
         }
@@ -934,6 +1093,9 @@ export function RpgLiquidBlob({
       simEnergy = 0;
       pointerActive = 0;
       trailStrength = 0;
+      rippleAmp = 0;
+      rippleProgress = 0;
+      hasMoveDir = false;
       stopLoop();
       setShaderReady(false);
     };

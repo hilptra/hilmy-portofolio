@@ -5,7 +5,7 @@ export const FLUID_DYE_RES = 128;
 export const FLUID_PRESSURE_ITERATIONS = 8;
 
 const VORTICITY_STRENGTH = 12.5;
-const VELOCITY_DISSIPATION_RATE = 1.85;
+const VELOCITY_DISSIPATION_RATE = 1.45;
 export const DYE_DISSIPATION_RATE = 1.05;
 const PRESSURE_DISSIPATION = 0.8;
 
@@ -286,7 +286,7 @@ export interface RpgFluidSim {
     radius: number,
     aspectRatio: number,
   ) => void;
-  step: (dt: number, preserveDye: boolean) => void;
+  step: (dt: number, preserveDye: boolean, accumulateDye?: boolean) => void;
   clearAll: () => void;
   dispose: (skipGlDelete?: boolean) => void;
 }
@@ -453,7 +453,7 @@ export function createRpgFluidSim(
     renderer.setRenderTarget(prevTarget);
   };
 
-  const step = (dt: number, preserveDye: boolean) => {
+  const step = (dt: number, preserveDye: boolean, accumulateDye = false) => {
     const prevTarget = renderer.getRenderTarget();
 
     // 1. Curl
@@ -508,7 +508,9 @@ export function createRpgFluidSim(
     advectionMat.uniforms.dt.value = dt;
     advectionMat.uniforms.dissipation.value = preserveDye
       ? Math.exp(-0.18 * dt)
-      : Math.exp(-DYE_DISSIPATION_RATE * dt);
+      : accumulateDye
+        ? Math.exp(-0.48 * dt)
+        : Math.exp(-DYE_DISSIPATION_RATE * dt);
     blit(dye.write, advectionMat);
     dye.swap();
 
