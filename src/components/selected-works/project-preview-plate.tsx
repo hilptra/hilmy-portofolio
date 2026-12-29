@@ -136,7 +136,7 @@ export function ProjectPreviewPlate({
       {/* Center visual title / focus */}
       <div className={`my-auto py-2 flex flex-col gap-1 ${wipeClass}`}>
         <p
-          className={`font-display text-warm-cream ${
+          className={`font-headline font-semibold tracking-normal leading-[1.32] text-warm-cream ${
             isModal ? "text-headline-lg sm:text-display-md" : "text-headline-md"
           } line-clamp-2`}
         >

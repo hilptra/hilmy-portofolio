@@ -51,7 +51,7 @@ export function HeroRoleWriter({
     <div data-hero-story-role className="max-w-lg -mt-0.5">
       <p
         data-hero-line
-        className="font-headline text-headline-lg xl:text-[1.75rem] 2xl:text-[1.875rem] font-bold uppercase leading-[1.15] tracking-[-0.01em] text-pixel-yellow"
+        className="font-headline text-headline-md sm:text-headline-lg lg:text-[1.25rem] xl:text-[1.4375rem] 2xl:text-[1.5625rem] font-bold uppercase leading-[1.22] tracking-normal text-pixel-yellow"
       >
         <RpgTypewriter words={words} />
       </p>
@@ -64,7 +64,7 @@ export function HeroDescription({ description }: { description: string }) {
     <div data-hero-story-description className="max-w-prose">
       <p
         data-hero-body
-        className="font-body text-body-lg xl:text-[1.125rem] 2xl:text-[1.1875rem] leading-[1.58] text-warm-cream/90 text-pretty"
+        className="font-body text-body-md sm:text-body-lg xl:text-[1.0625rem] leading-[1.58] text-warm-cream/90 text-pretty"
       >
         {renderRpgKeywords(description, HERO_RPG_KEYWORDS)}
       </p>
@@ -120,7 +120,7 @@ export function HeroCtaGroup({
             <rect x="11" y="7.5" width="1.5" height="1.5" fill="currentColor" />
             <rect x="12.5" y="9" width="1.5" height="1.5" fill="currentColor" />
           </svg>
-          <span className="font-label text-[11px] sm:text-label-lg font-semibold">
+          <span className="font-sans text-[12px] sm:text-[15px] font-semibold">
             {exploreLabel}
           </span>
         </a>
@@ -150,7 +150,7 @@ export function HeroCtaGroup({
               strokeWidth="1.5"
             />
           </svg>
-          <span className="font-label text-[11px] sm:text-label-lg font-semibold">
+          <span className="font-sans text-[12px] sm:text-[15px] font-semibold">
             {contactLabel}
           </span>
         </a>
@@ -169,8 +169,8 @@ export function HeroSocialLinks({ linksLabel }: { linksLabel: string }) {
 
   return (
     <div data-hero-story-links className="w-full max-w-full">
-      <div className="flex w-full flex-wrap items-center justify-between gap-x-gutter-md gap-y-1 px-4 py-1.5 rounded-sm bg-deep-blue border-2 border-outline-variant rpg-shadow max-w-full">
-        <span className="font-label text-[11px] uppercase tracking-[0.08em] text-on-surface-variant">
+      <div className="inline-flex flex-wrap items-center gap-x-gutter-md gap-y-1 px-3.5 py-1.5 rounded-sm bg-deep-blue border-2 border-outline-variant rpg-shadow max-w-full">
+        <span className="font-label text-label-md uppercase tracking-[0.08em] text-on-surface-variant">
           {linksLabel}
         </span>
         {quickLinks.map((link) => (
@@ -179,7 +179,7 @@ export function HeroSocialLinks({ linksLabel }: { linksLabel: string }) {
             href={link.href}
             target={link.external ? "_blank" : undefined}
             rel={link.external ? "noopener noreferrer" : undefined}
-            className={`inline-flex min-h-11 min-w-11 lg:min-h-8 lg:min-w-0 items-center justify-center gap-1.5 font-label text-label-md transition-colors duration-120 ${
+            className={`inline-flex min-h-11 min-w-11 lg:min-h-8 lg:min-w-0 items-center justify-center gap-1.5 font-sans text-[13px] font-semibold transition-colors duration-120 ${
               linkColors[link.label] ??
               "text-candy-pink hover:text-pixel-yellow"
             }`}

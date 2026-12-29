@@ -30,7 +30,7 @@ export function CopyEmailButton({ email }: CopyEmailButtonProps) {
         type="button"
         onClick={handleCopy}
         aria-label={t.contact.copyEmailAria(email, status === "copied")}
-        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-sm bg-deep-blue border-2 border-pixel-yellow px-5 font-label text-label-md text-warm-cream rpg-shadow rpg-btn-press rpg-tilt-card transition-colors duration-120 hover:bg-pixel-yellow hover:text-midnight-navy cursor-pointer"
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-sm bg-deep-blue border-2 border-pixel-yellow px-5 font-sans text-body-sm font-semibold text-warm-cream rpg-shadow rpg-btn-press rpg-tilt-card transition-colors duration-120 hover:bg-pixel-yellow hover:text-midnight-navy cursor-pointer"
       >
         <span aria-hidden="true" className="rpg-tilt-highlight" />
         <span>{label}</span>

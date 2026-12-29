@@ -187,7 +187,7 @@ const WorldMapContent = memo(function WorldMapContent({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3
             id="world-map-nodes-heading"
-            className="font-label text-label-sm text-sky-blue uppercase"
+            className="font-display text-label-sm font-semibold tracking-[0.04em] text-sky-blue uppercase"
           >
             {t.rpg.voxelArchipelagoHeading}
           </h3>
@@ -212,7 +212,7 @@ const WorldMapContent = memo(function WorldMapContent({
                   <span className="font-label text-[11px] font-semibold uppercase text-pixel-yellow">
                     {t.rpg.selectedRealmHeading} · {selectedLocation.code}
                   </span>
-                  <span className="font-headline text-body-md font-bold text-warm-cream">
+                  <span className="font-display text-body-md font-semibold tracking-[0.01em] text-warm-cream">
                     {selectedLocation.name}
                   </span>
                   <span className="rounded-xs border border-outline-variant bg-midnight-navy px-1.5 py-0.5 font-label text-[10px] text-sky-blue">
@@ -263,7 +263,7 @@ const WorldMapContent = memo(function WorldMapContent({
       <section aria-labelledby="world-map-quests-heading" className="flex flex-col gap-2">
         <h3
           id="world-map-quests-heading"
-          className="font-label text-label-sm text-sunset-orange uppercase"
+          className="font-display text-label-sm font-semibold tracking-[0.04em] text-sunset-orange uppercase"
         >
           {t.rpg.activeQuestsHeading(
             snapshot.completedQuestIds.length,
@@ -295,7 +295,7 @@ const WorldMapContent = memo(function WorldMapContent({
                         isDone ? "bg-meadow-green" : "bg-pixel-yellow"
                       }`}
                     />
-                    <span className="font-headline text-body-sm font-semibold text-warm-cream">
+                    <span className="font-body text-body-sm font-semibold text-warm-cream">
                       {quest.title}
                     </span>
                   </div>
@@ -339,7 +339,7 @@ const WorldMapContent = memo(function WorldMapContent({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3
             id="world-map-artifacts-heading"
-            className="font-label text-label-sm text-turquoise uppercase"
+            className="font-display text-label-sm font-semibold tracking-[0.04em] text-turquoise uppercase"
           >
             {t.rpg.artifactCollectionHeading}
           </h3>
@@ -386,7 +386,7 @@ const WorldMapContent = memo(function WorldMapContent({
                   </span>
                   <div className="min-w-0 flex flex-col gap-0.5">
                     <span
-                      className={`font-headline text-body-sm font-semibold truncate ${
+                      className={`font-body text-body-sm font-semibold truncate ${
                         isCollected ? "text-warm-cream" : "text-on-surface-variant"
                       }`}
                     >

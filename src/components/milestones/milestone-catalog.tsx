@@ -601,7 +601,7 @@ export function MilestoneCatalog({
                     </div>
 
                     <h3
-                      className={`font-headline text-headline-lg font-semibold text-warm-cream ${
+                      className={`font-headline text-headline-lg font-semibold tracking-normal leading-[1.32] text-warm-cream ${
                         hasDetails ? "group-hover:text-pixel-yellow" : ""
                       } ${transitionClass}`}
                     >
@@ -692,7 +692,7 @@ export function MilestoneCatalog({
                 </p>
                 <h3
                   id="milestone-dialog-title"
-                  className="font-display text-display-md text-warm-cream"
+                  className="font-headline text-display-md font-bold tracking-[-0.01em] leading-[1.25] text-warm-cream"
                 >
                   {activeEntry.title}
                 </h3>
@@ -746,7 +746,7 @@ export function MilestoneCatalog({
             )}
 
             <div className="flex flex-col gap-2">
-              <h4 className="font-label text-label-sm uppercase text-sunset-orange">
+              <h4 className="font-display text-label-sm font-semibold tracking-[0.04em] uppercase text-sunset-orange">
                 {t.milestones.summaryLabel}
               </h4>
               <p className="font-body text-body-md text-on-surface-variant">
@@ -756,7 +756,7 @@ export function MilestoneCatalog({
 
             {activeEntry.skills && activeEntry.skills.length > 0 && (
               <div className="flex flex-col gap-2">
-                <h4 className="font-label text-label-sm uppercase text-sunset-orange">
+                <h4 className="font-display text-label-sm font-semibold tracking-[0.04em] uppercase text-sunset-orange">
                   {t.milestones.skillsLabel}
                 </h4>
                 <ul className="flex flex-wrap gap-2">
@@ -774,7 +774,7 @@ export function MilestoneCatalog({
 
             {activeEntry.details && activeEntry.details.length > 0 && (
               <div className="flex flex-col gap-3">
-                <h4 className="font-label text-label-sm uppercase text-sunset-orange">
+                <h4 className="font-display text-label-sm font-semibold tracking-[0.04em] uppercase text-sunset-orange">
                   {t.milestones.verifiedDetailsLabel}
                 </h4>
                 <ul className="flex flex-col gap-2">

@@ -106,7 +106,7 @@ const TechInventoryCard = memo(function TechInventoryCard({
       >
         <span aria-hidden="true" className="rpg-tilt-highlight z-0!" />
         <TechLogo id={tech.id} name={tech.name} className="relative z-1 size-6" />
-        <span className="relative z-1 font-headline text-label-md font-semibold text-warm-cream leading-tight line-clamp-2">
+        <span className="relative z-1 font-body text-label-md font-semibold text-warm-cream leading-tight line-clamp-2">
           {tech.name}
         </span>
       </button>

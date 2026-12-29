@@ -126,7 +126,7 @@ const SpriteSheetContent = memo(function SpriteSheetContent({
                   frame={1}
                   className="w-12 h-12"
                 />
-                <span className="font-headline text-body-sm font-semibold text-warm-cream">
+                <span className="font-body text-body-sm font-semibold text-warm-cream">
                   {hero.name}
                 </span>
                 <span className="font-label text-label-sm text-pixel-yellow">

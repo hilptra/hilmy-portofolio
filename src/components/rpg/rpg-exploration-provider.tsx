@@ -129,10 +129,8 @@ function pickMostVisibleSection(visible: ReadonlySet<SectionId>): SectionId | nu
 
 export function RpgExplorationProvider({
   children,
-  fontVariableClass = "",
 }: {
   children: ReactNode;
-  fontVariableClass?: string;
 }) {
   const snapshot = useExplorationState();
   const motionReduced = useRpgMotionDisabled();
@@ -579,7 +577,7 @@ export function RpgExplorationProvider({
           <div
             key={warpPulseKey}
             aria-hidden="true"
-            className={`${fontVariableClass} rpg-warp-pulse pointer-events-none fixed inset-0 z-50`}
+            className="rpg-warp-pulse pointer-events-none fixed inset-0 z-50"
           />,
           document.body,
         )}
@@ -590,7 +588,7 @@ export function RpgExplorationProvider({
         createPortal(
           <div
             aria-live="polite"
-            className={`${fontVariableClass} pointer-events-none fixed left-3 bottom-3 sm:left-5 sm:bottom-5 z-40 flex w-56 sm:w-64 max-w-[calc(100vw-6.5rem)] flex-col gap-1.5`}
+            className="pointer-events-none fixed left-3 bottom-3 sm:left-5 sm:bottom-5 z-40 flex w-56 sm:w-64 max-w-[calc(100vw-6.5rem)] flex-col gap-1.5"
           >
             {visibleToasts.map((item) => {
               const localizedQuest =
@@ -696,7 +694,7 @@ export function RpgExplorationProvider({
                         {categoryLabel}
                       </span>
                       <div className="flex items-center gap-1.5">
-                        <span className="font-headline text-[13px] font-semibold text-warm-cream truncate">
+                        <span className="font-body text-[13px] font-semibold text-warm-cream truncate">
                           {titleText}
                         </span>
                       </div>

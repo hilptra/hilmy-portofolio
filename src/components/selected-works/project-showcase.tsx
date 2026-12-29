@@ -86,7 +86,7 @@ function ProjectShowcaseCard({
               {project.category}
             </span>
             <h3
-              className={`font-headline text-headline-lg font-semibold text-warm-cream group-hover:text-pixel-yellow ${transitionClass}`}
+              className={`font-headline text-headline-lg font-semibold tracking-normal leading-[1.32] text-warm-cream group-hover:text-pixel-yellow ${transitionClass}`}
             >
               <RpgSplitReveal>{project.title}</RpgSplitReveal>
             </h3>
@@ -115,7 +115,7 @@ function ProjectShowcaseCard({
             onMouseEnter={preloadProjectModal}
             onFocus={preloadProjectModal}
             onClick={(event) => onOpen(project.slug, event)}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xs font-label text-label-sm text-on-surface-variant hover:text-warm-cream cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xs font-sans text-xs font-semibold text-on-surface-variant hover:text-warm-cream cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
               project.liveUrl ? "" : "w-full justify-between"
             } ${transitionClass}`}
           >
@@ -134,7 +134,7 @@ function ProjectShowcaseCard({
               target="_blank"
               rel="noopener noreferrer"
               aria-label={t.projects.visitWebsiteAria(project.title)}
-              className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xs border border-turquoise/75 bg-deep-blue px-2.5 py-1 font-label text-[11px] font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
+              className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xs border border-turquoise/75 bg-deep-blue px-2.5 py-1 font-sans text-xs font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
             >
               <span>{t.common.visitWebsite}</span>
               <span aria-hidden="true">↗</span>

@@ -92,7 +92,7 @@ function AboutPrincipleCard({
           {index}
         </span>
         <div>
-          <h3 className="font-headline text-headline-md font-semibold text-warm-cream">
+          <h3 className="font-display text-headline-md font-semibold tracking-[0.01em] text-warm-cream">
             <RpgSplitReveal>{title}</RpgSplitReveal>
           </h3>
           <p className="font-body text-body-sm text-on-surface-variant">

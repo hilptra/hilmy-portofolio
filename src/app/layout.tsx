@@ -1,12 +1,26 @@
 import type { Metadata } from "next";
-import { Instrument_Sans, Spline_Sans_Mono } from "next/font/google";
+import { Manrope, Pixelify_Sans, Poppins, Spline_Sans_Mono } from "next/font/google";
 import { SkipToContentLink } from "@/components/layout/skip-link";
 import "./globals.css";
 
-const instrumentSans = Instrument_Sans({
-  variable: "--font-instrument",
+const poppins = Poppins({
+  variable: "--font-poppins",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["600", "700"],
+  display: "swap",
+});
+
+const pixelifySans = Pixelify_Sans({
+  variable: "--font-pixelify",
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  display: "swap",
+});
+
+const manrope = Manrope({
+  variable: "--font-manrope",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
   display: "swap",
 });
 
@@ -43,7 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${instrumentSans.variable} ${splineSansMono.variable} h-full antialiased`}
+      className={`${poppins.variable} ${pixelifySans.variable} ${manrope.variable} ${splineSansMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <SkipToContentLink />

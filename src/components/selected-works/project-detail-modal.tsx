@@ -187,7 +187,7 @@ export function ProjectDetailModal({
             </p>
             <h3
               id="project-dialog-title"
-              className="font-display text-display-md text-warm-cream"
+              className="font-headline text-display-md font-bold tracking-[-0.01em] leading-[1.25] text-warm-cream"
             >
               {project.title}
             </h3>
@@ -271,7 +271,7 @@ export function ProjectDetailModal({
         </dl>
 
         <div className="flex flex-col gap-2">
-          <h4 className="font-label text-label-sm uppercase text-sunset-orange">
+          <h4 className="font-display text-label-sm font-semibold tracking-[0.04em] uppercase text-sunset-orange">
             {t.projects.objectiveLabel}
           </h4>
           <p className="font-body text-body-md text-on-surface-variant">
@@ -280,7 +280,7 @@ export function ProjectDetailModal({
         </div>
 
         <div className="flex flex-col gap-3">
-          <h4 className="font-label text-label-sm uppercase text-sunset-orange">
+          <h4 className="font-display text-label-sm font-semibold tracking-[0.04em] uppercase text-sunset-orange">
             {t.projects.featuresLabel}
           </h4>
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -299,7 +299,7 @@ export function ProjectDetailModal({
         </div>
 
         <div className="flex flex-col gap-2">
-          <h4 className="font-label text-label-sm uppercase text-sunset-orange">
+          <h4 className="font-display text-label-sm font-semibold tracking-[0.04em] uppercase text-sunset-orange">
             {t.projects.contributionLabel}
           </h4>
           <p className="font-body text-body-md text-on-surface-variant">
@@ -308,7 +308,7 @@ export function ProjectDetailModal({
         </div>
 
         <div className="flex flex-col gap-3">
-          <h4 className="font-label text-label-sm uppercase text-sunset-orange">
+          <h4 className="font-display text-label-sm font-semibold tracking-[0.04em] uppercase text-sunset-orange">
             {t.projects.technologiesLabel}
           </h4>
           <ul className="flex flex-wrap gap-2">

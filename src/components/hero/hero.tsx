@@ -79,7 +79,7 @@ export function Hero() {
                 <div className="space-y-gutter-sm">
                   <h1
                     id="home-title"
-                    className="font-headline text-display-xl xl:text-[3.75rem] 2xl:text-[4.25rem] font-bold leading-[1.06] xl:leading-[1.03] tracking-tight text-warm-cream text-balance"
+                    className="font-headline text-[2rem] sm:text-[2.5rem] lg:text-[2.375rem] xl:text-[3.125rem] 2xl:text-[3.375rem] font-bold leading-[1.1] xl:leading-[1.08] tracking-[-0.01em] text-warm-cream text-balance"
                   >
                     <span data-hero-line className="block">
                       {t.hero.eyebrowGreeting}
@@ -89,7 +89,7 @@ export function Hero() {
                 </div>
 
                 <HeroDescription description={t.hero.description} />
-                <div className="mt-gutter-md flex flex-col items-stretch gap-gutter-lg xl:gap-7 w-full sm:w-fit max-w-full">
+                <div className="mt-gutter-md flex flex-col items-start gap-gutter-lg xl:gap-7 w-full">
                   <HeroCtaGroup
                     exploreLabel={t.hero.exploreProjects}
                     contactLabel={t.hero.getInTouch}

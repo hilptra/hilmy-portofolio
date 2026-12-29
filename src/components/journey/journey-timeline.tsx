@@ -123,7 +123,7 @@ function JourneyQuestCard({
         <span className={`font-label text-label-sm ${theme.orgText}`}>
           {entry.organization}
         </span>
-        <h3 className="font-headline text-headline-lg font-semibold text-warm-cream">
+        <h3 className="font-headline text-headline-lg font-semibold tracking-normal leading-[1.32] text-warm-cream">
           <RpgSplitReveal>{entry.title}</RpgSplitReveal>
         </h3>
         <p className="font-body text-body-sm sm:text-body-md text-on-surface-variant text-pretty">

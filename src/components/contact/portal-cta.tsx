@@ -61,7 +61,7 @@ export function PortalCta({ href, onChargeChange }: PortalCtaProps) {
       className="inline-flex min-h-12 items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded-sm bg-turquoise text-midnight-navy border-2 border-warm-cream rpg-shadow rpg-btn-press rpg-tilt-card hover:bg-pixel-yellow transition-colors duration-120"
     >
       <span aria-hidden="true" className="rpg-tilt-highlight" />
-      <span className="font-label text-label-lg font-semibold">
+      <span className="font-sans text-[15px] font-semibold">
         {opening ? t.contact.openingPortal : t.contact.startConversation}
       </span>
       <span aria-hidden="true">↗</span>

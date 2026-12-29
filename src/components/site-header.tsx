@@ -209,7 +209,7 @@ export function SiteHeader() {
                 href={`#${item.id}`}
                 aria-current={isActive ? "location" : undefined}
                 onClick={() => lockSection(item.id)}
-                className={`relative rounded-xs px-1.5 2xl:px-3 py-1.5 font-label text-label-md font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise after:pointer-events-none after:absolute after:inset-x-1.5 2xl:after:inset-x-2.5 after:bottom-0 after:h-0.5 after:origin-center ${motionClass} ${stateClass}`}
+                className={`relative rounded-xs px-1.5 2xl:px-3 py-1.5 font-sans text-[13px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise after:pointer-events-none after:absolute after:inset-x-1.5 2xl:after:inset-x-2.5 after:bottom-0 after:h-0.5 after:origin-center ${motionClass} ${stateClass}`}
               >
                 {t.header.navLabels[item.id]}
               </a>
@@ -451,7 +451,7 @@ export function SiteHeader() {
                         lockSection(item.id);
                         setOpen(false);
                       }}
-                      className={`flex min-h-12 items-center justify-between gap-2 rounded-sm border px-4 font-label text-label-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
+                      className={`flex min-h-12 items-center justify-between gap-2 rounded-sm border px-4 font-sans text-body-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise ${
                         motionPaused ? "transition-none" : "transition-colors duration-120"
                       } ${
                         isActive
@@ -461,7 +461,7 @@ export function SiteHeader() {
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         {realmInfo && (
-                          <span className="text-[10px] text-turquoise/85 tabular-nums">
+                          <span className="font-mono text-[10px] text-turquoise/85 tabular-nums">
                             {realmInfo.code}
                           </span>
                         )}

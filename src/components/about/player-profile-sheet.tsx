@@ -52,7 +52,7 @@ function ProfileAttributeButton({
       }`}
     >
       <span aria-hidden="true" className="rpg-tilt-highlight z-0!" />
-      <span className="relative z-1 font-headline text-body-sm font-semibold text-warm-cream">
+      <span className="relative z-1 font-body text-body-sm font-semibold text-warm-cream">
         {attr.label}
       </span>
 
@@ -100,7 +100,7 @@ function EquippedTechLink({
       <span className="relative z-1 font-label text-label-sm tracking-wide text-sky-blue">
         {slotLabel}
       </span>
-      <span className="relative z-1 font-headline text-body-sm font-semibold text-warm-cream leading-tight">
+      <span className="relative z-1 font-body text-body-sm font-semibold text-warm-cream leading-tight">
         {techName}
       </span>
     </a>
@@ -212,7 +212,7 @@ export function PlayerProfileSheet() {
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <h3
             id="player-profile-title"
-            className="font-label text-label-md text-pixel-yellow"
+            className="font-display text-label-md font-semibold tracking-[0.04em] text-pixel-yellow"
           >
             {t.about.profile.sheetLabel}
           </h3>
@@ -236,7 +236,7 @@ export function PlayerProfileSheet() {
         {/* Character Attributes (5 cols) */}
         <div className="lg:col-span-5 flex flex-col gap-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h4 className="font-label text-label-md text-sunset-orange">
+            <h4 className="font-display text-label-md font-semibold tracking-[0.04em] text-sunset-orange">
               {t.about.profile.attributesHeading}
             </h4>
             <span className="font-body text-xs text-on-surface-variant">
@@ -268,7 +268,7 @@ export function PlayerProfileSheet() {
         {/* Equipped Technology Slots (7 cols) */}
         <div className="lg:col-span-7 flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="font-label text-label-md text-turquoise">
+            <h4 className="font-display text-label-md font-semibold tracking-[0.04em] text-turquoise">
               {t.about.profile.equippedHeading}
             </h4>
             <a

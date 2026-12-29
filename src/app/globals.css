@@ -44,9 +44,9 @@
 
   /* Typography */
   --font-display: var(--font-pixelify), ui-sans-serif, system-ui, sans-serif;
-  --font-headline: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
-  --font-body: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-headline: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-label: var(--font-spline-mono), ui-monospace, monospace;
   --font-mono: var(--font-spline-mono), ui-monospace, monospace;
 
@@ -107,6 +107,7 @@
   body {
     min-height: 100dvh;
     font-family: var(--font-body);
+    font-weight: 400;
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
     overflow-x: clip;
@@ -116,7 +117,10 @@
   h1,
   h2,
   h3,
-  h4 {
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
     font-weight: 700;
     text-wrap: balance;
   }
