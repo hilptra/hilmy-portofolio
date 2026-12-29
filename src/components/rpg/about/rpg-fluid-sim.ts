@@ -4,8 +4,8 @@ export const FLUID_SIM_RES = 64;
 export const FLUID_DYE_RES = 128;
 export const FLUID_PRESSURE_ITERATIONS = 8;
 
-const VORTICITY_STRENGTH = 15.0;
-const VELOCITY_DISSIPATION_RATE = 1.45;
+const VORTICITY_STRENGTH = 12.5;
+const VELOCITY_DISSIPATION_RATE = 1.85;
 export const DYE_DISSIPATION_RATE = 1.05;
 const PRESSURE_DISSIPATION = 0.8;
 
@@ -444,7 +444,7 @@ export function createRpgFluidSim(
     if (dyeAmount > 0) {
       splatMat.uniforms.uTarget.value = dye.read.texture;
       splatMat.uniforms.color.value.set(dyeAmount, dyeAmount, dyeAmount);
-      splatMat.uniforms.radius.value = radius * 1.45;
+      splatMat.uniforms.radius.value = radius * 1.25;
       splatMat.uniforms.maxClamp.value = 1.0;
       blit(dye.write, splatMat);
       dye.swap();

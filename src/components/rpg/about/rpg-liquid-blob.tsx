@@ -15,6 +15,8 @@ interface RpgLiquidBlobProps {
   pixelSrc: string;
   sizes: string;
   portraitRef: RefObject<HTMLElement | null>;
+  /** Linear radius multiplier for sizing the reveal relative to portrait scale (default 1). */
+  radiusScale?: number;
 }
 
 const MAX_DPR = 2;
@@ -93,6 +95,7 @@ uniform sampler2D uPixelTexture;
 uniform sampler2D uDyeTexture;
 uniform sampler2D uVelocityTexture;
 uniform float uSimEnergy;
+uniform float uRadiusScale;
 uniform vec4 uNoiseShift;
 
 varying vec2 vUv;
@@ -121,17 +124,18 @@ void main() {
   }
 
   // Velocity-modulated organic contour along the fluid boundary
-  float edgeBand = smoothstep(0.01, 0.16, dye) * (1.0 - smoothstep(0.32, 0.74, dye));
-  float n1 = snoise(vPos * 4.2 + uNoiseShift.xy);
-  float n2 = snoise(vPos * 8.4 - uNoiseShift.zw + vel * 0.18);
-  float contourNoise = (n1 * 0.65 + n2 * 0.35) * (0.05 + clamp(speed * 0.008, 0.0, 0.04));
+  float edgeBand = smoothstep(0.02, 0.18, dye) * (1.0 - smoothstep(0.34, 0.72, dye));
+  float noiseFreqScale = mix(1.0, 1.0 / max(uRadiusScale, 0.35), 0.45);
+  float n1 = snoise(vPos * (4.2 * noiseFreqScale) + uNoiseShift.xy);
+  float n2 = snoise(vPos * (8.4 * noiseFreqScale) - uNoiseShift.zw + vel * 0.18);
+  float contourNoise = (n1 * 0.65 + n2 * 0.35) * (0.045 + clamp(speed * 0.006, 0.0, 0.032));
 
   float energyFade = smoothstep(0.002, 0.12, uSimEnergy);
-  float mask = smoothstep(0.07, 0.38, dye + contourNoise * edgeBand) * energyFade;
+  float mask = smoothstep(0.10, 0.42, dye + contourNoise * edgeBand) * energyFade;
 
   // Bounded velocity-driven liquid refraction (zero distortion at rest)
   vec2 velDir = speed > 0.001 ? vel / speed : vec2(0.0);
-  float distortStrength = clamp(speed * 0.0045, 0.0, 0.022) * (0.25 + 0.75 * edgeBand) * energyFade;
+  float distortStrength = clamp(speed * 0.0032, 0.0, 0.015 * uRadiusScale) * (0.2 + 0.8 * edgeBand) * energyFade;
   vec2 baseUv = clamp(coverUv - velDir * distortStrength * (1.0 - mask * 0.4), vec2(0.001), vec2(0.999));
   vec2 pixelUv = clamp(coverUv + velDir * distortStrength * 0.65, vec2(0.001), vec2(0.999));
 
@@ -161,6 +165,7 @@ uniform vec4 uWarpParams;
 uniform vec4 uWakeParams;
 uniform vec4 uBlobParams;
 uniform vec4 uNoiseShift;
+uniform float uRadiusScale;
 
 varying vec2 vPos;
 varying vec2 vCoverUv;
@@ -207,7 +212,7 @@ void main() {
     snoise(vec2((along + across) * 16.0, (across - along) * 38.0)) * 0.45 +
     grainNoise * 0.55;
   float distortedDist =
-    liquidField - organicRipple * uBlobParams.w - strokeFeather * 0.016;
+    liquidField - organicRipple * uBlobParams.w - strokeFeather * (0.016 * uRadiusScale);
 
   float mask =
     (1.0 - smoothstep(uBlobParams.y, uBlobParams.z, distortedDist)) * activeEase;
@@ -292,6 +297,7 @@ export function RpgLiquidBlob({
   pixelSrc,
   sizes,
   portraitRef,
+  radiusScale = 1,
 }: RpgLiquidBlobProps) {
   const motionDisabled = useRpgMotionDisabled();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -307,6 +313,9 @@ export function RpgLiquidBlob({
     const canvas = canvasRef.current;
     const interactionEl = portraitRef.current;
     if (!container || !canvas || !interactionEl) return;
+
+    const linearScale = Math.max(0.2, Math.min(1.5, radiusScale));
+    const radiusSqScale = linearScale * linearScale;
 
     let disposed = false;
     let initRafId = 0;
@@ -399,21 +408,22 @@ export function RpgLiquidBlob({
       const tailCompressNeg = 1 / (1 + stretch * 1.55);
       const tailCompressPos = 1 + stretch * 0.16;
       const lateralSqueeze = 1 + stretch * 0.22;
-      const sminK = 0.14 * Math.max(stretch, 0.08);
+      const sminK = 0.095 * linearScale * Math.max(stretch, 0.08);
 
-      const wakeCenterX = mousePosX - moveDirX * (0.13 * stretch);
-      const wakeCenterY = mousePosY - moveDirY * (0.13 * stretch);
-      const wakeBias = 0.065 - 0.028 * stretch;
+      const wakeOffset = 0.08 * linearScale * stretch;
+      const wakeCenterX = mousePosX - moveDirX * wakeOffset;
+      const wakeCenterY = mousePosY - moveDirY * wakeOffset;
+      const wakeBias = (0.042 - 0.018 * stretch) * linearScale;
 
       const clampedActive = Math.max(0, Math.min(1, pointerActive));
       const activeEase =
         clampedActive * clampedActive * (3 - 2 * clampedActive);
-      const baseRadius = 0.34 * activeEase + stretch * 0.055;
-      const feather = 0.052 + stretch * 0.016;
+      const baseRadius = (0.21 * activeEase + stretch * 0.032) * linearScale;
+      const feather = (0.036 + stretch * 0.012) * linearScale;
       const edge0 = baseRadius - feather;
       const edge1 = baseRadius + feather;
-      const rippleAmp = 0.045 + 0.02 * stretch;
-      const maxRevealDist = edge1 + (rippleAmp + 0.016) * 1.15;
+      const rippleAmp = (0.028 + 0.012 * stretch) * linearScale;
+      const maxRevealDist = edge1 + (rippleAmp + 0.016 * linearScale) * 1.15;
 
       uMousePos.set(mousePosX, mousePosY);
       uMoveDir.set(moveDirX, moveDirY);
@@ -497,10 +507,10 @@ export function RpgLiquidBlob({
           fluidSim.splat(
             targetX,
             targetY,
-            Math.cos(simTime * 1.4) * 0.6,
-            Math.sin(simTime * 1.7) * 0.6,
+            Math.cos(simTime * 1.4) * 0.45 * linearScale,
+            Math.sin(simTime * 1.7) * 0.45 * linearScale,
             0.35,
-            0.22,
+            0.095 * radiusSqScale,
             aspect,
           );
           simEnergy = 1;
@@ -508,7 +518,15 @@ export function RpgLiquidBlob({
           // Gentle ambient dye presence under resting cursor so reveal stays alive
           const idleMs = now - lastMoveTime;
           if (idleMs > 32) {
-            fluidSim.splat(targetX, targetY, 0, 0, 0.28, 0.038, aspect);
+            fluidSim.splat(
+              targetX,
+              targetY,
+              0,
+              0,
+              0.26,
+              0.014 * radiusSqScale,
+              aspect,
+            );
           }
           simEnergy = 1;
         } else {
@@ -682,6 +700,7 @@ export function RpgLiquidBlob({
               uAspect: { value: width / Math.max(height, 1) },
               uCoverTransform: { value: uCoverTransform },
               uSimEnergy: { value: 0 },
+              uRadiusScale: { value: linearScale },
               uNoiseShift: { value: uNoiseShift },
             },
           });
@@ -703,6 +722,7 @@ export function RpgLiquidBlob({
               uWakeParams: { value: uWakeParams },
               uBlobParams: { value: uBlobParams },
               uNoiseShift: { value: uNoiseShift },
+              uRadiusScale: { value: linearScale },
             },
           });
         }
@@ -806,11 +826,12 @@ export function RpgLiquidBlob({
         const dx = targetX - prevPointerX;
         const dy = targetY - prevPointerY;
         const dist = Math.hypot(dx, dy);
-        const steps = Math.min(5, Math.max(1, Math.ceil(dist / 0.025)));
+        const stepSpacing = Math.max(0.008, 0.018 * linearScale);
+        const steps = Math.min(6, Math.max(1, Math.ceil(dist / stepSpacing)));
 
-        const vx = Math.max(-60, Math.min(60, dx * 600));
-        const vy = Math.max(-60, Math.min(60, dy * 600));
-        const radius = Math.min(0.075, 0.036 + dist * 0.45);
+        const vx = Math.max(-38, Math.min(38, dx * 420 * linearScale));
+        const vy = Math.max(-38, Math.min(38, dy * 420 * linearScale));
+        const radius = Math.min(0.026, 0.013 + dist * 0.16) * radiusSqScale;
         const dyeStep = Math.min(0.95, 0.85 / steps + 0.12);
 
         for (let i = 1; i <= steps; i++) {
@@ -876,7 +897,15 @@ export function RpgLiquidBlob({
         simEnergy = 1;
         if (fluidSim && texturesLoaded && !contextLost) {
           const aspect = uResolution.x / Math.max(uResolution.y, 1);
-          fluidSim.splat(targetX, targetY, 0, 0, 1.0, 0.2, aspect);
+          fluidSim.splat(
+            targetX,
+            targetY,
+            0,
+            0,
+            1.0,
+            0.085 * radiusSqScale,
+            aspect,
+          );
         }
       } else {
         targetActive = 0;
@@ -1042,7 +1071,15 @@ export function RpgLiquidBlob({
 
       disposeWebGLResources(contextLost);
     };
-  }, [baseSrc, motionDisabled, pixelSrc, portraitRef, sizes, webglFailed]);
+  }, [
+    baseSrc,
+    motionDisabled,
+    pixelSrc,
+    portraitRef,
+    radiusScale,
+    sizes,
+    webglFailed,
+  ]);
 
   if (motionDisabled || webglFailed) {
     return null;
