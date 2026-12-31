@@ -752,7 +752,7 @@ export function MilestoneCatalog({
                 </p>
                 <h3
                   id="milestone-dialog-title"
-                  className="font-headline text-display-md font-bold tracking-[-0.01em] leading-[1.25] text-warm-cream"
+                  className="font-headline text-display-md font-bold tracking-[-0.01em] leading-tight text-warm-cream"
                 >
                   {activeEntry.title}
                 </h3>
