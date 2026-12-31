@@ -90,11 +90,17 @@ function JourneyQuestCard({
 }) {
   const cardRef = useRef<HTMLElement>(null);
 
-  useRpgTilt(cardRef, { maxTilt: 2 });
+  useRpgTilt(cardRef, {
+    maxTilt: 3.2,
+    perspective: 1000,
+    hoverScale: 1.006,
+    smoothing: 0.15,
+  });
 
   return (
     <article
       ref={cardRef}
+      data-pixel-frame
       className={`w-full rounded bg-deep-blue border-2 ${theme.cardBorder} rpg-shadow rpg-tilt-card p-4 sm:p-5 flex flex-col gap-3 ${transitionClass}`}
     >
       <span aria-hidden="true" className="rpg-tilt-highlight" />
@@ -186,6 +192,7 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
   const mmRef = useRef<gsap.MatchMedia | null>(null);
   const trackedCardsRef = useRef<HTMLElement[]>([]);
   const railRefreshRafRef = useRef<number>(0);
+  const prevSelectedIdRef = useRef<string>(selectedId);
   const { t } = useTranslations();
 
   // Reserve full GSAP context revert for unmount/Strict Mode only so Motion Off
@@ -202,8 +209,10 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
     };
   }, []);
 
-  // Re-sync ScrollTrigger rail geometry when accordion state expands/collapses
+  // Re-sync ScrollTrigger rail geometry only when accordion state actually changes
   useEffect(() => {
+    if (prevSelectedIdRef.current === selectedId) return;
+    prevSelectedIdRef.current = selectedId;
     if (motionDisabled) return;
     if (typeof window === "undefined" || railRefreshRafRef.current !== 0) return;
     railRefreshRafRef.current = window.requestAnimationFrame(() => {
@@ -333,8 +342,6 @@ export function JourneyTimeline({ entries }: JourneyTimelineProps) {
           }
         }
       };
-
-      computeThresholds();
 
       gsap.fromTo(
         line,

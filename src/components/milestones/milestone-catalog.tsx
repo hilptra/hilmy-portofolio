@@ -11,6 +11,7 @@ import {
 } from "react";
 import type { MilestoneEntry } from "@/data/activity";
 import { useRpgTilt } from "@/components/rpg/motion/use-rpg-tilt";
+import { notifyRpgTargetTransform } from "@/lib/rpg/cursor-sync";
 import { RpgSplitReveal } from "@/components/rpg/typography/rpg-split-reveal";
 import { RpgBlurReveal } from "@/components/rpg/typography/rpg-blur-reveal";
 import { useTranslations } from "@/lib/i18n/use-translations";
@@ -24,30 +25,45 @@ interface MilestoneCatalogProps {
   accentTone?: "turquoise" | "lavender";
   scrubPreset?: "collection" | "archive";
   topContent?: ReactNode;
-}
-
-interface MilestoneCatalogProps {
-  entries: readonly MilestoneEntry[];
-  dialogTitlePrefix: string;
-  accentTone?: "turquoise" | "lavender";
-  scrubPreset?: "collection" | "archive";
+  syncStickyBackdrop?: boolean;
 }
 
 let sharedRefreshRafId = 0;
+let sharedRefreshTimerId: number | null = null;
+let hasCompletedInitialRefresh = false;
 let activeCatalogInstances = 0;
 
 function scheduleCoalescedScrollTriggerRefresh() {
-  if (typeof window === "undefined" || sharedRefreshRafId !== 0) return;
-  sharedRefreshRafId = window.requestAnimationFrame(() => {
-    sharedRefreshRafId = 0;
+  if (typeof window === "undefined") return;
+  if (!hasCompletedInitialRefresh) {
+    if (sharedRefreshRafId !== 0) return;
+    sharedRefreshRafId = window.requestAnimationFrame(() => {
+      sharedRefreshRafId = 0;
+      hasCompletedInitialRefresh = true;
+      ScrollTrigger.refresh();
+    });
+    return;
+  }
+
+  if (sharedRefreshTimerId !== null) {
+    window.clearTimeout(sharedRefreshTimerId);
+  }
+  sharedRefreshTimerId = window.setTimeout(() => {
+    sharedRefreshTimerId = null;
     ScrollTrigger.refresh();
-  });
+  }, 120);
 }
 
 function cancelCoalescedScrollTriggerRefresh() {
-  if (typeof window === "undefined" || sharedRefreshRafId === 0) return;
-  window.cancelAnimationFrame(sharedRefreshRafId);
-  sharedRefreshRafId = 0;
+  if (typeof window === "undefined") return;
+  if (sharedRefreshRafId !== 0) {
+    window.cancelAnimationFrame(sharedRefreshRafId);
+    sharedRefreshRafId = 0;
+  }
+  if (sharedRefreshTimerId !== null) {
+    window.clearTimeout(sharedRefreshTimerId);
+    sharedRefreshTimerId = null;
+  }
 }
 
 const cardAccentThemes = [
@@ -98,61 +114,70 @@ function MilestoneCatalogCard({
 }) {
   const cardRef = useRef<HTMLElement>(null);
 
-  useRpgTilt(cardRef, { highlightOnly: true });
+  useRpgTilt(cardRef, {
+    resetKey: entry.id,
+    maxTilt: 5,
+    perspective: 800,
+    hoverScale: 1.012,
+    smoothing: 0.18,
+  });
 
   return (
     <article
       ref={cardRef}
-      className={`group flex-1 w-full rounded bg-deep-blue border-2 ${borderClass} rpg-shadow rpg-tilt-card rpg-project-card flex flex-col justify-between overflow-hidden ${transitionClass}`}
+      data-pixel-frame
+      className={`group flex-1 w-full rounded bg-deep-blue border-2 ${borderClass} rpg-shadow rpg-tilt-card rpg-project-card flex flex-col ${transitionClass}`}
     >
-      <span aria-hidden="true" className="rpg-tilt-highlight" />
-      {hasDetails ? (
-        <button
-          type="button"
-          onClick={onOpen}
-          aria-label={inspectCardAria}
-          className="w-full flex-1 flex flex-col justify-start text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pixel-yellow"
-        >
-          {cardContent}
-        </button>
-      ) : (
-        cardContent
-      )}
+      <div className="relative flex flex-1 flex-col justify-between overflow-hidden rounded-[inherit]">
+        <span aria-hidden="true" className="rpg-tilt-highlight" />
+        {hasDetails ? (
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label={inspectCardAria}
+            className="w-full flex-1 flex flex-col justify-start text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pixel-yellow"
+          >
+            {cardContent}
+          </button>
+        ) : (
+          cardContent
+        )}
 
-      {(hasDetails || entry.linkUrl) && (
-        <div className="w-full px-4 py-2 border-t border-outline-variant flex items-center justify-between gap-2 bg-midnight-navy/35">
-          {hasDetails && (
-            <button
-              type="button"
-              onClick={onOpen}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xs font-label text-label-sm text-on-surface-variant hover:text-warm-cream cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
-                entry.linkUrl ? "" : "w-full justify-between"
-              } ${transitionClass}`}
-            >
-              <span>{inspectDetailsLabel}</span>
-              <span
-                aria-hidden="true"
-                className={`font-label text-label-md ${accentText}`}
+        {(hasDetails || entry.linkUrl) && (
+          <div className="w-full px-4 py-2 border-t border-outline-variant flex items-center justify-between gap-2 bg-midnight-navy/35">
+            {hasDetails && (
+              <button
+                type="button"
+                onClick={onOpen}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-xs font-label text-label-sm text-on-surface-variant hover:text-warm-cream cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+                  entry.linkUrl ? "" : "w-full justify-between"
+                } ${transitionClass}`}
               >
-                →
-              </span>
-            </button>
-          )}
+                <span>{inspectDetailsLabel}</span>
+                <span
+                  aria-hidden="true"
+                  className={`font-label text-label-md ${accentText}`}
+                >
+                  →
+                </span>
+              </button>
+            )}
 
-          {entry.linkUrl && (
-            <a
-              href={entry.linkUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={openLinkAria}
-              className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xs border border-turquoise/75 bg-midnight-navy px-2.5 py-1 font-label text-[11px] font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
-            >
-              <span>{entry.linkLabel ?? "View Link"}</span>
-              <span aria-hidden="true">↗</span>
-            </a>
-          )}
-        </div>
-      )}
+            {entry.linkUrl && (
+              <a
+                href={entry.linkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={openLinkAria}
+                className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xs border border-turquoise/75 bg-midnight-navy px-2.5 py-1 font-label text-[11px] font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
+              >
+                <span>{entry.linkLabel ?? "View Link"}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            )}
+          </div>
+        )}
+      </div>
     </article>
   );
 }
@@ -163,6 +188,7 @@ export function MilestoneCatalog({
   accentTone = "turquoise",
   scrubPreset = "collection",
   topContent,
+  syncStickyBackdrop = false,
 }: MilestoneCatalogProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [stickyActive, setStickyActive] = useState(false);
@@ -180,6 +206,7 @@ export function MilestoneCatalog({
     scrollableDistance: 0,
     stickyTop: 80,
     runwayHeight: 0,
+    tailPx: 0,
     currentX: 0,
     targetX: 0,
   });
@@ -205,6 +232,7 @@ export function MilestoneCatalog({
     const m = metricsRef.current;
     if (track) {
       track.style.transform = `translate3d(${-x.toFixed(2)}px, 0px, 0px)`;
+      notifyRpgTargetTransform(track);
     }
     if (bar) {
       const ratio =
@@ -269,13 +297,16 @@ export function MilestoneCatalog({
       stopRaf();
       const m = metricsRef.current;
       const hadRunwayHeight = m.runwayHeight > 0;
+      const hadTail = m.tailPx > 0;
       m.stickyActive = false;
       m.maxScrollX = 0;
       m.scrollableDistance = 0;
       m.runwayHeight = 0;
+      m.tailPx = 0;
       m.currentX = 0;
       m.targetX = 0;
       if (runway.style.height) runway.style.height = "";
+      if (runway.style.marginBottom) runway.style.marginBottom = "";
       if (sticky.style.top) sticky.style.top = "";
       if (track.style.transform) track.style.transform = "";
       if (viewport.scrollLeft <= 0) {
@@ -289,7 +320,7 @@ export function MilestoneCatalog({
         });
       }
       setStickyActive((prev) => (prev ? false : prev));
-      if (hadRunwayHeight && allowRefresh) {
+      if ((hadRunwayHeight || hadTail) && allowRefresh) {
         scheduleCoalescedScrollTriggerRefresh();
       }
     };
@@ -356,7 +387,9 @@ export function MilestoneCatalog({
           ? 20
           : Math.round(Math.min(64, Math.max(12, availableBelowHeader * 0.22)));
       const stickyTop = Math.round(headerHeight + stickyGap);
-      sticky.style.top = `${stickyTop}px`;
+      if (metricsRef.current.stickyTop !== stickyTop || !sticky.style.top) {
+        sticky.style.top = `${stickyTop}px`;
+      }
 
       const travelScale =
         window.innerWidth >= 1024 ? 1.6 : window.innerWidth >= 768 ? 1.25 : 1.05;
@@ -364,14 +397,38 @@ export function MilestoneCatalog({
       const nextRunwayHeight = stickyHeight + travelPx;
       const prevRunwayHeight = metricsRef.current.runwayHeight;
 
+      let nextTailPx = 0;
+      if (syncStickyBackdrop) {
+        const sectionContainer = runway.parentElement;
+        const containerPaddingBottom = sectionContainer
+          ? parseFloat(window.getComputedStyle(sectionContainer).paddingBottom) ||
+            0
+          : 0;
+        nextTailPx = Math.max(
+          0,
+          Math.ceil(
+            window.innerHeight -
+              stickyTop -
+              stickyHeight -
+              containerPaddingBottom,
+          ),
+        );
+      }
+      const prevTailPx = metricsRef.current.tailPx;
+
       metricsRef.current.stickyActive = true;
       metricsRef.current.maxScrollX = maxScrollX;
       metricsRef.current.scrollableDistance = travelPx;
       metricsRef.current.stickyTop = stickyTop;
       metricsRef.current.runwayHeight = nextRunwayHeight;
+      metricsRef.current.tailPx = nextTailPx;
 
-      if (Math.abs(prevRunwayHeight - nextRunwayHeight) > 2) {
+      if (
+        Math.abs(prevRunwayHeight - nextRunwayHeight) > 2 ||
+        Math.abs(prevTailPx - nextTailPx) > 2
+      ) {
         runway.style.height = `${nextRunwayHeight}px`;
+        runway.style.marginBottom = nextTailPx > 0 ? `${nextTailPx}px` : "";
         scheduleCoalescedScrollTriggerRefresh();
       }
 
@@ -414,12 +471,14 @@ export function MilestoneCatalog({
       stopRaf();
       activeCatalogInstances = Math.max(0, activeCatalogInstances - 1);
       if (activeCatalogInstances === 0) {
+        hasCompletedInitialRefresh = false;
         cancelCoalescedScrollTriggerRefresh();
       }
       resizeObserver?.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", measureAndSync);
       runway.style.height = "";
+      runway.style.marginBottom = "";
       sticky.style.top = "";
       track.style.transform = "";
     };
@@ -427,6 +486,7 @@ export function MilestoneCatalog({
     entries,
     motionDisabled,
     hasHorizontalLayout,
+    syncStickyBackdrop,
     applyTrackFrame,
     computeTargetX,
     syncNativeScrollProgress,
@@ -573,7 +633,7 @@ export function MilestoneCatalog({
             ref={viewportRef}
             onFocusCapture={handleViewportFocusCapture}
             onScroll={handleViewportScroll}
-            className={`-mx-1.5 px-1.5 pb-1.5 -mb-1.5 ${viewportScrollClass}`}
+            className={`-mx-3.5 px-3.5 -my-3 py-3 ${viewportScrollClass}`}
           >
             <div
               ref={trackRef}

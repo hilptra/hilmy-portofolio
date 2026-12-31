@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
-import { useRpgExploration } from "@/components/rpg/rpg-exploration-provider";
+import { useRpgExplorationActions } from "@/components/rpg/rpg-exploration-provider";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
@@ -177,7 +177,7 @@ export function FloatingIronMan() {
   const motionPaused = useGlobalMotionPaused();
   const prefersReduced = useRpgReducedMotion();
   const { t } = useTranslations();
-  const { lockRealm } = useRpgExploration();
+  const { lockRealm } = useRpgExplorationActions();
   const btnRef = useRef<HTMLButtonElement>(null);
   const flyRef = useRef<HTMLSpanElement>(null);
   const hoverYRef = useRef<HTMLSpanElement>(null);

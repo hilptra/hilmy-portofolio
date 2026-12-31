@@ -11,13 +11,20 @@ import { useDocumentVisible } from "@/lib/motion/global-motion";
 import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
 import { usePortfolioTheme } from "@/lib/theme/theme-store";
 
-const RpgLiquidBlob = dynamic(
-  () =>
-    import("@/components/rpg/about/rpg-liquid-blob").then(
-      (mod) => mod.RpgLiquidBlob,
-    ),
-  { ssr: false },
-);
+const loadRpgLiquidBlob = () =>
+  import("@/components/rpg/about/rpg-liquid-blob").then(
+    (mod) => mod.RpgLiquidBlob,
+  );
+
+const RpgLiquidBlob = dynamic(loadRpgLiquidBlob, { ssr: false });
+
+let liquidBlobPreloadStarted = false;
+
+function preloadRpgLiquidBlob(): void {
+  if (liquidBlobPreloadStarted) return;
+  liquidBlobPreloadStarted = true;
+  void loadRpgLiquidBlob();
+}
 
 const PORTRAIT_BASE_SRC = "/images/profile/hilmy-portrait-v2.jpg";
 const PORTRAIT_PIXEL_SRC = "/images/profile/hilmy-pixel-v2.jpg";
@@ -49,7 +56,94 @@ export function AboutCharacterCard({
   const [talkStep, setTalkStep] = useState<number | null>(null);
   const [blobMounted, setBlobMounted] = useState(false);
 
-  useRpgTilt(cardRef);
+  useRpgTilt(cardRef, {
+    maxTilt: 3.5,
+    perspective: 1000,
+    hoverScale: 1.006,
+    smoothing: 0.15,
+  });
+
+  useEffect(() => {
+    if (motionDisabled || blobMounted || liquidBlobPreloadStarted) return;
+
+    let idleId: number | null = null;
+    let settleTimerId: number | null = null;
+    let fallbackTimerId: number | null = null;
+    let disposed = false;
+
+    const clearPending = () => {
+      if (settleTimerId !== null) {
+        window.clearTimeout(settleTimerId);
+        settleTimerId = null;
+      }
+      if (fallbackTimerId !== null) {
+        window.clearTimeout(fallbackTimerId);
+        fallbackTimerId = null;
+      }
+      if (idleId !== null && "cancelIdleCallback" in window) {
+        window.cancelIdleCallback(idleId);
+        idleId = null;
+      }
+    };
+
+    const scheduleIdlePreload = () => {
+      if (disposed || liquidBlobPreloadStarted) return;
+      if (document.visibilityState !== "visible") return;
+
+      settleTimerId = window.setTimeout(() => {
+        settleTimerId = null;
+        if (disposed || liquidBlobPreloadStarted) return;
+        if (document.visibilityState !== "visible") return;
+
+        if (typeof window.requestIdleCallback === "function") {
+          idleId = window.requestIdleCallback(
+            () => {
+              idleId = null;
+              if (!disposed && document.visibilityState === "visible") {
+                preloadRpgLiquidBlob();
+              }
+            },
+            { timeout: 3500 },
+          );
+        } else {
+          fallbackTimerId = window.setTimeout(() => {
+            fallbackTimerId = null;
+            if (!disposed && document.visibilityState === "visible") {
+              preloadRpgLiquidBlob();
+            }
+          }, 500);
+        }
+      }, 1000);
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        if (!liquidBlobPreloadStarted && settleTimerId === null && idleId === null && fallbackTimerId === null) {
+          scheduleIdlePreload();
+        }
+      } else {
+        clearPending();
+      }
+    };
+
+    const onLoad = () => {
+      scheduleIdlePreload();
+    };
+
+    if (document.readyState === "complete") {
+      scheduleIdlePreload();
+    } else {
+      window.addEventListener("load", onLoad, { once: true });
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      disposed = true;
+      window.removeEventListener("load", onLoad);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      clearPending();
+    };
+  }, [blobMounted, motionDisabled]);
 
   useEffect(() => {
     if (motionDisabled || blobMounted) return;
@@ -148,6 +242,7 @@ export function AboutCharacterCard({
     <div data-scrub="left" className="col-span-12 lg:col-span-4 flex">
       <article
         ref={cardRef}
+        data-pixel-frame
         className="w-full rounded bg-deep-blue border-2 border-turquoise rpg-shadow rpg-tilt-card p-3.5 sm:p-4 flex flex-col justify-between gap-2.5"
       >
         <span aria-hidden="true" className="rpg-tilt-highlight" />
@@ -191,7 +286,7 @@ export function AboutCharacterCard({
         >
           <div className="relative w-full h-full animate-char-breathe group-hover:scale-[1.03] transition-transform duration-200">
             <Image
-              src={PORTRAIT_BASE_SRC}
+              src={pixelPortraitSrc}
               alt="Portrait of Hilmy Putra"
               width={1085}
               height={1450}
@@ -200,8 +295,8 @@ export function AboutCharacterCard({
             />
             {blobMounted && !motionDisabled && (
               <RpgLiquidBlob
-                baseSrc={PORTRAIT_BASE_SRC}
-                pixelSrc={pixelPortraitSrc}
+                baseSrc={pixelPortraitSrc}
+                pixelSrc={PORTRAIT_BASE_SRC}
                 sizes={PORTRAIT_SIZES}
                 portraitRef={portraitBtnRef}
               />

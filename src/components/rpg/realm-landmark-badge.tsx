@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { useRpgExploration } from "@/components/rpg/rpg-exploration-provider";
+import {
+  useIsRealmActive,
+  useRpgExplorationActions,
+} from "@/components/rpg/rpg-exploration-provider";
+import { useIsSectionDiscovered } from "@/lib/rpg/exploration-store";
 import { getWorldLocations } from "@/data/i18n/rpg-content";
 import type { SectionId } from "@/data/navigation";
 import { useTranslations } from "@/lib/i18n/use-translations";
@@ -62,7 +66,9 @@ export function RealmLandmarkBadge({
   accent = "turquoise",
   className = "",
 }: RealmLandmarkBadgeProps) {
-  const { snapshot, activeSection, openWorldMap } = useRpgExploration();
+  const { openWorldMap } = useRpgExplorationActions();
+  const isCurrent = useIsRealmActive(sectionId);
+  const isDiscovered = useIsSectionDiscovered(sectionId);
   const { locale, t } = useTranslations();
   const motionPaused = useGlobalMotionPaused();
   const [open, setOpen] = useState(false);
@@ -103,8 +109,6 @@ export function RealmLandmarkBadge({
 
   if (!location) return null;
 
-  const isDiscovered = snapshot.visitedSections.includes(sectionId);
-  const isCurrent = activeSection === sectionId;
   const tone = TONE_CLASSES[accent];
 
   return (
