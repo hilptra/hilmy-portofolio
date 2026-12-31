@@ -4,6 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { HeroSpriteState } from "@/components/pixel-sprites/hero-sprites";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
+import {
+  useSpriteBubble,
+  useStageInView,
+} from "@/components/pixel-sprites/use-stage-lifecycle";
 import { useDocumentVisible } from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
 import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
@@ -90,8 +94,6 @@ export function ProjectsPatrolStage() {
   const thorTlRef = useRef<gsap.core.Timeline | null>(null);
   const fireTlRef = useRef<gsap.core.Timeline | null>(null);
   const hulkTlRef = useRef<gsap.core.Timeline | null>(null);
-  const thorBubbleTimerRef = useRef<number | null>(null);
-  const hulkBubbleTimerRef = useRef<number | null>(null);
   const thorPoseTimerRef = useRef<number | null>(null);
   const hulkPoseTimerRef = useRef<number | null>(null);
   const thorTargetRatioRef = useRef(0.5);
@@ -113,7 +115,7 @@ export function ProjectsPatrolStage() {
 
   const motionDisabled = useRpgMotionDisabled();
   const docVisible = useDocumentVisible();
-  const [inView, setInView] = useState(false);
+  const inView = useStageInView(stageRef, 0.08);
   const [lightningBox, setLightningBox] =
     useState<LightningOverlayGeometry | null>(null);
 
@@ -126,27 +128,8 @@ export function ProjectsPatrolStage() {
     frame: number;
   }>({ state: "walk", frame: 0 });
 
-  const [thorBubble, setThorBubble] = useState<string | null>(null);
-  const [hulkBubble, setHulkBubble] = useState<string | null>(null);
-
-  // Observe whether the bridge stage is visible in viewport
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry) {
-          setInView(entry.isIntersecting);
-        }
-      },
-      { threshold: 0.08 },
-    );
-
-    observer.observe(stage);
-    return () => observer.disconnect();
-  }, []);
+  const [thorBubble, showThorBubble] = useSpriteBubble(1600);
+  const [hulkBubble, showHulkBubble] = useSpriteBubble(1600);
 
   // Pause or resume active interaction timelines when leaving/entering viewport
   useEffect(() => {
@@ -210,12 +193,6 @@ export function ProjectsPatrolStage() {
       thorTlRef.current?.kill();
       fireTlRef.current?.kill();
       hulkTlRef.current?.kill();
-      if (thorBubbleTimerRef.current !== null) {
-        window.clearTimeout(thorBubbleTimerRef.current);
-      }
-      if (hulkBubbleTimerRef.current !== null) {
-        window.clearTimeout(hulkBubbleTimerRef.current);
-      }
       if (thorPoseTimerRef.current !== null) {
         window.clearTimeout(thorPoseTimerRef.current);
       }
@@ -396,28 +373,6 @@ export function ProjectsPatrolStage() {
       resizeObserver?.disconnect();
     };
   }, [motionDisabled, inView, docVisible]);
-
-  const showThorBubble = useCallback((text: string, durationMs = 1600) => {
-    setThorBubble(text);
-    if (thorBubbleTimerRef.current !== null) {
-      window.clearTimeout(thorBubbleTimerRef.current);
-    }
-    thorBubbleTimerRef.current = window.setTimeout(() => {
-      setThorBubble(null);
-      thorBubbleTimerRef.current = null;
-    }, durationMs);
-  }, []);
-
-  const showHulkBubble = useCallback((text: string, durationMs = 1600) => {
-    setHulkBubble(text);
-    if (hulkBubbleTimerRef.current !== null) {
-      window.clearTimeout(hulkBubbleTimerRef.current);
-    }
-    hulkBubbleTimerRef.current = window.setTimeout(() => {
-      setHulkBubble(null);
-      hulkBubbleTimerRef.current = null;
-    }, durationMs);
-  }, []);
 
   // Consistent hover behavior matching LivingNpc (`living-npc.tsx`)
   const handleThorMouseEnter = useCallback(

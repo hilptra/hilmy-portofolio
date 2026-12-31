@@ -3,6 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { HeroSpriteState } from "@/components/pixel-sprites/hero-sprites";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
+import {
+  useSpriteBubble,
+  useStageInView,
+} from "@/components/pixel-sprites/use-stage-lifecycle";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useDocumentVisible } from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
@@ -42,8 +46,6 @@ export function ActivityHeroesStage() {
   const waspBusyRef = useRef(false);
   const antTlRef = useRef<gsap.core.Timeline | null>(null);
   const waspTlRef = useRef<gsap.core.Timeline | null>(null);
-  const antBubbleTimerRef = useRef<number | null>(null);
-  const waspBubbleTimerRef = useRef<number | null>(null);
   const reducedTimersRef = useRef<number[]>([]);
 
   const simRef = useRef({
@@ -62,7 +64,7 @@ export function ActivityHeroesStage() {
 
   const motionDisabled = useRpgMotionDisabled();
   const docVisible = useDocumentVisible();
-  const [inView, setInView] = useState(false);
+  const inView = useStageInView(stageRef, 0.08);
 
   const [antPose, setAntPose] = useState<{
     state: HeroSpriteState;
@@ -73,35 +75,14 @@ export function ActivityHeroesStage() {
     frame: number;
   }>({ state: "idle", frame: 0 });
 
-  const [antBubble, setAntBubble] = useState<string | null>(null);
-  const [waspBubble, setWaspBubble] = useState<string | null>(null);
-
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry) setInView(entry.isIntersecting);
-      },
-      { threshold: 0.08 },
-    );
-    observer.observe(stage);
-    return () => observer.disconnect();
-  }, []);
+  const [antBubble, showAntCue] = useSpriteBubble(1400);
+  const [waspBubble, showWaspCue] = useSpriteBubble(1400);
 
   useEffect(() => {
     const timers = reducedTimersRef.current;
     return () => {
       antTlRef.current?.kill();
       waspTlRef.current?.kill();
-      if (antBubbleTimerRef.current !== null) {
-        window.clearTimeout(antBubbleTimerRef.current);
-      }
-      if (waspBubbleTimerRef.current !== null) {
-        window.clearTimeout(waspBubbleTimerRef.current);
-      }
       for (const id of timers) window.clearTimeout(id);
     };
   }, []);
@@ -269,28 +250,6 @@ export function ActivityHeroesStage() {
       resizeObserver?.disconnect();
     };
   }, [motionDisabled, inView, docVisible]);
-
-  function showAntCue(text: string, ms = 1400) {
-    setAntBubble(text);
-    if (antBubbleTimerRef.current !== null) {
-      window.clearTimeout(antBubbleTimerRef.current);
-    }
-    antBubbleTimerRef.current = window.setTimeout(() => {
-      setAntBubble(null);
-      antBubbleTimerRef.current = null;
-    }, ms);
-  }
-
-  function showWaspCue(text: string, ms = 1400) {
-    setWaspBubble(text);
-    if (waspBubbleTimerRef.current !== null) {
-      window.clearTimeout(waspBubbleTimerRef.current);
-    }
-    waspBubbleTimerRef.current = window.setTimeout(() => {
-      setWaspBubble(null);
-      waspBubbleTimerRef.current = null;
-    }, ms);
-  }
 
   function triggerAntMan() {
     if (antBusyRef.current) return;

@@ -3,6 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { HeroSpriteState } from "@/components/pixel-sprites/hero-sprites";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
+import {
+  useSpriteBubble,
+  useStageInView,
+} from "@/components/pixel-sprites/use-stage-lifecycle";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useDocumentVisible } from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
@@ -45,8 +49,6 @@ export function CertificationHeroesStage() {
   const lokiBusyRef = useRef(false);
   const visionTlRef = useRef<gsap.core.Timeline | null>(null);
   const lokiTlRef = useRef<gsap.core.Timeline | null>(null);
-  const visionBubbleTimerRef = useRef<number | null>(null);
-  const lokiBubbleTimerRef = useRef<number | null>(null);
   const reducedTimersRef = useRef<number[]>([]);
 
   const simRef = useRef({
@@ -65,7 +67,7 @@ export function CertificationHeroesStage() {
 
   const motionDisabled = useRpgMotionDisabled();
   const docVisible = useDocumentVisible();
-  const [inView, setInView] = useState(false);
+  const inView = useStageInView(stageRef, 0.08);
 
   const [visionPose, setVisionPose] = useState<{
     state: HeroSpriteState;
@@ -76,23 +78,8 @@ export function CertificationHeroesStage() {
     frame: number;
   }>({ state: "walk", frame: 0 });
 
-  const [visionBubble, setVisionBubble] = useState<string | null>(null);
-  const [lokiBubble, setLokiBubble] = useState<string | null>(null);
-
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry) setInView(entry.isIntersecting);
-      },
-      { threshold: 0.08 },
-    );
-    observer.observe(stage);
-    return () => observer.disconnect();
-  }, []);
+  const [visionBubble, showVisionCue] = useSpriteBubble(1400);
+  const [lokiBubble, showLokiCue] = useSpriteBubble(1400);
 
   // Cleanup timelines and timers on unmount
   useEffect(() => {
@@ -100,12 +87,6 @@ export function CertificationHeroesStage() {
     return () => {
       visionTlRef.current?.kill();
       lokiTlRef.current?.kill();
-      if (visionBubbleTimerRef.current !== null) {
-        window.clearTimeout(visionBubbleTimerRef.current);
-      }
-      if (lokiBubbleTimerRef.current !== null) {
-        window.clearTimeout(lokiBubbleTimerRef.current);
-      }
       for (const id of timers) window.clearTimeout(id);
     };
   }, []);
@@ -271,28 +252,6 @@ export function CertificationHeroesStage() {
       resizeObserver?.disconnect();
     };
   }, [motionDisabled, inView, docVisible]);
-
-  function showVisionCue(text: string, ms = 1400) {
-    setVisionBubble(text);
-    if (visionBubbleTimerRef.current !== null) {
-      window.clearTimeout(visionBubbleTimerRef.current);
-    }
-    visionBubbleTimerRef.current = window.setTimeout(() => {
-      setVisionBubble(null);
-      visionBubbleTimerRef.current = null;
-    }, ms);
-  }
-
-  function showLokiCue(text: string, ms = 1400) {
-    setLokiBubble(text);
-    if (lokiBubbleTimerRef.current !== null) {
-      window.clearTimeout(lokiBubbleTimerRef.current);
-    }
-    lokiBubbleTimerRef.current = window.setTimeout(() => {
-      setLokiBubble(null);
-      lokiBubbleTimerRef.current = null;
-    }, ms);
-  }
 
   function triggerVision() {
     if (visionBusyRef.current) return;

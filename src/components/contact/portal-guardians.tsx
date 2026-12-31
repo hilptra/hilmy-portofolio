@@ -9,6 +9,10 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
+import {
+  useSpriteBubble,
+  useStageInView,
+} from "@/components/pixel-sprites/use-stage-lifecycle";
 import { useDocumentVisible } from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
 import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
@@ -67,8 +71,6 @@ export function PortalGuardians() {
   const witchBusyRef = useRef(false);
   const strangeTlRef = useRef<gsap.core.Timeline | null>(null);
   const witchTlRef = useRef<gsap.core.Timeline | null>(null);
-  const strangeBubbleTimerRef = useRef<number | null>(null);
-  const witchBubbleTimerRef = useRef<number | null>(null);
   const strangeCastTimerRef = useRef<number | null>(null);
   const witchCastTimerRef = useRef<number | null>(null);
   const contactCastTimerRef = useRef<number | null>(null);
@@ -87,37 +89,19 @@ export function PortalGuardians() {
 
   const motionDisabled = useRpgMotionDisabled();
   const docVisible = useDocumentVisible();
-  const [inView, setInView] = useState(false);
+  const inView = useStageInView(stageRef, 0.08);
 
   const [strangeCast, setStrangeCast] = useState(false);
   const [witchCast, setWitchCast] = useState(false);
   const [strangeFrame, setStrangeFrame] = useState(0);
   const [witchFrame, setWitchFrame] = useState(0);
-  const [strangeBubble, setStrangeBubble] = useState<string | null>(null);
-  const [witchBubble, setWitchBubble] = useState<string | null>(null);
+  const [strangeBubble, showStrangeBubble] = useSpriteBubble(1700);
+  const [witchBubble, showWitchBubble] = useSpriteBubble(1700);
   const isClient = useSyncExternalStore(
     () => () => {},
     () => true,
     () => false,
   );
-
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry) {
-          setInView(entry.isIntersecting);
-        }
-      },
-      { threshold: 0.08 },
-    );
-
-    observer.observe(stage);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     const timelines = [strangeTlRef.current, witchTlRef.current];
@@ -186,12 +170,6 @@ export function PortalGuardians() {
       strangeTlRef.current?.kill();
       witchTlRef.current?.kill();
       screenRingTlRef.current?.kill();
-      if (strangeBubbleTimerRef.current !== null) {
-        window.clearTimeout(strangeBubbleTimerRef.current);
-      }
-      if (witchBubbleTimerRef.current !== null) {
-        window.clearTimeout(witchBubbleTimerRef.current);
-      }
       if (strangeCastTimerRef.current !== null) {
         window.clearTimeout(strangeCastTimerRef.current);
       }
@@ -371,28 +349,6 @@ export function PortalGuardians() {
       resizeObserver?.disconnect();
     };
   }, [motionDisabled, inView, docVisible]);
-
-  const showStrangeBubble = useCallback((text: string, durationMs = 1700) => {
-    setStrangeBubble(text);
-    if (strangeBubbleTimerRef.current !== null) {
-      window.clearTimeout(strangeBubbleTimerRef.current);
-    }
-    strangeBubbleTimerRef.current = window.setTimeout(() => {
-      setStrangeBubble(null);
-      strangeBubbleTimerRef.current = null;
-    }, durationMs);
-  }, []);
-
-  const showWitchBubble = useCallback((text: string, durationMs = 1700) => {
-    setWitchBubble(text);
-    if (witchBubbleTimerRef.current !== null) {
-      window.clearTimeout(witchBubbleTimerRef.current);
-    }
-    witchBubbleTimerRef.current = window.setTimeout(() => {
-      setWitchBubble(null);
-      witchBubbleTimerRef.current = null;
-    }, durationMs);
-  }, []);
 
   // Hover handlers matching LivingNpc
   const handleStrangeMouseEnter = useCallback(

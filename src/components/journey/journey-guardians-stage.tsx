@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { HeroSpriteState } from "@/components/pixel-sprites/hero-sprites";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
+import {
+  useSpriteBubble,
+  useStageInView,
+} from "@/components/pixel-sprites/use-stage-lifecycle";
 import { useDocumentVisible } from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
 import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
@@ -42,8 +46,6 @@ export function JourneyGuardiansStage() {
   const pantherBusyRef = useRef(false);
   const capTlRef = useRef<gsap.core.Timeline | null>(null);
   const pantherTlRef = useRef<gsap.core.Timeline | null>(null);
-  const capBubbleTimerRef = useRef<number | null>(null);
-  const pantherBubbleTimerRef = useRef<number | null>(null);
   const capPoseTimerRef = useRef<number | null>(null);
   const pantherPoseTimerRef = useRef<number | null>(null);
 
@@ -63,7 +65,7 @@ export function JourneyGuardiansStage() {
 
   const motionDisabled = useRpgMotionDisabled();
   const docVisible = useDocumentVisible();
-  const [inView, setInView] = useState(false);
+  const inView = useStageInView(stageRef, 0.08);
 
   const [capPose, setCapPose] = useState<{
     state: HeroSpriteState;
@@ -74,26 +76,8 @@ export function JourneyGuardiansStage() {
     frame: number;
   }>({ state: "walk", frame: 0 });
 
-  const [capBubble, setCapBubble] = useState<string | null>(null);
-  const [pantherBubble, setPantherBubble] = useState<string | null>(null);
-
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry) {
-          setInView(entry.isIntersecting);
-        }
-      },
-      { threshold: 0.08 },
-    );
-
-    observer.observe(stage);
-    return () => observer.disconnect();
-  }, []);
+  const [capBubble, showCapBubble] = useSpriteBubble(1500);
+  const [pantherBubble, showPantherBubble] = useSpriteBubble(1500);
 
   useEffect(() => {
     const timelines = [capTlRef.current, pantherTlRef.current];
@@ -150,12 +134,6 @@ export function JourneyGuardiansStage() {
     return () => {
       capTlRef.current?.kill();
       pantherTlRef.current?.kill();
-      if (capBubbleTimerRef.current !== null) {
-        window.clearTimeout(capBubbleTimerRef.current);
-      }
-      if (pantherBubbleTimerRef.current !== null) {
-        window.clearTimeout(pantherBubbleTimerRef.current);
-      }
       if (capPoseTimerRef.current !== null) {
         window.clearTimeout(capPoseTimerRef.current);
       }
@@ -342,28 +320,6 @@ export function JourneyGuardiansStage() {
       resizeObserver?.disconnect();
     };
   }, [motionDisabled, inView, docVisible]);
-
-  const showCapBubble = useCallback((text: string, durationMs = 1500) => {
-    setCapBubble(text);
-    if (capBubbleTimerRef.current !== null) {
-      window.clearTimeout(capBubbleTimerRef.current);
-    }
-    capBubbleTimerRef.current = window.setTimeout(() => {
-      setCapBubble(null);
-      capBubbleTimerRef.current = null;
-    }, durationMs);
-  }, []);
-
-  const showPantherBubble = useCallback((text: string, durationMs = 1500) => {
-    setPantherBubble(text);
-    if (pantherBubbleTimerRef.current !== null) {
-      window.clearTimeout(pantherBubbleTimerRef.current);
-    }
-    pantherBubbleTimerRef.current = window.setTimeout(() => {
-      setPantherBubble(null);
-      pantherBubbleTimerRef.current = null;
-    }, durationMs);
-  }, []);
 
   // Hover handlers matching LivingNpc
   const handleCapMouseEnter = useCallback(
