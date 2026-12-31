@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Manrope, Pixelify_Sans, Poppins, Spline_Sans_Mono } from "next/font/google";
+import { PixelSlashCursor } from "@/components/effects/pixel-slash-cursor";
 import { SkipToContentLink } from "@/components/layout/skip-link";
 import "./globals.css";
 
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <SkipToContentLink />
         {children}
+        <PixelSlashCursor />
       </body>
     </html>
   );

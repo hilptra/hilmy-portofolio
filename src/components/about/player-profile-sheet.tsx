@@ -35,12 +35,18 @@ function ProfileAttributeButton({
 }) {
   const btnRef = useRef<HTMLButtonElement>(null);
 
-  useRpgTilt(btnRef, { maxTilt: 2.5 });
+  useRpgTilt(btnRef, {
+    maxTilt: 7,
+    perspective: 520,
+    hoverScale: 1.018,
+    smoothing: 0.22,
+  });
 
   return (
     <button
       ref={btnRef}
       type="button"
+      data-pixel-frame
       aria-pressed={isSelected}
       onMouseEnter={() => onActivate(attr.id)}
       onFocus={() => onActivate(attr.id)}
@@ -84,12 +90,18 @@ function EquippedTechLink({
 }) {
   const linkRef = useRef<HTMLAnchorElement>(null);
 
-  useRpgTilt(linkRef, { maxTilt: 2.8 });
+  useRpgTilt(linkRef, {
+    maxTilt: 7.5,
+    perspective: 500,
+    hoverScale: 1.02,
+    smoothing: 0.22,
+  });
 
   return (
     <a
       ref={linkRef}
       href="#expertise"
+      data-pixel-frame
       className={`min-h-12 px-2.5 py-2 rounded-sm border text-left transition-colors duration-120 rpg-tilt-card rpg-tilt-card-compact flex flex-col justify-center gap-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
         isHighlighted
           ? "bg-midnight-navy border-pixel-yellow"

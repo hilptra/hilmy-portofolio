@@ -51,12 +51,12 @@ export function Hero() {
         </div>
 
         {/* Distant Starry Sky */}
-        <div data-parallax="32" className="absolute inset-0">
-          <span className="absolute top-10 left-[8%] w-1.5 h-1.5 bg-warm-cream/80 animate-star-twinkle" />
-          <span className="absolute top-20 left-[22%] w-2 h-2 bg-sky-blue/80 animate-star-twinkle" />
-          <span className="absolute top-14 right-[18%] w-1.5 h-1.5 bg-pixel-yellow/90 animate-star-twinkle" />
-          <span className="absolute top-32 right-[8%] w-2 h-2 bg-lavender/80 animate-star-twinkle" />
-          <span className="absolute bottom-36 left-[12%] w-1.5 h-1.5 bg-turquoise/75 animate-star-twinkle" />
+        <div className="absolute inset-0">
+          <span className="absolute top-10 left-[8%] w-1.5 h-1.5 bg-warm-cream/80" />
+          <span className="absolute top-20 left-[22%] w-2 h-2 bg-sky-blue/80" />
+          <span className="absolute top-14 right-[18%] w-1.5 h-1.5 bg-pixel-yellow/90" />
+          <span className="absolute top-32 right-[8%] w-2 h-2 bg-lavender/80" />
+          <span className="absolute bottom-36 left-[12%] w-1.5 h-1.5 bg-turquoise/75" />
         </div>
       </div>
 

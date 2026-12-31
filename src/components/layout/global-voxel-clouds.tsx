@@ -1,8 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
-import { useRpgReducedMotion } from "@/lib/rpg/reduced-motion";
 
 interface GlobalCloudConfig {
   id: string;
@@ -100,39 +98,20 @@ const GLOBAL_CLOUDS: readonly GlobalCloudConfig[] = [
 ] as const;
 
 /**
- * Global viewport-fixed decorative layer rendering full horizontal traversal
- * across the viewport (`-100%` to `100vw`) for the 4 transparent 2D voxel clouds.
- * Respects Motion On/Off (`is-paused`) and OS `prefers-reduced-motion`.
+ * Global viewport-fixed decorative layer rendering the 4 transparent 2D voxel
+ * clouds at static positions across the viewport.
  */
 export function GlobalVoxelClouds() {
-  const globalPaused = useGlobalMotionPaused();
-  const reducedMotion = useRpgReducedMotion();
-
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none fixed inset-0 z-5 overflow-hidden select-none ${
-        globalPaused ? "is-paused" : ""
-      }`}
+      className="pointer-events-none fixed inset-0 z-5 overflow-hidden select-none"
     >
       {GLOBAL_CLOUDS.map((cloud) => (
         <div
           key={cloud.id}
-          style={
-            reducedMotion
-              ? { transform: `translate3d(${cloud.staticVw}vw, 0, 0)` }
-              : {
-                  animationDuration: `${cloud.durationSec}s`,
-                  animationDelay: `${cloud.delaySec}s`,
-                }
-          }
-          className={`absolute left-0 aspect-1376/768 ${cloud.verticalClass} ${cloud.sizeClass} ${cloud.opacityClass} ${
-            reducedMotion
-              ? ""
-              : cloud.direction === "right"
-                ? "animate-global-cloud-right"
-                : "animate-global-cloud-left"
-          }`}
+          style={{ transform: `translate3d(${cloud.staticVw}vw, 0, 0)` }}
+          className={`absolute left-0 aspect-1376/768 ${cloud.verticalClass} ${cloud.sizeClass} ${cloud.opacityClass}`}
         >
           <Image
             src={cloud.src}

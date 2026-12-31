@@ -46,7 +46,13 @@ function ProjectShowcaseCard({
   const cardRef = useRef<HTMLElement>(null);
   const { t } = useTranslations();
 
-  useRpgTilt(cardRef, { resetKey: project.slug });
+  useRpgTilt(cardRef, {
+    resetKey: project.slug,
+    maxTilt: 5,
+    perspective: 800,
+    hoverScale: 1.012,
+    smoothing: 0.18,
+  });
 
   const primaryTechs = project.technologies.slice(0, 3);
   const extraCount = project.technologies.length - primaryTechs.length;
@@ -55,9 +61,11 @@ function ProjectShowcaseCard({
     <div data-scrub-item className="island-base-sm flex flex-col">
       <article
         ref={cardRef}
-        className={`group flex-1 w-full rounded bg-dark-teal border-2 ${theme.border} rpg-shadow rpg-tilt-card rpg-project-card flex flex-col justify-between overflow-hidden ${transitionClass}`}
+        data-pixel-frame
+        className={`group flex-1 w-full rounded bg-dark-teal border-2 ${theme.border} rpg-shadow rpg-tilt-card rpg-project-card flex flex-col ${transitionClass}`}
       >
-        <span aria-hidden="true" className="rpg-tilt-highlight" />
+        <div className="relative flex flex-1 flex-col justify-between overflow-hidden rounded-[inherit]">
+          <span aria-hidden="true" className="rpg-tilt-highlight" />
         <button
           type="button"
           data-cursor="OPEN"
@@ -140,6 +148,7 @@ function ProjectShowcaseCard({
               <span aria-hidden="true">↗</span>
             </a>
           )}
+        </div>
         </div>
       </article>
     </div>

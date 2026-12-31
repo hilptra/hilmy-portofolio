@@ -2,20 +2,29 @@
 
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { useFinePointer } from "@/lib/motion/fine-pointer";
+import { notifyRpgTargetTransform } from "@/lib/rpg/cursor-sync";
 import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
 
 const DEFAULT_MAX_TILT = 3.8;
+const MAX_ALLOWED_TILT = 10;
 const DEFAULT_PERSPECTIVE = 900;
-const LERP_FACTOR = 0.16;
+const DEFAULT_HOVER_SCALE = 1;
+const MAX_HOVER_SCALE = 1.05;
+const DEFAULT_SMOOTHING = 0.16;
 const SETTLE_EPSILON = 0.02;
+const SCALE_SETTLE_EPSILON = 0.0008;
 
 export interface RpgTiltOptions {
   /** Resets tilt immediately when identity changes (e.g. paginated project slug). */
   resetKey?: string | number;
-  /** Maximum tilt angle in degrees (clamped between 1 and 4 deg). */
+  /** Maximum tilt angle in degrees (clamped between 1 and 10 deg). */
   maxTilt?: number;
-  /** CSS perspective distance in px. */
+  /** CSS perspective distance in px (clamped between 320 and 2000 px). */
   perspective?: number;
+  /** Optional subtle scale elevation while pointer hovers (clamped between 1 and 1.05). */
+  hoverScale?: number;
+  /** Interpolation smoothing factor per 60fps frame (clamped between 0.06 and 0.4). */
+  smoothing?: number;
   /** Updates pointer highlight CSS variables only without writing `transform`. */
   highlightOnly?: boolean;
 }
@@ -50,15 +59,29 @@ export function useRpgTilt<T extends HTMLElement>(
   const isFinePointer = useFinePointer();
 
   const resetKey = options?.resetKey;
-  const maxTilt = clamp(options?.maxTilt ?? DEFAULT_MAX_TILT, 1, 4);
-  const perspective = options?.perspective ?? DEFAULT_PERSPECTIVE;
+  const maxTilt = clamp(
+    options?.maxTilt ?? DEFAULT_MAX_TILT,
+    1,
+    MAX_ALLOWED_TILT,
+  );
+  const perspective = clamp(
+    options?.perspective ?? DEFAULT_PERSPECTIVE,
+    320,
+    2000,
+  );
+  const hoverScale = clamp(
+    options?.hoverScale ?? DEFAULT_HOVER_SCALE,
+    1,
+    MAX_HOVER_SCALE,
+  );
+  const smoothing = clamp(options?.smoothing ?? DEFAULT_SMOOTHING, 0.06, 0.4);
   const highlightOnly = options?.highlightOnly ?? false;
 
   const rafRef = useRef<number>(0);
   const rectRef = useRef<DOMRect | null>(null);
   const isHoveringRef = useRef(false);
-  const targetRef = useRef({ rx: 0, ry: 0, gx: 50, gy: 50, glow: 0 });
-  const currentRef = useRef({ rx: 0, ry: 0, gx: 50, gy: 50, glow: 0 });
+  const targetRef = useRef({ rx: 0, ry: 0, scale: 1, gx: 50, gy: 50, glow: 0 });
+  const currentRef = useRef({ rx: 0, ry: 0, scale: 1, gx: 50, gy: 50, glow: 0 });
 
   const stopRaf = useCallback(() => {
     if (rafRef.current !== 0) {
@@ -71,8 +94,8 @@ export function useRpgTilt<T extends HTMLElement>(
     stopRaf();
     isHoveringRef.current = false;
     rectRef.current = null;
-    targetRef.current = { rx: 0, ry: 0, gx: 50, gy: 50, glow: 0 };
-    currentRef.current = { rx: 0, ry: 0, gx: 50, gy: 50, glow: 0 };
+    targetRef.current = { rx: 0, ry: 0, scale: 1, gx: 50, gy: 50, glow: 0 };
+    currentRef.current = { rx: 0, ry: 0, scale: 1, gx: 50, gy: 50, glow: 0 };
     const el = ref.current;
     if (el) {
       clearRpgTiltStyles(el, highlightOnly);
@@ -100,21 +123,24 @@ export function useRpgTilt<T extends HTMLElement>(
       const target = targetRef.current;
       const cur = currentRef.current;
 
-      cur.rx += (target.rx - cur.rx) * LERP_FACTOR;
-      cur.ry += (target.ry - cur.ry) * LERP_FACTOR;
-      cur.gx += (target.gx - cur.gx) * LERP_FACTOR;
-      cur.gy += (target.gy - cur.gy) * LERP_FACTOR;
-      cur.glow += (target.glow - cur.glow) * LERP_FACTOR;
+      cur.rx += (target.rx - cur.rx) * smoothing;
+      cur.ry += (target.ry - cur.ry) * smoothing;
+      cur.scale += (target.scale - cur.scale) * smoothing;
+      cur.gx += (target.gx - cur.gx) * smoothing;
+      cur.gy += (target.gy - cur.gy) * smoothing;
+      cur.glow += (target.glow - cur.glow) * smoothing;
 
       if (
         !isHoveringRef.current &&
         (highlightOnly ||
           (Math.abs(cur.rx) < SETTLE_EPSILON &&
-            Math.abs(cur.ry) < SETTLE_EPSILON)) &&
+            Math.abs(cur.ry) < SETTLE_EPSILON &&
+            Math.abs(cur.scale - 1) < SCALE_SETTLE_EPSILON)) &&
         cur.glow < 0.005
       ) {
         cur.rx = 0;
         cur.ry = 0;
+        cur.scale = 1;
         cur.glow = 0;
         clearRpgTiltStyles(node, highlightOnly);
         stopRaf();
@@ -122,7 +148,12 @@ export function useRpgTilt<T extends HTMLElement>(
       }
 
       if (!highlightOnly) {
-        node.style.transform = `perspective(${perspective}px) rotateX(${cur.rx.toFixed(3)}deg) rotateY(${cur.ry.toFixed(3)}deg)`;
+        const scaleSuffix =
+          Math.abs(cur.scale - 1) > 0.0004
+            ? ` scale3d(${cur.scale.toFixed(4)}, ${cur.scale.toFixed(4)}, 1)`
+            : "";
+        node.style.transform = `perspective(${perspective}px) rotateX(${cur.rx.toFixed(3)}deg) rotateY(${cur.ry.toFixed(3)}deg)${scaleSuffix}`;
+        notifyRpgTargetTransform(node);
       }
       node.style.setProperty("--rpg-tilt-gx", `${cur.gx.toFixed(1)}%`);
       node.style.setProperty("--rpg-tilt-gy", `${cur.gy.toFixed(1)}%`);
@@ -151,6 +182,7 @@ export function useRpgTilt<T extends HTMLElement>(
       targetRef.current = {
         rx: highlightOnly ? 0 : (0.5 - ny) * 2 * maxTilt,
         ry: highlightOnly ? 0 : (nx - 0.5) * 2 * maxTilt,
+        scale: highlightOnly ? 1 : hoverScale,
         gx: nx * 100,
         gy: ny * 100,
         glow: 1,
@@ -213,7 +245,7 @@ export function useRpgTilt<T extends HTMLElement>(
       isHoveringRef.current = false;
       rectRef.current = null;
       detachGlobalListeners();
-      targetRef.current = { rx: 0, ry: 0, gx: 50, gy: 50, glow: 0 };
+      targetRef.current = { rx: 0, ry: 0, scale: 1, gx: 50, gy: 50, glow: 0 };
       scheduleTick();
     };
 
@@ -237,12 +269,14 @@ export function useRpgTilt<T extends HTMLElement>(
     };
   }, [
     highlightOnly,
+    hoverScale,
     isFinePointer,
     maxTilt,
     motionDisabled,
     perspective,
     ref,
     resetImmediate,
+    smoothing,
     stopRaf,
   ]);
 }

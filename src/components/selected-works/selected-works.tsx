@@ -55,13 +55,13 @@ export function SelectedWorks() {
         />
         <div className="absolute inset-0 env-scrim-projects" />
         <div className="absolute inset-0">
-          <span className="absolute top-12 left-[10%] w-1.5 h-1.5 bg-warm-cream/80 animate-star-twinkle" />
-          <span className="absolute top-28 right-[14%] w-2 h-2 bg-pixel-yellow/80 animate-star-twinkle" />
-          <span className="absolute bottom-24 left-[20%] w-1.5 h-1.5 bg-turquoise/80 animate-star-twinkle" />
+          <span className="absolute top-12 left-[10%] w-1.5 h-1.5 bg-warm-cream/80" />
+          <span className="absolute top-28 right-[14%] w-2 h-2 bg-pixel-yellow/80" />
+          <span className="absolute bottom-24 left-[20%] w-1.5 h-1.5 bg-turquoise/80" />
         </div>
-        <div data-parallax="40" className="absolute inset-0">
-          <div className="animate-drift-cloud absolute top-16 left-12 w-24 h-4 bg-deep-blue border-t-2 border-sky-blue/40" />
-          <div className="animate-drift-cloud absolute top-36 right-20 w-28 h-4 bg-dark-indigo border-t-2 border-lavender/40" />
+        <div className="absolute inset-0">
+          <div className="absolute top-16 left-12 w-24 h-4 bg-deep-blue border-t-2 border-sky-blue/40" />
+          <div className="absolute top-36 right-20 w-28 h-4 bg-dark-indigo border-t-2 border-lavender/40" />
         </div>
       </div>
 

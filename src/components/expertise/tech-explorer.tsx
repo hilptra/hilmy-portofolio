@@ -89,13 +89,19 @@ const TechInventoryCard = memo(function TechInventoryCard({
 }: TechInventoryCardProps) {
   const btnRef = useRef<HTMLButtonElement>(null);
 
-  useRpgTilt(btnRef, { maxTilt: 4, perspective: 520 });
+  useRpgTilt(btnRef, {
+    maxTilt: 7.5,
+    perspective: 500,
+    hoverScale: 1.02,
+    smoothing: 0.22,
+  });
 
   return (
     <div data-scrub-item className="snap-start sm:snap-none flex">
       <button
         ref={btnRef}
         type="button"
+        data-pixel-frame
         aria-pressed={isSelected}
         onClick={() => onSelect(tech)}
         className={`skill-slot w-full text-left rounded bg-dark-teal border-2 rpg-shadow rpg-tilt-card rpg-tilt-card-compact px-2.5 py-1.5 sm:py-2 min-h-11 sm:min-h-12 flex items-center gap-2 sm:gap-2.5 cursor-pointer transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
@@ -145,7 +151,12 @@ export function TechExplorer({
   const containerRef = useRef<HTMLDivElement>(null);
   const inspectorRef = useRef<HTMLElement>(null);
 
-  useRpgTilt(inspectorRef, { maxTilt: 2, perspective: 1000 });
+  useRpgTilt(inspectorRef, {
+    maxTilt: 3.2,
+    perspective: 1020,
+    hoverScale: 1.006,
+    smoothing: 0.15,
+  });
 
   useGSAP(
     () => {
@@ -324,6 +335,7 @@ export function TechExplorer({
         {selectedTech && (
           <aside
             ref={inspectorRef}
+            data-pixel-frame
             aria-live="polite"
             aria-label={t.expertise.selectedDetailsAria}
             className="col-span-12 lg:col-span-4 lg:sticky lg:top-[max(8rem,calc(50vh-10.5rem))] mt-16 sm:mt-20 lg:mt-0 rounded bg-warm-cream text-midnight-navy border-2 border-sunset-orange rpg-shadow-lg rpg-tilt-card rpg-tilt-card-light p-gutter-lg flex flex-col gap-gutter-md"

@@ -77,13 +77,19 @@ function AboutPrincipleCard({
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
 
-  useRpgTilt(cardRef, { maxTilt: 2.5 });
+  useRpgTilt(cardRef, {
+    maxTilt: 7.5,
+    perspective: 520,
+    hoverScale: 1.02,
+    smoothing: 0.22,
+  });
 
   return (
     <div data-scrub-item className="flex">
       <div
         ref={cardRef}
-        className={`w-full rounded bg-deep-blue border-2 ${borderClass} rpg-tilt-card p-3 sm:p-3.5 flex items-start gap-3`}
+        data-pixel-frame
+        className={`w-full rounded bg-deep-blue border-2 ${borderClass} rpg-tilt-card rpg-tilt-card-compact p-3 sm:p-3.5 flex items-start gap-3`}
       >
         <span aria-hidden="true" className="rpg-tilt-highlight" />
         <span
@@ -111,7 +117,12 @@ export function About() {
   const philosophyBoxRef = useRef<HTMLDivElement>(null);
 
   useRpgTilt(bioPanelRef, { highlightOnly: true });
-  useRpgTilt(philosophyBoxRef, { maxTilt: 2 });
+  useRpgTilt(philosophyBoxRef, {
+    maxTilt: 5,
+    perspective: 820,
+    hoverScale: 1.012,
+    smoothing: 0.18,
+  });
 
   return (
     <section
@@ -233,6 +244,7 @@ export function About() {
               {/* Philosophy Box (Warm Cream Highlight Panel) */}
               <div
                 ref={philosophyBoxRef}
+                data-pixel-frame
                 className="relative z-20 mt-0.5 p-3 rounded-sm bg-warm-cream text-midnight-navy border-2 border-coral-red rpg-tilt-card flex items-start gap-3"
               >
                 <span aria-hidden="true" className="rpg-tilt-highlight" />
