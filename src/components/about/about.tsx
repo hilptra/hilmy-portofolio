@@ -1,13 +1,54 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
+import { useRef } from "react";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { CollectiblePickup } from "@/components/rpg/collectible-pickup";
+import { useRpgTilt } from "@/components/rpg/motion/use-rpg-tilt";
+import {
+  DeferredStageSlot,
+  StageSlotPlaceholder,
+} from "@/components/rpg/deferred-stage-slot";
+import { RealmLandmarkBadge } from "@/components/rpg/realm-landmark-badge";
+import {
+  renderRpgKeywords,
+  type RpgKeywordEntry,
+} from "@/components/rpg/typography/rpg-interactive-keyword";
+import { RpgSplitReveal } from "@/components/rpg/typography/rpg-split-reveal";
+import { RpgTextMaskReveal } from "@/components/rpg/typography/rpg-text-mask-reveal";
+import { RpgBlurReveal } from "@/components/rpg/typography/rpg-blur-reveal";
+
+const ABOUT_RPG_KEYWORDS: readonly RpgKeywordEntry[] = [
+  {
+    phrase: "hands-on projects",
+    imageSrc: "/images/web-preview/gamevo.png",
+    caption: "Gamevo · Full-Stack",
+    loreTag: "Lore Archive · Production",
+  },
+  {
+    phrase: "proyek nyata",
+    imageSrc: "/images/web-preview/gamevo.png",
+    caption: "Gamevo · Full-Stack",
+    loreTag: "Lore Archive · Production",
+  },
+];
 import { getAboutContent } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { AboutCharacterCard } from "./about-character-card";
-import { AboutSpidermanStage } from "./about-spiderman-stage";
 import { PlayerProfileSheet } from "./player-profile-sheet";
+
+const ABOUT_STAGE_SLOT_CLASS =
+  "pointer-events-none absolute -top-14 inset-x-0 h-14 z-20";
+
+const AboutSpidermanStage = dynamic(
+  () =>
+    import("./about-spiderman-stage").then((mod) => mod.AboutSpidermanStage),
+  {
+    ssr: false,
+    loading: () => <StageSlotPlaceholder className={ABOUT_STAGE_SLOT_CLASS} />,
+  },
+);
 
 const principleBorders = [
   "border-sky-blue",
@@ -21,9 +62,67 @@ const principleBadges = [
   "bg-coral-red text-midnight-navy",
 ] as const;
 
+function AboutPrincipleCard({
+  index,
+  title,
+  summary,
+  borderClass,
+  badgeClass,
+}: {
+  index: string;
+  title: string;
+  summary: string;
+  borderClass: string;
+  badgeClass: string;
+}) {
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useRpgTilt(cardRef, {
+    maxTilt: 7.5,
+    perspective: 520,
+    hoverScale: 1.02,
+    smoothing: 0.22,
+  });
+
+  return (
+    <div data-scrub-item className="flex">
+      <div
+        ref={cardRef}
+        data-pixel-frame
+        className={`w-full rounded bg-deep-blue border-2 ${borderClass} rpg-tilt-card rpg-tilt-card-compact p-3 sm:p-3.5 flex items-start gap-3`}
+      >
+        <span aria-hidden="true" className="rpg-tilt-highlight" />
+        <span
+          className={`w-8 h-8 rounded-sm ${badgeClass} flex items-center justify-center shrink-0 font-label text-label-sm font-semibold`}
+        >
+          {index}
+        </span>
+        <div>
+          <h3 className="font-display text-headline-md font-semibold tracking-[0.01em] text-warm-cream">
+            <RpgSplitReveal>{title}</RpgSplitReveal>
+          </h3>
+          <p className="font-body text-body-sm text-on-surface-variant">
+            {summary}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function About() {
   const { locale, t } = useTranslations();
   const aboutContent = getAboutContent(locale);
+  const bioPanelRef = useRef<HTMLElement>(null);
+  const philosophyBoxRef = useRef<HTMLDivElement>(null);
+
+  useRpgTilt(bioPanelRef, { highlightOnly: true });
+  useRpgTilt(philosophyBoxRef, {
+    maxTilt: 5,
+    perspective: 820,
+    hoverScale: 1.012,
+    smoothing: 0.18,
+  });
 
   return (
     <section
@@ -31,6 +130,7 @@ export function About() {
       aria-labelledby="about-title"
       className="relative overflow-hidden bg-dark-teal"
     >
+      <ScrollReveal className="relative">
       {/* Integrated Village Pixel-Art Backdrop, Architecture & Pine Horizon */}
       <div
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
@@ -42,10 +142,11 @@ export function About() {
           fill
           unoptimized
           sizes="100vw"
+          data-env-scrub
           className="pixel-env-bg"
         />
         <div className="absolute inset-0 env-scrim-about" />
-        <div className="container-page pt-6 flex items-end justify-between opacity-55">
+        <div data-parallax="30" className="container-page pt-6 flex items-end justify-between opacity-55">
           {/* Pixel Village Cottage Silhouette (Left) */}
           <div className="hidden md:flex items-end gap-3">
             <div className="w-4 h-10 bg-meadow-green/60 border border-midnight-navy" />
@@ -68,18 +169,21 @@ export function About() {
         </div>
       </div>
 
-      <ScrollReveal className="relative z-10 container-page py-10 sm:py-12 lg:py-11">
+      <div className="relative z-10 container-page py-10 sm:py-12 lg:py-11">
         <div
           data-scrub="up"
           className="flex flex-wrap items-center justify-between gap-gutter-md mb-5 lg:mb-6"
         >
-          <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-1.5 rounded bg-midnight-navy/85 border border-turquoise/40 rpg-shadow">
-            <h2
-              id="about-title"
-              className="font-display text-display-lg text-warm-cream"
-            >
-              {t.about.sectionTitle}
-            </h2>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-1.5 rounded bg-midnight-navy/85 border border-turquoise/40 rpg-shadow">
+              <h2
+                id="about-title"
+                className="font-display text-display-lg text-warm-cream"
+              >
+                <RpgTextMaskReveal>{t.about.sectionTitle}</RpgTextMaskReveal>
+              </h2>
+            </div>
+            <RealmLandmarkBadge sectionId="about" accent="turquoise" />
           </div>
 
           <CollectiblePickup id="spider-token" />
@@ -96,11 +200,15 @@ export function About() {
           {/* Biography & Philosophy Dialogue Panel (8 cols) */}
           <div className="col-span-12 lg:col-span-8 mt-14 sm:mt-16 lg:mt-0 flex flex-col gap-3.5 lg:gap-4">
             <article
+              ref={bioPanelRef}
               data-scrub="right"
-              className="relative rounded bg-deep-blue border-2 border-sunset-orange rpg-shadow p-4 sm:p-5 flex flex-col gap-3"
+              className="relative rounded bg-deep-blue border-2 border-sunset-orange rpg-shadow rpg-tilt-card p-4 sm:p-5 flex flex-col gap-3"
             >
-              <AboutSpidermanStage />
-              <div className="flex items-center justify-between gap-gutter-sm">
+              <span aria-hidden="true" className="rpg-tilt-highlight z-0!" />
+              <DeferredStageSlot placeholderClassName={ABOUT_STAGE_SLOT_CLASS}>
+                <AboutSpidermanStage />
+              </DeferredStageSlot>
+              <div className="relative z-1 flex items-center justify-between gap-gutter-sm">
                 <span className="font-label text-label-md text-sunset-orange">
                   {t.about.biographyLabel}
                 </span>
@@ -125,16 +233,21 @@ export function About() {
                   key={paragraph}
                   className={
                     idx === 0
-                      ? "font-body text-body-lg leading-relaxed text-warm-cream text-pretty"
-                      : "font-body text-body-md leading-relaxed text-on-surface-variant text-pretty"
+                      ? "relative z-1 font-body text-body-lg leading-relaxed text-warm-cream text-pretty"
+                      : "relative z-1 font-body text-body-md leading-relaxed text-on-surface-variant text-pretty"
                   }
                 >
-                  {paragraph}
+                  {renderRpgKeywords(paragraph, ABOUT_RPG_KEYWORDS)}
                 </p>
               ))}
 
               {/* Philosophy Box (Warm Cream Highlight Panel) */}
-              <div className="mt-0.5 p-3 rounded-sm bg-warm-cream text-midnight-navy border-2 border-coral-red flex items-start gap-3">
+              <div
+                ref={philosophyBoxRef}
+                data-pixel-frame
+                className="relative z-20 mt-0.5 p-3 rounded-sm bg-warm-cream text-midnight-navy border-2 border-coral-red rpg-tilt-card flex items-start gap-3"
+              >
+                <span aria-hidden="true" className="rpg-tilt-highlight" />
                 <span
                   aria-hidden="true"
                   className="w-7 h-7 rounded-xs bg-coral-red text-warm-cream flex items-center justify-center shrink-0 mt-0.5 font-display text-base"
@@ -146,7 +259,9 @@ export function About() {
                     {t.about.engineeringFocusLabel}
                   </span>
                   <p className="font-body text-body-md text-midnight-navy">
-                    {aboutContent.headlineLines.join(" ")}
+                    <RpgBlurReveal>
+                      {aboutContent.headlineLines.join(" ")}
+                    </RpgBlurReveal>
                   </p>
                 </div>
               </div>
@@ -159,52 +274,31 @@ export function About() {
               className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1"
             >
               {aboutContent.principles.map((principle, idx) => (
-                <div
+                <AboutPrincipleCard
                   key={principle.index}
-                  data-scrub-item
-                  className={`rounded bg-deep-blue border-2 ${
-                    principleBorders[idx] ?? "border-sky-blue"
-                  } p-3 sm:p-3.5 flex items-start gap-3`}
-                >
-                  <span
-                    className={`w-8 h-8 rounded-sm ${
-                      principleBadges[idx] ?? "bg-sky-blue text-midnight-navy"
-                    } flex items-center justify-center shrink-0 font-label text-label-sm font-semibold`}
-                  >
-                    {principle.index}
-                  </span>
-                  <div>
-                    <h3 className="font-headline text-headline-md font-semibold text-warm-cream">
-                      {principle.title}
-                    </h3>
-                    <p className="font-body text-body-sm text-on-surface-variant">
-                      {principle.summary}
-                    </p>
-                  </div>
-                </div>
+                  index={principle.index}
+                  title={principle.title}
+                  summary={principle.summary}
+                  borderClass={principleBorders[idx] ?? "border-sky-blue"}
+                  badgeClass={
+                    principleBadges[idx] ?? "bg-sky-blue text-midnight-navy"
+                  }
+                />
               ))}
 
-              <div
-                data-scrub-item
-                className="rounded bg-deep-blue border-2 border-lavender p-3 sm:p-3.5 flex items-start gap-3"
-              >
-                <span className="w-8 h-8 rounded-sm bg-lavender text-midnight-navy flex items-center justify-center shrink-0 font-label text-label-sm font-semibold">
-                  04
-                </span>
-                <div>
-                  <h3 className="font-headline text-headline-md font-semibold text-warm-cream">
-                    {aboutContent.sidebar.explorationLabel}
-                  </h3>
-                  <p className="font-body text-body-sm text-on-surface-variant">
-                    {aboutContent.sidebar.explorationValue}
-                  </p>
-                </div>
-              </div>
+              <AboutPrincipleCard
+                index="04"
+                title={aboutContent.sidebar.explorationLabel}
+                summary={aboutContent.sidebar.explorationValue}
+                borderClass="border-lavender"
+                badgeClass="bg-lavender text-midnight-navy"
+              />
             </div>
           </div>
         </div>
 
         <PlayerProfileSheet />
+      </div>
       </ScrollReveal>
 
       {/* Seamless Terrain Transition: Village Cobblestone Path into Tech Workshop */}

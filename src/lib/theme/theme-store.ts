@@ -72,8 +72,8 @@ export function hydrateThemeStore(): () => void {
     } catch {
       // Ignore storage access errors in restricted browser contexts.
     }
-    syncDocumentTheme(currentTheme);
   }
+  syncDocumentTheme(currentTheme);
 
   const handleStorage = (event: StorageEvent) => {
     if (event.key !== THEME_STORAGE_KEY) return;
@@ -103,10 +103,6 @@ export function setPortfolioTheme(next: PortfolioTheme) {
     }
   }
   notifyListeners();
-}
-
-export function togglePortfolioTheme() {
-  setPortfolioTheme(currentTheme === "dark" ? "pink" : "dark");
 }
 
 export function usePortfolioTheme(): PortfolioTheme {

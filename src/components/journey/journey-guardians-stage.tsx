@@ -4,11 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { HeroSpriteState } from "@/components/pixel-sprites/hero-sprites";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
 import {
-  useDocumentVisible,
-  useGlobalMotionPaused,
-} from "@/lib/motion/global-motion";
+  useSpriteBubble,
+  useStageInView,
+} from "@/components/pixel-sprites/use-stage-lifecycle";
+import { useDocumentVisible } from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
-import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
 
 const VIBRANIUM_SPARKS = [
   { id: "vs1", x: -24, y: -14, color: "bg-lavender" },
@@ -45,8 +46,6 @@ export function JourneyGuardiansStage() {
   const pantherBusyRef = useRef(false);
   const capTlRef = useRef<gsap.core.Timeline | null>(null);
   const pantherTlRef = useRef<gsap.core.Timeline | null>(null);
-  const capBubbleTimerRef = useRef<number | null>(null);
-  const pantherBubbleTimerRef = useRef<number | null>(null);
   const capPoseTimerRef = useRef<number | null>(null);
   const pantherPoseTimerRef = useRef<number | null>(null);
 
@@ -64,10 +63,9 @@ export function JourneyGuardiansStage() {
     pantherFocused: false,
   });
 
-  const globalPaused = useGlobalMotionPaused();
+  const motionDisabled = useRpgMotionDisabled();
   const docVisible = useDocumentVisible();
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [inView, setInView] = useState(false);
+  const inView = useStageInView(stageRef, 0.08);
 
   const [capPose, setCapPose] = useState<{
     state: HeroSpriteState;
@@ -78,36 +76,8 @@ export function JourneyGuardiansStage() {
     frame: number;
   }>({ state: "walk", frame: 0 });
 
-  const [capBubble, setCapBubble] = useState<string | null>(null);
-  const [pantherBubble, setPantherBubble] = useState<string | null>(null);
-
-  const motionDisabled = globalPaused || reducedMotion;
-
-  useEffect(() => {
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
-    const sync = () => setReducedMotion(!mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
-
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry) {
-          setInView(entry.isIntersecting);
-        }
-      },
-      { threshold: 0.08 },
-    );
-
-    observer.observe(stage);
-    return () => observer.disconnect();
-  }, []);
+  const [capBubble, showCapBubble] = useSpriteBubble(1500);
+  const [pantherBubble, showPantherBubble] = useSpriteBubble(1500);
 
   useEffect(() => {
     const timelines = [capTlRef.current, pantherTlRef.current];
@@ -164,12 +134,6 @@ export function JourneyGuardiansStage() {
     return () => {
       capTlRef.current?.kill();
       pantherTlRef.current?.kill();
-      if (capBubbleTimerRef.current !== null) {
-        window.clearTimeout(capBubbleTimerRef.current);
-      }
-      if (pantherBubbleTimerRef.current !== null) {
-        window.clearTimeout(pantherBubbleTimerRef.current);
-      }
       if (capPoseTimerRef.current !== null) {
         window.clearTimeout(capPoseTimerRef.current);
       }
@@ -200,27 +164,32 @@ export function JourneyGuardiansStage() {
       return;
     }
 
-    const getBounds = () => {
+    const bounds = { capMin: 6, capMax: 120, pantherMin: 180, pantherMax: 270 };
+    const measureBounds = () => {
       const w = stage.clientWidth || 340;
       const spriteW = capBtn.offsetWidth || 56;
       const capMin = 6;
       const capMax = Math.max(capMin + 28, Math.floor(w * 0.44) - spriteW);
       const pantherMax = Math.max(capMax + 24, w - spriteW - 6);
       const pantherMin = Math.max(capMax + 14, Math.floor(w * 0.56));
-      return { capMin, capMax, pantherMin, pantherMax };
+      bounds.capMin = capMin;
+      bounds.capMax = capMax;
+      bounds.pantherMin = pantherMin;
+      bounds.pantherMax = pantherMax;
     };
 
+    measureBounds();
+
     const p = patrolRef.current;
-    const init = getBounds();
     if (!p.initialized) {
-      p.capX = Math.min(init.capMax, 20);
-      p.pantherX = Math.max(init.pantherMin, init.pantherMax - 20);
+      p.capX = Math.min(bounds.capMax, 20);
+      p.pantherX = Math.max(bounds.pantherMin, bounds.pantherMax - 20);
       p.initialized = true;
     } else {
-      p.capX = Math.max(init.capMin, Math.min(init.capMax, p.capX));
+      p.capX = Math.max(bounds.capMin, Math.min(bounds.capMax, p.capX));
       p.pantherX = Math.max(
-        init.pantherMin,
-        Math.min(init.pantherMax, p.pantherX),
+        bounds.pantherMin,
+        Math.min(bounds.pantherMax, p.pantherX),
       );
     }
 
@@ -229,7 +198,28 @@ export function JourneyGuardiansStage() {
     capFlip.style.transform = `scaleX(${p.capDir})`;
     pantherFlip.style.transform = `scaleX(${p.pantherDir})`;
 
-    if (motionDisabled || !inView || !docVisible) return;
+    let resizeObserver: ResizeObserver | null = null;
+    if ("ResizeObserver" in window) {
+      resizeObserver = new ResizeObserver(() => {
+        measureBounds();
+        if (motionDisabled || !inView || !docVisible) {
+          p.capX = Math.max(bounds.capMin, Math.min(bounds.capMax, p.capX));
+          p.pantherX = Math.max(
+            bounds.pantherMin,
+            Math.min(bounds.pantherMax, p.pantherX),
+          );
+          capPos.style.transform = `translate3d(${p.capX}px, 0px, 0)`;
+          pantherPos.style.transform = `translate3d(${p.pantherX}px, 0px, 0)`;
+        }
+      });
+      resizeObserver.observe(stage);
+    }
+
+    if (motionDisabled || !inView || !docVisible) {
+      return () => {
+        resizeObserver?.disconnect();
+      };
+    }
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -242,7 +232,7 @@ export function JourneyGuardiansStage() {
       const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
 
-      const { capMin, capMax, pantherMin, pantherMax } = getBounds();
+      const { capMin, capMax, pantherMin, pantherMax } = bounds;
 
       // Captain America left-zone patrol
       if (!capBusyRef.current && !p.capHovered && !p.capFocused) {
@@ -325,30 +315,11 @@ export function JourneyGuardiansStage() {
     };
 
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
+    };
   }, [motionDisabled, inView, docVisible]);
-
-  const showCapBubble = useCallback((text: string, durationMs = 1500) => {
-    setCapBubble(text);
-    if (capBubbleTimerRef.current !== null) {
-      window.clearTimeout(capBubbleTimerRef.current);
-    }
-    capBubbleTimerRef.current = window.setTimeout(() => {
-      setCapBubble(null);
-      capBubbleTimerRef.current = null;
-    }, durationMs);
-  }, []);
-
-  const showPantherBubble = useCallback((text: string, durationMs = 1500) => {
-    setPantherBubble(text);
-    if (pantherBubbleTimerRef.current !== null) {
-      window.clearTimeout(pantherBubbleTimerRef.current);
-    }
-    pantherBubbleTimerRef.current = window.setTimeout(() => {
-      setPantherBubble(null);
-      pantherBubbleTimerRef.current = null;
-    }, durationMs);
-  }, []);
 
   // Hover handlers matching LivingNpc
   const handleCapMouseEnter = useCallback(

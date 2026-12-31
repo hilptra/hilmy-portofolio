@@ -7,11 +7,16 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { useFinePointer } from "@/lib/motion/fine-pointer";
 import {
   useDocumentVisible,
   useGlobalMotionPaused,
 } from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
+import {
+  getRpgReducedMotionSnapshot,
+  useRpgReducedMotion,
+} from "@/lib/rpg/reduced-motion";
 import type { HeroSpriteKey, HeroSpriteState } from "./hero-sprites";
 import { PixelSprite } from "./pixel-sprite";
 
@@ -96,6 +101,9 @@ export function LivingNpc({
   const bubbleRef = useRef<HTMLSpanElement>(null);
 
   const docVisible = useDocumentVisible();
+  const prefersReduced = useRpgReducedMotion();
+  const finePointer = useFinePointer();
+  const stageWidthRef = useRef(800);
   const [inView, setInView] = useState(true);
   const [spritePose, setSpritePose] = useState<{
     state: HeroSpriteState;
@@ -127,7 +135,7 @@ export function LivingNpc({
     null,
   );
   const globalPaused = useGlobalMotionPaused();
-  const effectivePaused = motionPaused || globalPaused;
+  const effectivePaused = motionPaused || globalPaused || prefersReduced;
   const motionPausedRef = useRef(effectivePaused);
 
   useEffect(() => {
@@ -203,12 +211,10 @@ export function LivingNpc({
     }
     spawnParticles();
 
-    const el = elRef.current;
-    const stage = el?.parentElement;
     const motionActive = !sim.prefersReduced && !motionPausedRef.current;
 
     if (motionActive && specialType === "ironman-boost") {
-      const stageW = stage ? stage.clientWidth - 80 : 700;
+      const stageW = Math.max(80, stageWidthRef.current - 80);
       const destX =
         sim.x < stageW / 2 ? Math.max(40, stageW - 40) : 40;
       sim.dir = destX > sim.x ? 1 : -1;
@@ -223,7 +229,7 @@ export function LivingNpc({
         .to(sim, { y: 0, duration: 0.25, ease: "power2.in" });
     } else if (motionActive && specialType === "spiderman-swing") {
       const webLine = webLineId ? document.getElementById(webLineId) : null;
-      const stageW = stage ? stage.clientWidth - 64 : 600;
+      const stageW = Math.max(80, stageWidthRef.current - 64);
       const targetX = Math.max(
         24,
         Math.min(stageW, sim.x + sim.dir * 180),
@@ -303,14 +309,12 @@ export function LivingNpc({
     const sim = simRef.current;
     el.style.transform = `translate3d(${sim.x.toFixed(1)}px, ${sim.y.toFixed(1)}px, 0)`;
 
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    sim.prefersReduced = mq.matches;
-    const onMqChange = (event: MediaQueryListEvent) => {
-      sim.prefersReduced = event.matches;
-    };
-    mq.addEventListener("change", onMqChange);
+    sim.prefersReduced = getRpgReducedMotionSnapshot();
 
     const stage = el.parentElement;
+    if (stage && stage.clientWidth > 0) {
+      stageWidthRef.current = stage.clientWidth;
+    }
     let observer: IntersectionObserver | null = null;
     if (stage && "IntersectionObserver" in window) {
       observer = new IntersectionObserver(
@@ -327,7 +331,6 @@ export function LivingNpc({
     const timers = timersRef.current;
     return () => {
       observer?.disconnect();
-      mq.removeEventListener("change", onMqChange);
       activeTweenRef.current?.kill();
       if (timers.bubble !== null) window.clearTimeout(timers.bubble);
       if (timers.special !== null) window.clearTimeout(timers.special);
@@ -335,6 +338,10 @@ export function LivingNpc({
     };
     // Static stage config props do not change after mount.
   }, []);
+
+  useEffect(() => {
+    simRef.current.prefersReduced = prefersReduced;
+  }, [prefersReduced]);
 
   useEffect(() => {
     const el = elRef.current;
@@ -373,6 +380,21 @@ export function LivingNpc({
       };
     }
 
+    const updateStageWidth = () => {
+      if (!stage) return;
+      const nextWidth = stage.clientWidth;
+      if (nextWidth > 0) {
+        stageWidthRef.current = nextWidth;
+      }
+    };
+    updateStageWidth();
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (stage && "ResizeObserver" in window) {
+      resizeObserver = new ResizeObserver(updateStageWidth);
+      resizeObserver.observe(stage);
+    }
+
     const nowStart = performance.now();
     sim.lastStepTime = nowStart;
     sim.lastFrameTime = nowStart;
@@ -396,7 +418,7 @@ export function LivingNpc({
         }
 
         if (!sim.pausedByHover && !sim.busy && sim.state === "walk") {
-          const stageW = stage ? stage.clientWidth : 800;
+          const stageW = stageWidthRef.current;
           const maxX = maxXOverride ?? Math.max(80, stageW - 64);
           sim.x += sim.dir * speed * dt;
 
@@ -466,19 +488,24 @@ export function LivingNpc({
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
     };
     // Static stage config props do not change after mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effectivePaused, inView, docVisible]);
 
   useEffect(() => {
+    if (!finePointer || effectivePaused) {
+      simRef.current.pausedByHover = false;
+      return;
+    }
     const container = cursorContainerRef?.current;
     if (!container) return;
 
     const onMouseMove = (event: MouseEvent) => {
       const sim = simRef.current;
       const el = elRef.current;
-      if (sim.busy || !el) return;
+      if (sim.busy || !el || motionPausedRef.current || sim.prefersReduced) return;
       const r = el.getBoundingClientRect();
       sim.dir = event.clientX < r.left + r.width / 2 ? -1 : 1;
       if (flipRef.current) {
@@ -488,7 +515,7 @@ export function LivingNpc({
 
     container.addEventListener("mousemove", onMouseMove, { passive: true });
     return () => container.removeEventListener("mousemove", onMouseMove);
-  }, [cursorContainerRef]);
+  }, [cursorContainerRef, effectivePaused, finePointer]);
 
   useEffect(() => {
     if (!externalBubble) return;
@@ -502,10 +529,11 @@ export function LivingNpc({
   }, [externalSpecialKey]);
 
   function handleMouseEnter(event: React.MouseEvent<HTMLButtonElement>) {
+    if (!finePointer) return;
     const sim = simRef.current;
     const el = elRef.current;
     sim.pausedByHover = true;
-    if (el) {
+    if (el && !motionPausedRef.current && !sim.prefersReduced) {
       const r = el.getBoundingClientRect();
       sim.dir = event.clientX < r.left + r.width / 2 ? -1 : 1;
       if (flipRef.current) {

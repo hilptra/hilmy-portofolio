@@ -3,16 +3,8 @@ import {
   MAX_CHAT_BODY_BYTES,
   serializeStreamEvent,
 } from "@/lib/ai/chat-protocol";
-import {
-  extractValidSessionId,
-  resolveTrustedClientIp,
-} from "@/lib/ai/identity";
+import { preflightAssistantRequest } from "@/lib/ai/preflight-assistant-request";
 import { createAiChatProvider } from "@/lib/ai/provider-factory";
-import { enforceAssistantRateLimit } from "@/lib/ai/rate-limiter";
-import {
-  RateLimitConfigError,
-  RateLimitUnavailableError,
-} from "@/lib/ai/redis";
 import { buildPortfolioSystemInstruction } from "@/lib/ai/system-instruction";
 import { AiProviderError, type AiStreamChunk } from "@/lib/ai/types";
 import { validateChatRequest } from "@/lib/ai/validation";
@@ -32,94 +24,23 @@ const STREAM_HEADERS = {
  * protected by Upstash Redis distributed rate limiting (Phase 10.30).
  */
 export async function POST(request: Request): Promise<Response> {
-  const contentType = request.headers.get("content-type")?.toLowerCase() ?? "";
-  if (!contentType.includes("application/json")) {
-    return Response.json(
-      { error: "Content-Type must be application/json." },
-      { status: 415 },
-    );
+  const preflight = await preflightAssistantRequest({
+    request,
+    logPrefix: "[assistant/chat]",
+    maxBodyBytes: MAX_CHAT_BODY_BYTES,
+    bodyLimitError: "Request body exceeds the 16 KB limit.",
+    validate: validateChatRequest,
+    unexpectedRateLimitStatus: 500,
+  });
+
+  if (!preflight.ok) {
+    return preflight.response;
   }
 
-  const contentLengthHeader = request.headers.get("content-length");
-  if (contentLengthHeader) {
-    const parsedLength = Number(contentLengthHeader);
-    if (Number.isFinite(parsedLength) && parsedLength > MAX_CHAT_BODY_BYTES) {
-      return Response.json(
-        { error: "Request body exceeds the 16 KB limit." },
-        { status: 400 },
-      );
-    }
-  }
-
-  let rawBody: string;
-  try {
-    rawBody = await request.text();
-  } catch {
-    return Response.json(
-      { error: "Unable to read request body." },
-      { status: 400 },
-    );
-  }
-
-  const validation = validateChatRequest(rawBody);
-  if (!validation.ok) {
-    return Response.json({ error: validation.error }, { status: 400 });
-  }
-
-  const clientIp = resolveTrustedClientIp(request);
-  if (!clientIp) {
-    return Response.json(
-      { error: "Unable to verify request origin." },
-      { status: 400, headers: { "Cache-Control": "no-store" } },
-    );
-  }
-
-  const sessionId = extractValidSessionId(request);
-  const rateLimitStart = Date.now();
-  let rateLimitMs = 0;
-
-  try {
-    const rateDecision = await enforceAssistantRateLimit({
-      ip: clientIp,
-      sessionId,
-    });
-    rateLimitMs = Date.now() - rateLimitStart;
-
-    if (!rateDecision.allowed) {
-      return Response.json(
-        { error: "Too many requests. Please wait before trying again." },
-        {
-          status: 429,
-          headers: {
-            "Retry-After": String(rateDecision.retryAfterSeconds),
-            "Cache-Control": "no-store",
-          },
-        },
-      );
-    }
-  } catch (error) {
-    if (error instanceof RateLimitConfigError) {
-      console.error("[assistant/chat] 503:", { code: "RATE_LIMIT_CONFIG_ERROR" });
-      return Response.json(
-        { error: "AI assistant is temporarily unavailable." },
-        { status: 503, headers: { "Cache-Control": "no-store" } },
-      );
-    }
-    if (error instanceof RateLimitUnavailableError) {
-      console.error("[assistant/chat] 503:", { code: "RATE_LIMIT_UNAVAILABLE" });
-      return Response.json(
-        { error: "AI assistant is temporarily unavailable." },
-        { status: 503, headers: { "Cache-Control": "no-store" } },
-      );
-    }
-    console.error("[assistant/chat] 500:", { code: "RATE_LIMIT_UNEXPECTED_ERROR" });
-    return Response.json(
-      { error: "Unexpected internal server error." },
-      { status: 500, headers: { "Cache-Control": "no-store" } },
-    );
-  }
-
-  const { messages, locale } = validation.data;
+  const {
+    data: { messages, locale },
+    rateLimitMs,
+  } = preflight;
   const systemInstruction = buildPortfolioSystemInstruction(locale);
   const provider = createAiChatProvider();
 

@@ -30,12 +30,6 @@ export interface HeroSpriteDefinition {
   readonly special: readonly string[];
 }
 
-export interface SpritePixel {
-  readonly x: number;
-  readonly y: string;
-  readonly fill: string;
-}
-
 export const HERO_SPRITE_STATES: readonly HeroSpriteState[] = [
   "idle",
   "walk",
@@ -675,27 +669,93 @@ export const HERO_SPRITE_KEYS: readonly HeroSpriteKey[] = Object.keys(
 export interface StaticSpritePixel {
   readonly x: number;
   readonly y: number;
+  readonly width: number;
+  readonly height: number;
   readonly fill: string;
 }
 
 const staticPixelCache = new Map<string, readonly StaticSpritePixel[]>();
 
+export interface MergedGridRect<TKey extends string = string> {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly key: TKey;
+}
+
+/**
+ * Merges contiguous same-key cells on a 2D ASCII pixel grid into non-overlapping
+ * axis-aligned rectangles while respecting transparent (`.`) and boundary edges.
+ */
+export function mergeGridRectangles<TKey extends string>(
+  grid: readonly string[],
+  resolveKey: (ch: string) => TKey | null,
+): readonly MergedGridRect<TKey>[] {
+  const height = grid.length;
+  const width = grid[0]?.length ?? 0;
+  const visited: boolean[][] = Array.from({ length: height }, () =>
+    Array<boolean>(width).fill(false),
+  );
+  const rects: MergedGridRect<TKey>[] = [];
+
+  for (let y = 0; y < height; y += 1) {
+    const row = grid[y];
+    for (let x = 0; x < row.length; x += 1) {
+      if (visited[y][x]) continue;
+      const key = resolveKey(row[x]);
+      if (key === null) continue;
+
+      let rectW = 1;
+      while (
+        x + rectW < row.length &&
+        !visited[y][x + rectW] &&
+        resolveKey(row[x + rectW]) === key
+      ) {
+        rectW += 1;
+      }
+
+      let rectH = 1;
+      while (y + rectH < height) {
+        const nextRow = grid[y + rectH];
+        if (x + rectW > nextRow.length) break;
+        let canExtend = true;
+        for (let k = x; k < x + rectW; k += 1) {
+          if (visited[y + rectH][k] || resolveKey(nextRow[k]) !== key) {
+            canExtend = false;
+            break;
+          }
+        }
+        if (!canExtend) break;
+        rectH += 1;
+      }
+
+      for (let yy = y; yy < y + rectH; yy += 1) {
+        for (let xx = x; xx < x + rectW; xx += 1) {
+          visited[yy][xx] = true;
+        }
+      }
+
+      rects.push({ x, y, width: rectW, height: rectH, key });
+    }
+  }
+
+  return rects;
+}
+
 function parseGridPixels(
   grid: readonly string[],
   palette: Readonly<Record<string, string>>,
 ): readonly StaticSpritePixel[] {
-  const pixels: StaticSpritePixel[] = [];
-  for (let y = 0; y < grid.length; y += 1) {
-    const row = grid[y];
-    for (let x = 0; x < row.length; x += 1) {
-      const ch = row[x];
-      const fill = palette[ch];
-      if (ch !== "." && fill) {
-        pixels.push({ x, y, fill });
-      }
-    }
-  }
-  return pixels;
+  return mergeGridRectangles(grid, (ch) =>
+    ch === "." ? null : (palette[ch] ?? null),
+  ).map(({ x, y, width, height, key }) => ({
+    x,
+    y,
+    width,
+    height,
+    fill: key,
+  }));
 }
 
 /**

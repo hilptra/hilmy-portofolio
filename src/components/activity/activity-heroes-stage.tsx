@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { HeroSpriteState } from "@/components/pixel-sprites/hero-sprites";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
-import { useTranslations } from "@/lib/i18n/use-translations";
 import {
-  useDocumentVisible,
-  useGlobalMotionPaused,
-} from "@/lib/motion/global-motion";
+  useSpriteBubble,
+  useStageInView,
+} from "@/components/pixel-sprites/use-stage-lifecycle";
+import { useTranslations } from "@/lib/i18n/use-translations";
+import { useDocumentVisible } from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
-import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
 
 const QUANTUM_SPARKS = [
   { id: "qs1", x: -18, y: -12, color: "bg-turquoise" },
@@ -45,8 +46,6 @@ export function ActivityHeroesStage() {
   const waspBusyRef = useRef(false);
   const antTlRef = useRef<gsap.core.Timeline | null>(null);
   const waspTlRef = useRef<gsap.core.Timeline | null>(null);
-  const antBubbleTimerRef = useRef<number | null>(null);
-  const waspBubbleTimerRef = useRef<number | null>(null);
   const reducedTimersRef = useRef<number[]>([]);
 
   const simRef = useRef({
@@ -63,10 +62,9 @@ export function ActivityHeroesStage() {
     waspHovered: false,
   });
 
-  const globalPaused = useGlobalMotionPaused();
+  const motionDisabled = useRpgMotionDisabled();
   const docVisible = useDocumentVisible();
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [inView, setInView] = useState(false);
+  const inView = useStageInView(stageRef, 0.08);
 
   const [antPose, setAntPose] = useState<{
     state: HeroSpriteState;
@@ -77,45 +75,14 @@ export function ActivityHeroesStage() {
     frame: number;
   }>({ state: "idle", frame: 0 });
 
-  const [antBubble, setAntBubble] = useState<string | null>(null);
-  const [waspBubble, setWaspBubble] = useState<string | null>(null);
-
-  const motionDisabled = globalPaused || reducedMotion;
-
-  useEffect(() => {
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
-    const sync = () => setReducedMotion(!mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
-
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry) setInView(entry.isIntersecting);
-      },
-      { threshold: 0.08 },
-    );
-    observer.observe(stage);
-    return () => observer.disconnect();
-  }, []);
+  const [antBubble, showAntCue] = useSpriteBubble(1400);
+  const [waspBubble, showWaspCue] = useSpriteBubble(1400);
 
   useEffect(() => {
     const timers = reducedTimersRef.current;
     return () => {
       antTlRef.current?.kill();
       waspTlRef.current?.kill();
-      if (antBubbleTimerRef.current !== null) {
-        window.clearTimeout(antBubbleTimerRef.current);
-      }
-      if (waspBubbleTimerRef.current !== null) {
-        window.clearTimeout(waspBubbleTimerRef.current);
-      }
       for (const id of timers) window.clearTimeout(id);
     };
   }, []);
@@ -128,9 +95,32 @@ export function ActivityHeroesStage() {
     if (!stage || !antPos || !waspPos) return;
 
     const sim = simRef.current;
-    const stageWidth = stage.clientWidth;
     const heroW = 56;
     const pad = 12;
+    const bounds = {
+      curMaxX: pad,
+      antMinX: pad,
+      antMaxX: pad + 44,
+      waspMinX: pad + 24,
+      waspMaxX: pad + 44,
+    };
+
+    const measureBounds = () => {
+      const curMaxX = Math.max(pad, stage.clientWidth - heroW - pad);
+      const midX = curMaxX * 0.5;
+      const antMinX = pad;
+      const antMaxX = Math.max(antMinX + 44, midX - 24);
+      const waspMinX = Math.min(curMaxX - 44, midX + 24);
+      const waspMaxX = curMaxX;
+      bounds.curMaxX = curMaxX;
+      bounds.antMinX = antMinX;
+      bounds.antMaxX = antMaxX;
+      bounds.waspMinX = waspMinX;
+      bounds.waspMaxX = waspMaxX;
+    };
+
+    const stageWidth = stage.clientWidth;
+    measureBounds();
 
     if (!sim.initialized) {
       sim.antX = Math.max(pad, Math.min(24, stageWidth * 0.08));
@@ -139,7 +129,7 @@ export function ActivityHeroesStage() {
     }
 
     const applyStaticTransforms = () => {
-      const maxX = Math.max(pad, stage.clientWidth - heroW - pad);
+      const maxX = bounds.curMaxX;
       sim.antX = Math.max(pad, Math.min(sim.antX, maxX));
       sim.waspX = Math.max(pad, Math.min(sim.waspX, maxX));
       antPos.style.transform = `translate3d(${sim.antX}px, 0px, 0)`;
@@ -154,8 +144,21 @@ export function ActivityHeroesStage() {
 
     applyStaticTransforms();
 
+    let resizeObserver: ResizeObserver | null = null;
+    if ("ResizeObserver" in window) {
+      resizeObserver = new ResizeObserver(() => {
+        measureBounds();
+        if (motionDisabled || !inView || !docVisible) {
+          applyStaticTransforms();
+        }
+      });
+      resizeObserver.observe(stage);
+    }
+
     if (motionDisabled || !inView || !docVisible) {
-      return;
+      return () => {
+        resizeObserver?.disconnect();
+      };
     }
 
     let rafId = 0;
@@ -167,12 +170,7 @@ export function ActivityHeroesStage() {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      const curMaxX = Math.max(pad, stage.clientWidth - heroW - pad);
-      const midX = curMaxX * 0.5;
-      const antMinX = pad;
-      const antMaxX = Math.max(antMinX + 44, midX - 24);
-      const waspMinX = Math.min(curMaxX - 44, midX + 24);
-      const waspMaxX = curMaxX;
+      const { antMinX, antMaxX, waspMinX, waspMaxX } = bounds;
 
       // Ant-Man idle pacing + breathing + helmet light pulse
       if (!antBusyRef.current) {
@@ -247,30 +245,11 @@ export function ActivityHeroesStage() {
     };
 
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
+    };
   }, [motionDisabled, inView, docVisible]);
-
-  function showAntCue(text: string, ms = 1400) {
-    setAntBubble(text);
-    if (antBubbleTimerRef.current !== null) {
-      window.clearTimeout(antBubbleTimerRef.current);
-    }
-    antBubbleTimerRef.current = window.setTimeout(() => {
-      setAntBubble(null);
-      antBubbleTimerRef.current = null;
-    }, ms);
-  }
-
-  function showWaspCue(text: string, ms = 1400) {
-    setWaspBubble(text);
-    if (waspBubbleTimerRef.current !== null) {
-      window.clearTimeout(waspBubbleTimerRef.current);
-    }
-    waspBubbleTimerRef.current = window.setTimeout(() => {
-      setWaspBubble(null);
-      waspBubbleTimerRef.current = null;
-    }, ms);
-  }
 
   function triggerAntMan() {
     if (antBusyRef.current) return;

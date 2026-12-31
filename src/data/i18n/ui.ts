@@ -44,6 +44,7 @@ export interface UiDictionary {
   hero: {
     eyebrowGreeting: string;
     subtitle: string;
+    subtitleRoles: readonly string[];
     description: string;
     exploreProjects: string;
     getInTouch: string;
@@ -217,6 +218,16 @@ export interface UiDictionary {
     collectArtifactAria: (name: string, xp: number) => string;
     collectArtifactTitle: (name: string, xp: number) => string;
     zoneAria: (code: string, title: string, discovered: boolean) => string;
+    currentLocationBadge: string;
+    currentRealmPrefix: string;
+    enteringRealmLabel: string;
+    realmGuardiansLabel: string;
+    selectedRealmHeading: string;
+    warpToRealm: string;
+    openWorldMapShort: string;
+    closeLandmarkAria: string;
+    landmarkAria: (code: string, name: string) => string;
+    realmPositionAria: (code: string, name: string) => string;
   };
   assistant: {
     triggerAria: string;
@@ -307,6 +318,11 @@ export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
     hero: {
       eyebrowGreeting: "Hi, I'm Hilmy Putra",
       subtitle: "Information Systems Student & Full-Stack Developer",
+      subtitleRoles: [
+        "Information Systems Student & Full-Stack Developer",
+        "Full-Stack Web & API Developer",
+        "Next.js & Laravel Developer",
+      ],
       description:
         "Building structured, maintainable web applications across frontend interfaces, backend APIs, and relational databases with thoughtful interaction design.",
       exploreProjects: "Explore Projects",
@@ -501,6 +517,18 @@ export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
       collectArtifactTitle: (name, xp) => `${name} (+${xp} XP)`,
       zoneAria: (code, title, discovered) =>
         `Zone ${code}: ${title} — ${discovered ? "Discovered" : "Undiscovered"}`,
+      currentLocationBadge: "HERE",
+      currentRealmPrefix: "REALM",
+      enteringRealmLabel: "ENTERING REALM",
+      realmGuardiansLabel: "GUARDIANS",
+      selectedRealmHeading: "SELECTED REALM",
+      warpToRealm: "Warp to Realm →",
+      openWorldMapShort: "World Map",
+      closeLandmarkAria: "Close landmark details",
+      landmarkAria: (code, name) =>
+        `Realm ${code}: ${name} — inspect landmark details`,
+      realmPositionAria: (code, name) =>
+        `Current realm ${code}: ${name} — open World Map`,
     },
     assistant: {
       triggerAria: "Open Pixel Guide AI Companion chat",
@@ -618,6 +646,11 @@ export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
     hero: {
       eyebrowGreeting: "Halo, saya Hilmy Putra",
       subtitle: "Mahasiswa Sistem Informasi & Full-Stack Developer",
+      subtitleRoles: [
+        "Mahasiswa Sistem Informasi & Full-Stack Developer",
+        "Pengembang Web & API Full-Stack",
+        "Next.js & Laravel Developer",
+      ],
       description:
         "Membangun aplikasi web yang terstruktur dan mudah dirawat di sisi antarmuka frontend, backend API, dan basis data relasional dengan desain interaksi yang matang.",
       exploreProjects: "Jelajahi Proyek",
@@ -813,6 +846,18 @@ export const UI_DICTIONARY: Record<Locale, UiDictionary> = {
       collectArtifactTitle: (name, xp) => `${name} (+${xp} XP)`,
       zoneAria: (code, title, discovered) =>
         `Zona ${code}: ${title} — ${discovered ? "Ditemukan" : "Belum Ditemukan"}`,
+      currentLocationBadge: "LOKASI",
+      currentRealmPrefix: "REALM",
+      enteringRealmLabel: "MEMASUKI REALM",
+      realmGuardiansLabel: "PENJAGA",
+      selectedRealmHeading: "REALM TERPILIH",
+      warpToRealm: "Menuju Realm →",
+      openWorldMapShort: "Peta Dunia",
+      closeLandmarkAria: "Tutup info landmark",
+      landmarkAria: (code, name) =>
+        `Realm ${code}: ${name} — lihat detail landmark`,
+      realmPositionAria: (code, name) =>
+        `Realm saat ini ${code}: ${name} — buka Peta Dunia`,
     },
     assistant: {
       triggerAria: "Buka obrolan Pemandu Pixel AI Companion",

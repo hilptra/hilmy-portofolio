@@ -5,11 +5,12 @@ import { createPortal } from "react-dom";
 import type { HeroSpriteState } from "@/components/pixel-sprites/hero-sprites";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
 import {
-  useDocumentVisible,
-  useGlobalMotionPaused,
-} from "@/lib/motion/global-motion";
+  useSpriteBubble,
+  useStageInView,
+} from "@/components/pixel-sprites/use-stage-lifecycle";
+import { useDocumentVisible } from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
-import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
 
 const THOR_CHARGE_SPARKS = [
   { id: "tc1", x: -16, y: -16, color: "bg-sky-blue" },
@@ -93,8 +94,6 @@ export function ProjectsPatrolStage() {
   const thorTlRef = useRef<gsap.core.Timeline | null>(null);
   const fireTlRef = useRef<gsap.core.Timeline | null>(null);
   const hulkTlRef = useRef<gsap.core.Timeline | null>(null);
-  const thorBubbleTimerRef = useRef<number | null>(null);
-  const hulkBubbleTimerRef = useRef<number | null>(null);
   const thorPoseTimerRef = useRef<number | null>(null);
   const hulkPoseTimerRef = useRef<number | null>(null);
   const thorTargetRatioRef = useRef(0.5);
@@ -114,10 +113,9 @@ export function ProjectsPatrolStage() {
     hulkFocused: false,
   });
 
-  const globalPaused = useGlobalMotionPaused();
+  const motionDisabled = useRpgMotionDisabled();
   const docVisible = useDocumentVisible();
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [inView, setInView] = useState(false);
+  const inView = useStageInView(stageRef, 0.08);
   const [lightningBox, setLightningBox] =
     useState<LightningOverlayGeometry | null>(null);
 
@@ -130,38 +128,8 @@ export function ProjectsPatrolStage() {
     frame: number;
   }>({ state: "walk", frame: 0 });
 
-  const [thorBubble, setThorBubble] = useState<string | null>(null);
-  const [hulkBubble, setHulkBubble] = useState<string | null>(null);
-
-  const motionDisabled = globalPaused || reducedMotion;
-
-  // Listen to prefers-reduced-motion
-  useEffect(() => {
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
-    const sync = () => setReducedMotion(!mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
-
-  // Observe whether the bridge stage is visible in viewport
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry) {
-          setInView(entry.isIntersecting);
-        }
-      },
-      { threshold: 0.08 },
-    );
-
-    observer.observe(stage);
-    return () => observer.disconnect();
-  }, []);
+  const [thorBubble, showThorBubble] = useSpriteBubble(1600);
+  const [hulkBubble, showHulkBubble] = useSpriteBubble(1600);
 
   // Pause or resume active interaction timelines when leaving/entering viewport
   useEffect(() => {
@@ -225,12 +193,6 @@ export function ProjectsPatrolStage() {
       thorTlRef.current?.kill();
       fireTlRef.current?.kill();
       hulkTlRef.current?.kill();
-      if (thorBubbleTimerRef.current !== null) {
-        window.clearTimeout(thorBubbleTimerRef.current);
-      }
-      if (hulkBubbleTimerRef.current !== null) {
-        window.clearTimeout(hulkBubbleTimerRef.current);
-      }
       if (thorPoseTimerRef.current !== null) {
         window.clearTimeout(thorPoseTimerRef.current);
       }
@@ -261,7 +223,8 @@ export function ProjectsPatrolStage() {
       return;
     }
 
-    const getBounds = () => {
+    const bounds = { thorMin: 4, thorMax: 120, hulkMin: 180, hulkMax: 270 };
+    const measureBounds = () => {
       const w = stage.clientWidth || 340;
       const thorW = thorBtn.offsetWidth || 56;
       const hulkW = hulkBtn.offsetWidth || 64;
@@ -269,18 +232,22 @@ export function ProjectsPatrolStage() {
       const thorMax = Math.max(thorMin + 28, Math.floor(w * 0.42) - thorW);
       const hulkMax = Math.max(thorMax + 24, w - hulkW - 4);
       const hulkMin = Math.max(thorMax + 12, Math.floor(w * 0.56));
-      return { thorMin, thorMax, hulkMin, hulkMax };
+      bounds.thorMin = thorMin;
+      bounds.thorMax = thorMax;
+      bounds.hulkMin = hulkMin;
+      bounds.hulkMax = hulkMax;
     };
 
+    measureBounds();
+
     const p = patrolRef.current;
-    const initBounds = getBounds();
     if (!p.initialized) {
-      p.thorX = Math.min(initBounds.thorMax, 24);
-      p.hulkX = Math.max(initBounds.hulkMin, initBounds.hulkMax - 24);
+      p.thorX = Math.min(bounds.thorMax, 24);
+      p.hulkX = Math.max(bounds.hulkMin, bounds.hulkMax - 24);
       p.initialized = true;
     } else {
-      p.thorX = Math.max(initBounds.thorMin, Math.min(initBounds.thorMax, p.thorX));
-      p.hulkX = Math.max(initBounds.hulkMin, Math.min(initBounds.hulkMax, p.hulkX));
+      p.thorX = Math.max(bounds.thorMin, Math.min(bounds.thorMax, p.thorX));
+      p.hulkX = Math.max(bounds.hulkMin, Math.min(bounds.hulkMax, p.hulkX));
     }
 
     thorPos.style.transform = `translate3d(${p.thorX}px, 0px, 0)`;
@@ -288,8 +255,24 @@ export function ProjectsPatrolStage() {
     thorFlip.style.transform = `scaleX(${p.thorDir})`;
     hulkFlip.style.transform = `scaleX(${p.hulkDir})`;
 
+    let resizeObserver: ResizeObserver | null = null;
+    if ("ResizeObserver" in window) {
+      resizeObserver = new ResizeObserver(() => {
+        measureBounds();
+        if (motionDisabled || !inView || !docVisible) {
+          p.thorX = Math.max(bounds.thorMin, Math.min(bounds.thorMax, p.thorX));
+          p.hulkX = Math.max(bounds.hulkMin, Math.min(bounds.hulkMax, p.hulkX));
+          thorPos.style.transform = `translate3d(${p.thorX}px, 0px, 0)`;
+          hulkPos.style.transform = `translate3d(${p.hulkX}px, 0px, 0)`;
+        }
+      });
+      resizeObserver.observe(stage);
+    }
+
     if (motionDisabled || !inView || !docVisible) {
-      return;
+      return () => {
+        resizeObserver?.disconnect();
+      };
     }
 
     let rafId = 0;
@@ -303,7 +286,7 @@ export function ProjectsPatrolStage() {
       const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
 
-      const { thorMin, thorMax, hulkMin, hulkMax } = getBounds();
+      const { thorMin, thorMax, hulkMin, hulkMax } = bounds;
 
       // Thor left-zone patrol
       if (!thorBusyRef.current && !p.thorHovered && !p.thorFocused) {
@@ -385,30 +368,11 @@ export function ProjectsPatrolStage() {
     };
 
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
+    };
   }, [motionDisabled, inView, docVisible]);
-
-  const showThorBubble = useCallback((text: string, durationMs = 1600) => {
-    setThorBubble(text);
-    if (thorBubbleTimerRef.current !== null) {
-      window.clearTimeout(thorBubbleTimerRef.current);
-    }
-    thorBubbleTimerRef.current = window.setTimeout(() => {
-      setThorBubble(null);
-      thorBubbleTimerRef.current = null;
-    }, durationMs);
-  }, []);
-
-  const showHulkBubble = useCallback((text: string, durationMs = 1600) => {
-    setHulkBubble(text);
-    if (hulkBubbleTimerRef.current !== null) {
-      window.clearTimeout(hulkBubbleTimerRef.current);
-    }
-    hulkBubbleTimerRef.current = window.setTimeout(() => {
-      setHulkBubble(null);
-      hulkBubbleTimerRef.current = null;
-    }, durationMs);
-  }, []);
 
   // Consistent hover behavior matching LivingNpc (`living-npc.tsx`)
   const handleThorMouseEnter = useCallback(

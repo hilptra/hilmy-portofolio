@@ -1,73 +1,175 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { PixelHeroGuardian } from "@/components/pixel-sprites/pixel-hero-guardian";
 import { CollectiblePickup } from "@/components/rpg/collectible-pickup";
+import { useRpgTilt } from "@/components/rpg/motion/use-rpg-tilt";
 import { useTranslations } from "@/lib/i18n/use-translations";
-import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
-import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+import { useDocumentVisible } from "@/lib/motion/global-motion";
+import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
+import { usePortfolioTheme } from "@/lib/theme/theme-store";
+
+const loadRpgLiquidBlob = () =>
+  import("@/components/rpg/about/rpg-liquid-blob").then(
+    (mod) => mod.RpgLiquidBlob,
+  );
+
+const RpgLiquidBlob = dynamic(loadRpgLiquidBlob, { ssr: false });
+
+let liquidBlobPreloadStarted = false;
+
+function preloadRpgLiquidBlob(): void {
+  if (liquidBlobPreloadStarted) return;
+  liquidBlobPreloadStarted = true;
+  void loadRpgLiquidBlob();
+}
+
+const PORTRAIT_BASE_SRC = "/images/profile/hilmy-portrait-v2.jpg";
+const PORTRAIT_PIXEL_SRC = "/images/profile/hilmy-pixel-v2.jpg";
+const PORTRAIT_PIXEL_PINK_SRC = "/images/profile/hilmy-pixel-pink.jpg";
+const PORTRAIT_SIZES = "(max-width: 1023px) 90vw, 340px";
 
 type PortraitFrame = "idle" | "smile" | "talk";
 
 interface AboutCharacterCardProps {
   roleValue: string;
   educationValue: string;
-  explorationValue: string;
+  explorationValue?: string;
 }
 
 export function AboutCharacterCard({
   roleValue,
   educationValue,
-  explorationValue,
 }: AboutCharacterCardProps) {
-  const { locale, t } = useTranslations();
-  const dialogueLines =
-    locale === "id"
-      ? [
-          `"${roleValue} — antarmuka, API, dan basis data."`,
-          `"Mendalami ${explorationValue}."`,
-        ]
-      : [
-          `"${roleValue} — interfaces, APIs, and databases."`,
-          `"Exploring ${explorationValue}."`,
-        ];
+  const { t } = useTranslations();
+  const theme = usePortfolioTheme();
+  const pixelPortraitSrc =
+    theme === "pink" ? PORTRAIT_PIXEL_PINK_SRC : PORTRAIT_PIXEL_SRC;
 
-  const globalPaused = useGlobalMotionPaused();
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [dialogueIdx, setDialogueIdx] = useState(0);
+  const motionDisabled = useRpgMotionDisabled();
+  const docVisible = useDocumentVisible();
+  const cardRef = useRef<HTMLElement>(null);
+  const portraitBtnRef = useRef<HTMLButtonElement>(null);
   const [isHovered, setIsHovered] = useState(false);
-  const [hasInteracted, setHasInteracted] = useState(false);
   const [talkStep, setTalkStep] = useState<number | null>(null);
+  const [blobMounted, setBlobMounted] = useState(false);
+
+  useRpgTilt(cardRef, {
+    maxTilt: 3.5,
+    perspective: 1000,
+    hoverScale: 1.006,
+    smoothing: 0.15,
+  });
+
+  useEffect(() => {
+    if (motionDisabled || blobMounted || liquidBlobPreloadStarted) return;
+
+    let idleId: number | null = null;
+    let settleTimerId: number | null = null;
+    let fallbackTimerId: number | null = null;
+    let disposed = false;
+
+    const clearPending = () => {
+      if (settleTimerId !== null) {
+        window.clearTimeout(settleTimerId);
+        settleTimerId = null;
+      }
+      if (fallbackTimerId !== null) {
+        window.clearTimeout(fallbackTimerId);
+        fallbackTimerId = null;
+      }
+      if (idleId !== null && "cancelIdleCallback" in window) {
+        window.cancelIdleCallback(idleId);
+        idleId = null;
+      }
+    };
+
+    const scheduleIdlePreload = () => {
+      if (disposed || liquidBlobPreloadStarted) return;
+      if (document.visibilityState !== "visible") return;
+
+      settleTimerId = window.setTimeout(() => {
+        settleTimerId = null;
+        if (disposed || liquidBlobPreloadStarted) return;
+        if (document.visibilityState !== "visible") return;
+
+        if (typeof window.requestIdleCallback === "function") {
+          idleId = window.requestIdleCallback(
+            () => {
+              idleId = null;
+              if (!disposed && document.visibilityState === "visible") {
+                preloadRpgLiquidBlob();
+              }
+            },
+            { timeout: 3500 },
+          );
+        } else {
+          fallbackTimerId = window.setTimeout(() => {
+            fallbackTimerId = null;
+            if (!disposed && document.visibilityState === "visible") {
+              preloadRpgLiquidBlob();
+            }
+          }, 500);
+        }
+      }, 1000);
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        if (!liquidBlobPreloadStarted && settleTimerId === null && idleId === null && fallbackTimerId === null) {
+          scheduleIdlePreload();
+        }
+      } else {
+        clearPending();
+      }
+    };
+
+    const onLoad = () => {
+      scheduleIdlePreload();
+    };
+
+    if (document.readyState === "complete") {
+      scheduleIdlePreload();
+    } else {
+      window.addEventListener("load", onLoad, { once: true });
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      disposed = true;
+      window.removeEventListener("load", onLoad);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      clearPending();
+    };
+  }, [blobMounted, motionDisabled]);
+
+  useEffect(() => {
+    if (motionDisabled || blobMounted) return;
+    const btn = portraitBtnRef.current;
+    if (!btn || typeof IntersectionObserver === "undefined") return;
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setBlobMounted(true);
+            io.disconnect();
+            break;
+          }
+        }
+      },
+      { rootMargin: "120px", threshold: 0.01 },
+    );
+    io.observe(btn);
+    return () => io.disconnect();
+  }, [blobMounted, motionDisabled]);
 
   const talkIntervalRef = useRef<number | null>(null);
   const talkStopTimerRef = useRef<number | null>(null);
 
-  const motionDisabled = globalPaused || reducedMotion;
-
-  useEffect(() => {
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
-    const sync = () => setReducedMotion(!mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (talkIntervalRef.current !== null) {
-        window.clearInterval(talkIntervalRef.current);
-      }
-      if (talkStopTimerRef.current !== null) {
-        window.clearTimeout(talkStopTimerRef.current);
-      }
-    };
-  }, []);
-
-  function handlePortraitClick() {
-    setHasInteracted(true);
-    setDialogueIdx((prev) => (prev + 1) % dialogueLines.length);
-
+  const clearTalkTimers = () => {
     if (talkIntervalRef.current !== null) {
       window.clearInterval(talkIntervalRef.current);
       talkIntervalRef.current = null;
@@ -76,8 +178,31 @@ export function AboutCharacterCard({
       window.clearTimeout(talkStopTimerRef.current);
       talkStopTimerRef.current = null;
     }
+  };
 
-    if (motionDisabled) {
+  useEffect(() => {
+    return () => {
+      clearTalkTimers();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!motionDisabled && docVisible) return;
+    clearTalkTimers();
+    const resetRaf = window.requestAnimationFrame(() => {
+      setTalkStep((prev) => (prev === null ? prev : null));
+    });
+    return () => window.cancelAnimationFrame(resetRaf);
+  }, [docVisible, motionDisabled]);
+
+  function handlePortraitClick() {
+    if (!motionDisabled && !blobMounted) {
+      setBlobMounted(true);
+    }
+
+    clearTalkTimers();
+
+    if (motionDisabled || !docVisible) {
       setTalkStep(0);
       talkStopTimerRef.current = window.setTimeout(() => {
         setTalkStep(null);
@@ -114,10 +239,13 @@ export function AboutCharacterCard({
   }
 
   return (
-    <article
-      data-scrub="left"
-      className="col-span-12 lg:col-span-4 rounded bg-deep-blue border-2 border-turquoise rpg-shadow p-3.5 sm:p-4 flex flex-col justify-between gap-2.5"
-    >
+    <div data-scrub="left" className="col-span-12 lg:col-span-4 flex">
+      <article
+        ref={cardRef}
+        data-pixel-frame
+        className="w-full rounded bg-deep-blue border-2 border-turquoise rpg-shadow rpg-tilt-card p-3.5 sm:p-4 flex flex-col justify-between gap-2.5"
+      >
+        <span aria-hidden="true" className="rpg-tilt-highlight" />
       <div className="flex flex-col gap-2.5">
         <header className="flex items-center justify-between gap-gutter-sm pb-2 border-b border-outline-variant">
           <span className="font-label text-label-md text-pixel-yellow">
@@ -127,7 +255,7 @@ export function AboutCharacterCard({
             <PixelHeroGuardian
               hero="ironman"
               ariaLabel={t.about.ironManAria}
-              className="animate-float-slow min-w-10 min-h-10 p-1.5 -m-1.5"
+              className="animate-float-slow min-w-11 min-h-11 p-2.5 -m-2.5"
               spriteClassName="w-6 h-6"
             />
             <span className="px-2 py-0.5 rounded-xs bg-meadow-green text-midnight-navy font-label text-label-sm transition-colors duration-120">
@@ -141,81 +269,40 @@ export function AboutCharacterCard({
         </header>
 
         <button
+          ref={portraitBtnRef}
           type="button"
+          data-cursor="INSPECT"
+          data-expression={activeFrame}
           onMouseEnter={() => {
-            setHasInteracted(true);
+            if (!motionDisabled && !blobMounted) {
+              setBlobMounted(true);
+            }
             setIsHovered(true);
           }}
           onMouseLeave={() => setIsHovered(false)}
           onClick={handlePortraitClick}
-          aria-label="Interact with Hilmy Putra character portrait to cycle profile dialogue"
-          className="group relative w-full max-w-55 sm:max-w-60 lg:max-w-47 xl:max-w-52 mx-auto aspect-square rounded-sm overflow-hidden border-2 border-turquoise hover:border-pixel-yellow bg-midnight-navy transition-colors duration-120 cursor-pointer"
+          aria-label="Interact with Hilmy Putra character portrait"
+          className="group relative w-full aspect-square rounded-sm overflow-hidden border-2 border-turquoise hover:border-pixel-yellow bg-midnight-navy transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
         >
           <div className="relative w-full h-full animate-char-breathe group-hover:scale-[1.03] transition-transform duration-200">
             <Image
-              src="/images/about-character-portrait.png"
-              alt="Pixel-art character portrait of Hilmy Putra"
-              width={512}
-              height={512}
-              sizes="(max-width: 640px) 220px, 208px"
-              className={`absolute inset-0 w-full h-full object-cover ${
-                activeFrame === "idle" ? "opacity-100" : "opacity-0"
-              }`}
+              src={pixelPortraitSrc}
+              alt="Portrait of Hilmy Putra"
+              width={1085}
+              height={1450}
+              sizes={PORTRAIT_SIZES}
+              className="absolute inset-0 w-full h-full object-cover object-[50%_60%]"
             />
-            {hasInteracted && (
-              <>
-                <Image
-                  src="/images/about-character-portrait-smile.png"
-                  alt=""
-                  width={512}
-                  height={512}
-                  sizes="(max-width: 640px) 220px, 208px"
-                  aria-hidden="true"
-                  className={`absolute inset-0 w-full h-full object-cover ${
-                    activeFrame === "smile" ? "opacity-100" : "opacity-0"
-                  }`}
-                />
-                <Image
-                  src="/images/about-character-portrait-talk.png"
-                  alt=""
-                  width={512}
-                  height={512}
-                  sizes="(max-width: 640px) 220px, 208px"
-                  aria-hidden="true"
-                  className={`absolute inset-0 w-full h-full object-cover ${
-                    activeFrame === "talk" ? "opacity-100" : "opacity-0"
-                  }`}
-                />
-              </>
+            {blobMounted && !motionDisabled && (
+              <RpgLiquidBlob
+                baseSrc={pixelPortraitSrc}
+                pixelSrc={PORTRAIT_BASE_SRC}
+                sizes={PORTRAIT_SIZES}
+                portraitRef={portraitBtnRef}
+              />
             )}
           </div>
-          <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-xs bg-midnight-navy/90 border border-pixel-yellow font-label text-label-sm text-pixel-yellow">
-            {t.about.tapToTalk}
-          </span>
         </button>
-
-        <div
-          aria-live="polite"
-          className="p-2.5 rounded-sm bg-warm-cream text-midnight-navy border-2 border-sky-blue flex items-start gap-2"
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            aria-hidden="true"
-            className="text-deep-blue shrink-0 mt-0.5"
-          >
-            <path
-              d="M2.5 3.5H13.5V10.5H6L3 13V10.5H2.5V3.5Z"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            />
-          </svg>
-          <p className="font-body text-body-sm text-midnight-navy">
-            {dialogueLines[dialogueIdx]}
-          </p>
-        </div>
 
         <div className="flex flex-col gap-0.5">
           <h3 className="font-display text-display-md text-warm-cream">
@@ -238,6 +325,7 @@ export function AboutCharacterCard({
         </div>
         <CollectiblePickup id="arc-reactor" className="shrink-0" />
       </div>
-    </article>
+      </article>
+    </div>
   );
 }

@@ -344,3 +344,19 @@ export function useExplorationState(): ExplorationState {
     getExplorationServerSnapshot,
   );
 }
+
+export function useIsSectionDiscovered(sectionId: SectionId): boolean {
+  return useSyncExternalStore(
+    subscribeExplorationStore,
+    () => currentState.visitedSections.includes(sectionId),
+    () => false,
+  );
+}
+
+export function useVisitedSectionCount(): number {
+  return useSyncExternalStore(
+    subscribeExplorationStore,
+    () => currentState.visitedSections.length,
+    () => 0,
+  );
+}

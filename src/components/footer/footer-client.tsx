@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { contactContent } from "@/data/contact";
 import { navItems } from "@/data/navigation";
 import { useTranslations } from "@/lib/i18n/use-translations";
+import { RpgScrambleText } from "@/components/rpg/typography/rpg-scramble-text";
+import { RpgBlurReveal } from "@/components/rpg/typography/rpg-blur-reveal";
 
 interface FooterClientProps {
   year: ReactNode;
@@ -26,7 +28,9 @@ export function FooterClient({ year }: FooterClientProps) {
               Hilmy Putra
             </span>
             <p className="font-body text-body-sm text-on-surface-variant text-pretty">
-              {t.footer.identityLine} · © {year} Hilmy Putra
+              <RpgBlurReveal>
+                {t.footer.identityLine} · © {year} Hilmy Putra
+              </RpgBlurReveal>
             </p>
           </div>
 
@@ -38,7 +42,7 @@ export function FooterClient({ year }: FooterClientProps) {
               <a
                 key={item.id}
                 href={`#${item.id}`}
-                className="inline-flex shrink-0 whitespace-nowrap min-h-11 items-center rounded-xs px-1 font-label text-label-md text-on-surface-variant hover:text-pixel-yellow transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
+                className="inline-flex shrink-0 whitespace-nowrap min-h-11 min-w-11 items-center justify-center rounded-xs px-2 font-sans text-body-sm font-semibold text-on-surface-variant hover:text-pixel-yellow transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
               >
                 {item.label}
               </a>
@@ -47,14 +51,16 @@ export function FooterClient({ year }: FooterClientProps) {
         </div>
 
         <div className="pt-gutter-md border-t border-outline-variant/40 flex flex-wrap items-center justify-between gap-gutter-sm">
-          <span className="font-label text-label-sm text-turquoise">
-            {t.footer.verifiedChannels}
-          </span>
+          <RpgScrambleText
+            id="rpg-footer-channels"
+            text={t.footer.verifiedChannels}
+            className="font-label text-label-sm text-turquoise"
+          />
           <div className="flex flex-wrap items-center gap-x-gutter-md gap-y-1">
             <a
               href={contactContent.primaryEmail.href}
               aria-label={t.footer.emailAria(contactContent.primaryEmail.value)}
-              className="inline-flex min-h-11 items-center rounded-xs px-1 font-label text-label-sm text-pixel-yellow hover:text-warm-cream transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xs px-2 font-sans text-body-sm font-semibold text-pixel-yellow hover:text-warm-cream transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
             >
               {t.footer.emailLabel}
             </a>
@@ -65,7 +71,7 @@ export function FooterClient({ year }: FooterClientProps) {
                 target={channel.external ? "_blank" : undefined}
                 rel={channel.external ? "noopener noreferrer" : undefined}
                 aria-label={t.footer.channelAria(channel.label)}
-                className="inline-flex min-h-11 items-center rounded-xs px-1 font-label text-label-sm text-on-surface-variant hover:text-turquoise transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xs px-2 font-sans text-body-sm font-semibold text-on-surface-variant hover:text-turquoise transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
               >
                 {channel.label}
               </a>

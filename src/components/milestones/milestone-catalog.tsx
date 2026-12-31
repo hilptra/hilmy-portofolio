@@ -10,10 +10,14 @@ import {
   type ReactNode,
 } from "react";
 import type { MilestoneEntry } from "@/data/activity";
+import { useRpgTilt } from "@/components/rpg/motion/use-rpg-tilt";
+import { notifyRpgTargetTransform } from "@/lib/rpg/cursor-sync";
+import { RpgSplitReveal } from "@/components/rpg/typography/rpg-split-reveal";
+import { RpgBlurReveal } from "@/components/rpg/typography/rpg-blur-reveal";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
 import { ScrollTrigger } from "@/lib/motion/gsap";
-import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+import { useRpgReducedMotion } from "@/lib/rpg/reduced-motion";
 
 interface MilestoneCatalogProps {
   entries: readonly MilestoneEntry[];
@@ -21,13 +25,45 @@ interface MilestoneCatalogProps {
   accentTone?: "turquoise" | "lavender";
   scrubPreset?: "collection" | "archive";
   topContent?: ReactNode;
+  syncStickyBackdrop?: boolean;
 }
 
-interface MilestoneCatalogProps {
-  entries: readonly MilestoneEntry[];
-  dialogTitlePrefix: string;
-  accentTone?: "turquoise" | "lavender";
-  scrubPreset?: "collection" | "archive";
+let sharedRefreshRafId = 0;
+let sharedRefreshTimerId: number | null = null;
+let hasCompletedInitialRefresh = false;
+let activeCatalogInstances = 0;
+
+function scheduleCoalescedScrollTriggerRefresh() {
+  if (typeof window === "undefined") return;
+  if (!hasCompletedInitialRefresh) {
+    if (sharedRefreshRafId !== 0) return;
+    sharedRefreshRafId = window.requestAnimationFrame(() => {
+      sharedRefreshRafId = 0;
+      hasCompletedInitialRefresh = true;
+      ScrollTrigger.refresh();
+    });
+    return;
+  }
+
+  if (sharedRefreshTimerId !== null) {
+    window.clearTimeout(sharedRefreshTimerId);
+  }
+  sharedRefreshTimerId = window.setTimeout(() => {
+    sharedRefreshTimerId = null;
+    ScrollTrigger.refresh();
+  }, 120);
+}
+
+function cancelCoalescedScrollTriggerRefresh() {
+  if (typeof window === "undefined") return;
+  if (sharedRefreshRafId !== 0) {
+    window.cancelAnimationFrame(sharedRefreshRafId);
+    sharedRefreshRafId = 0;
+  }
+  if (sharedRefreshTimerId !== null) {
+    window.clearTimeout(sharedRefreshTimerId);
+    sharedRefreshTimerId = null;
+  }
 }
 
 const cardAccentThemes = [
@@ -53,15 +89,108 @@ const cardAccentThemes = [
   },
 ] as const;
 
+function MilestoneCatalogCard({
+  borderClass,
+  accentText,
+  hasDetails,
+  entry,
+  transitionClass,
+  inspectCardAria,
+  inspectDetailsLabel,
+  openLinkAria,
+  cardContent,
+  onOpen,
+}: {
+  borderClass: string;
+  accentText: string;
+  hasDetails: boolean;
+  entry: MilestoneEntry;
+  transitionClass: string;
+  inspectCardAria: string;
+  inspectDetailsLabel: string;
+  openLinkAria: string;
+  cardContent: ReactNode;
+  onOpen: (event: MouseEvent<HTMLButtonElement>) => void;
+}) {
+  const cardRef = useRef<HTMLElement>(null);
+
+  useRpgTilt(cardRef, {
+    resetKey: entry.id,
+    maxTilt: 5,
+    perspective: 800,
+    hoverScale: 1.012,
+    smoothing: 0.18,
+  });
+
+  return (
+    <article
+      ref={cardRef}
+      data-pixel-frame
+      className={`group flex-1 w-full rounded bg-deep-blue border-2 ${borderClass} rpg-shadow rpg-tilt-card rpg-project-card flex flex-col ${transitionClass}`}
+    >
+      <div className="relative flex flex-1 flex-col justify-between overflow-hidden rounded-[inherit]">
+        <span aria-hidden="true" className="rpg-tilt-highlight" />
+        {hasDetails ? (
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label={inspectCardAria}
+            className="w-full flex-1 flex flex-col justify-start text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pixel-yellow"
+          >
+            {cardContent}
+          </button>
+        ) : (
+          cardContent
+        )}
+
+        {(hasDetails || entry.linkUrl) && (
+          <div className="w-full px-4 py-2 border-t border-outline-variant flex items-center justify-between gap-2 bg-midnight-navy/35">
+            {hasDetails && (
+              <button
+                type="button"
+                onClick={onOpen}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-xs font-label text-label-sm text-on-surface-variant hover:text-warm-cream cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
+                  entry.linkUrl ? "" : "w-full justify-between"
+                } ${transitionClass}`}
+              >
+                <span>{inspectDetailsLabel}</span>
+                <span
+                  aria-hidden="true"
+                  className={`font-label text-label-md ${accentText}`}
+                >
+                  →
+                </span>
+              </button>
+            )}
+
+            {entry.linkUrl && (
+              <a
+                href={entry.linkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={openLinkAria}
+                className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xs border border-turquoise/75 bg-midnight-navy px-2.5 py-1 font-label text-[11px] font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
+              >
+                <span>{entry.linkLabel ?? "View Link"}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            )}
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
 export function MilestoneCatalog({
   entries,
   dialogTitlePrefix,
   accentTone = "turquoise",
   scrubPreset = "collection",
   topContent,
+  syncStickyBackdrop = false,
 }: MilestoneCatalogProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
   const [stickyActive, setStickyActive] = useState(false);
 
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -77,11 +206,13 @@ export function MilestoneCatalog({
     scrollableDistance: 0,
     stickyTop: 80,
     runwayHeight: 0,
+    tailPx: 0,
     currentX: 0,
     targetX: 0,
   });
 
   const motionPaused = useGlobalMotionPaused();
+  const reducedMotion = useRpgReducedMotion();
   const motionDisabled = motionPaused || reducedMotion;
   const { t } = useTranslations();
 
@@ -95,20 +226,13 @@ export function MilestoneCatalog({
   const activeTheme =
     cardAccentThemes[(activeIndex >= 0 ? activeIndex : 0) % cardAccentThemes.length];
 
-  useEffect(() => {
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
-    const sync = () => setReducedMotion(!mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
-
   const applyTrackFrame = useCallback((x: number) => {
     const track = trackRef.current;
     const bar = progressBarRef.current;
     const m = metricsRef.current;
     if (track) {
       track.style.transform = `translate3d(${-x.toFixed(2)}px, 0px, 0px)`;
+      notifyRpgTargetTransform(track);
     }
     if (bar) {
       const ratio =
@@ -153,44 +277,51 @@ export function MilestoneCatalog({
     if (!runway || !sticky || !viewport || !track) return;
 
     let rafId = 0;
-    let refreshRafId = 0;
+    let progressRafId = 0;
     let lastFrameTime = 0;
-
-    const scheduleScrollTriggerRefresh = () => {
-      if (refreshRafId !== 0) {
-        window.cancelAnimationFrame(refreshRafId);
-      }
-      refreshRafId = window.requestAnimationFrame(() => {
-        refreshRafId = 0;
-        ScrollTrigger.refresh();
-      });
-    };
+    activeCatalogInstances += 1;
 
     const stopRaf = () => {
       if (rafId !== 0) {
         window.cancelAnimationFrame(rafId);
         rafId = 0;
       }
+      if (progressRafId !== 0) {
+        window.cancelAnimationFrame(progressRafId);
+        progressRafId = 0;
+      }
       lastFrameTime = 0;
     };
 
-    const resetRunway = () => {
+    const resetRunway = (allowRefresh: boolean) => {
       stopRaf();
       const m = metricsRef.current;
       const hadRunwayHeight = m.runwayHeight > 0;
+      const hadTail = m.tailPx > 0;
       m.stickyActive = false;
       m.maxScrollX = 0;
       m.scrollableDistance = 0;
       m.runwayHeight = 0;
+      m.tailPx = 0;
       m.currentX = 0;
       m.targetX = 0;
-      runway.style.height = "";
-      sticky.style.top = "";
-      track.style.transform = "";
-      syncNativeScrollProgress();
+      if (runway.style.height) runway.style.height = "";
+      if (runway.style.marginBottom) runway.style.marginBottom = "";
+      if (sticky.style.top) sticky.style.top = "";
+      if (track.style.transform) track.style.transform = "";
+      if (viewport.scrollLeft <= 0) {
+        if (progressBarRef.current) {
+          progressBarRef.current.style.transform = "scaleX(0)";
+        }
+      } else {
+        progressRafId = window.requestAnimationFrame(() => {
+          progressRafId = 0;
+          syncNativeScrollProgress();
+        });
+      }
       setStickyActive((prev) => (prev ? false : prev));
-      if (hadRunwayHeight) {
-        scheduleScrollTriggerRefresh();
+      if ((hadRunwayHeight || hadTail) && allowRefresh) {
+        scheduleCoalescedScrollTriggerRefresh();
       }
     };
 
@@ -225,13 +356,16 @@ export function MilestoneCatalog({
 
     const measureAndSync = () => {
       if (motionDisabled || !hasHorizontalLayout) {
-        resetRunway();
+        if (motionDisabled) {
+          cancelCoalescedScrollTriggerRefresh();
+        }
+        resetRunway(!motionDisabled);
         return;
       }
 
       const maxScrollX = Math.max(0, track.scrollWidth - track.clientWidth);
       if (maxScrollX <= 4) {
-        resetRunway();
+        resetRunway(true);
         return;
       }
 
@@ -241,7 +375,7 @@ export function MilestoneCatalog({
 
       // Avoid trapping users when a short viewport (e.g. mobile landscape) cannot fit the pinned frame.
       if (window.innerHeight < stickyHeight + headerHeight + 8) {
-        resetRunway();
+        resetRunway(true);
         return;
       }
 
@@ -253,7 +387,9 @@ export function MilestoneCatalog({
           ? 20
           : Math.round(Math.min(64, Math.max(12, availableBelowHeader * 0.22)));
       const stickyTop = Math.round(headerHeight + stickyGap);
-      sticky.style.top = `${stickyTop}px`;
+      if (metricsRef.current.stickyTop !== stickyTop || !sticky.style.top) {
+        sticky.style.top = `${stickyTop}px`;
+      }
 
       const travelScale =
         window.innerWidth >= 1024 ? 1.6 : window.innerWidth >= 768 ? 1.25 : 1.05;
@@ -261,15 +397,39 @@ export function MilestoneCatalog({
       const nextRunwayHeight = stickyHeight + travelPx;
       const prevRunwayHeight = metricsRef.current.runwayHeight;
 
+      let nextTailPx = 0;
+      if (syncStickyBackdrop) {
+        const sectionContainer = runway.parentElement;
+        const containerPaddingBottom = sectionContainer
+          ? parseFloat(window.getComputedStyle(sectionContainer).paddingBottom) ||
+            0
+          : 0;
+        nextTailPx = Math.max(
+          0,
+          Math.ceil(
+            window.innerHeight -
+              stickyTop -
+              stickyHeight -
+              containerPaddingBottom,
+          ),
+        );
+      }
+      const prevTailPx = metricsRef.current.tailPx;
+
       metricsRef.current.stickyActive = true;
       metricsRef.current.maxScrollX = maxScrollX;
       metricsRef.current.scrollableDistance = travelPx;
       metricsRef.current.stickyTop = stickyTop;
       metricsRef.current.runwayHeight = nextRunwayHeight;
+      metricsRef.current.tailPx = nextTailPx;
 
-      if (Math.abs(prevRunwayHeight - nextRunwayHeight) > 2) {
+      if (
+        Math.abs(prevRunwayHeight - nextRunwayHeight) > 2 ||
+        Math.abs(prevTailPx - nextTailPx) > 2
+      ) {
         runway.style.height = `${nextRunwayHeight}px`;
-        scheduleScrollTriggerRefresh();
+        runway.style.marginBottom = nextTailPx > 0 ? `${nextTailPx}px` : "";
+        scheduleCoalescedScrollTriggerRefresh();
       }
 
       if (viewport.scrollLeft !== 0) {
@@ -309,13 +469,16 @@ export function MilestoneCatalog({
 
     return () => {
       stopRaf();
-      if (refreshRafId !== 0) {
-        window.cancelAnimationFrame(refreshRafId);
+      activeCatalogInstances = Math.max(0, activeCatalogInstances - 1);
+      if (activeCatalogInstances === 0) {
+        hasCompletedInitialRefresh = false;
+        cancelCoalescedScrollTriggerRefresh();
       }
       resizeObserver?.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", measureAndSync);
       runway.style.height = "";
+      runway.style.marginBottom = "";
       sticky.style.top = "";
       track.style.transform = "";
     };
@@ -323,6 +486,7 @@ export function MilestoneCatalog({
     entries,
     motionDisabled,
     hasHorizontalLayout,
+    syncStickyBackdrop,
     applyTrackFrame,
     computeTargetX,
     syncNativeScrollProgress,
@@ -469,7 +633,7 @@ export function MilestoneCatalog({
             ref={viewportRef}
             onFocusCapture={handleViewportFocusCapture}
             onScroll={handleViewportScroll}
-            className={`-mx-1.5 px-1.5 pb-1.5 -mb-1.5 ${viewportScrollClass}`}
+            className={`-mx-3.5 px-3.5 -my-3 py-3 ${viewportScrollClass}`}
           >
             <div
               ref={trackRef}
@@ -497,11 +661,11 @@ export function MilestoneCatalog({
                     </div>
 
                     <h3
-                      className={`font-headline text-headline-lg font-semibold text-warm-cream ${
+                      className={`font-headline text-headline-lg font-semibold tracking-normal leading-[1.32] text-warm-cream ${
                         hasDetails ? "group-hover:text-pixel-yellow" : ""
                       } ${transitionClass}`}
                     >
-                      {entry.title}
+                      <RpgSplitReveal>{entry.title}</RpgSplitReveal>
                     </h3>
 
                     <p className={`font-label text-label-sm ${theme.accentText}`}>
@@ -509,7 +673,7 @@ export function MilestoneCatalog({
                     </p>
 
                     <p className="font-body text-body-sm text-on-surface-variant line-clamp-3">
-                      {entry.summary}
+                      <RpgBlurReveal>{entry.summary}</RpgBlurReveal>
                     </p>
 
                     {entry.note && (
@@ -526,63 +690,24 @@ export function MilestoneCatalog({
                     data-scrub-item
                     className={`flex flex-col ${cardWidthClass} ${!stickyActive && hasHorizontalLayout ? "snap-start" : ""}`}
                   >
-                    <article
-                      className={`group flex-1 w-full rounded bg-deep-blue border-2 ${theme.border} rpg-shadow flex flex-col justify-between overflow-hidden ${transitionClass}`}
-                    >
-                      {hasDetails ? (
-                        <button
-                          type="button"
-                          onClick={(event) => openEntry(entry.id, event)}
-                          aria-label={t.milestones.inspectCardAria(
-                            entry.title,
-                            entry.organization,
-                          )}
-                          className="w-full flex-1 flex flex-col justify-start text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pixel-yellow"
-                        >
-                          {cardContent}
-                        </button>
-                      ) : (
-                        cardContent
+                    <MilestoneCatalogCard
+                      borderClass={theme.border}
+                      accentText={theme.accentText}
+                      hasDetails={hasDetails}
+                      entry={entry}
+                      transitionClass={transitionClass}
+                      inspectCardAria={t.milestones.inspectCardAria(
+                        entry.title,
+                        entry.organization,
                       )}
-
-                      {(hasDetails || entry.linkUrl) && (
-                        <div className="w-full px-4 py-2 border-t border-outline-variant flex items-center justify-between gap-2 bg-midnight-navy/35">
-                          {hasDetails && (
-                            <button
-                              type="button"
-                              onClick={(event) => openEntry(entry.id, event)}
-                              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xs font-label text-label-sm text-on-surface-variant hover:text-warm-cream cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${
-                                entry.linkUrl ? "" : "w-full justify-between"
-                              } ${transitionClass}`}
-                            >
-                              <span>{t.common.inspectDetails}</span>
-                              <span
-                                aria-hidden="true"
-                                className={`font-label text-label-md ${theme.accentText}`}
-                              >
-                                →
-                              </span>
-                            </button>
-                          )}
-
-                          {entry.linkUrl && (
-                            <a
-                              href={entry.linkUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={t.milestones.openLinkAria(
-                                entry.linkLabel ?? t.common.inspectDetails,
-                                entry.title,
-                              )}
-                              className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xs border border-turquoise/75 bg-midnight-navy px-2.5 py-1 font-label text-[11px] font-semibold text-turquoise hover:bg-turquoise hover:text-midnight-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow ${transitionClass}`}
-                            >
-                              <span>{entry.linkLabel ?? "View Link"}</span>
-                              <span aria-hidden="true">↗</span>
-                            </a>
-                          )}
-                        </div>
+                      inspectDetailsLabel={t.common.inspectDetails}
+                      openLinkAria={t.milestones.openLinkAria(
+                        entry.linkLabel ?? t.common.inspectDetails,
+                        entry.title,
                       )}
-                    </article>
+                      cardContent={cardContent}
+                      onOpen={(event) => openEntry(entry.id, event)}
+                    />
                   </div>
                 );
               })}
@@ -627,7 +752,7 @@ export function MilestoneCatalog({
                 </p>
                 <h3
                   id="milestone-dialog-title"
-                  className="font-display text-display-md text-warm-cream"
+                  className="font-headline text-display-md font-bold tracking-[-0.01em] leading-tight text-warm-cream"
                 >
                   {activeEntry.title}
                 </h3>
@@ -681,7 +806,7 @@ export function MilestoneCatalog({
             )}
 
             <div className="flex flex-col gap-2">
-              <h4 className="font-label text-label-sm uppercase text-sunset-orange">
+              <h4 className="font-display text-label-sm font-semibold tracking-[0.04em] uppercase text-sunset-orange">
                 {t.milestones.summaryLabel}
               </h4>
               <p className="font-body text-body-md text-on-surface-variant">
@@ -691,7 +816,7 @@ export function MilestoneCatalog({
 
             {activeEntry.skills && activeEntry.skills.length > 0 && (
               <div className="flex flex-col gap-2">
-                <h4 className="font-label text-label-sm uppercase text-sunset-orange">
+                <h4 className="font-display text-label-sm font-semibold tracking-[0.04em] uppercase text-sunset-orange">
                   {t.milestones.skillsLabel}
                 </h4>
                 <ul className="flex flex-wrap gap-2">
@@ -709,7 +834,7 @@ export function MilestoneCatalog({
 
             {activeEntry.details && activeEntry.details.length > 0 && (
               <div className="flex flex-col gap-3">
-                <h4 className="font-label text-label-sm uppercase text-sunset-orange">
+                <h4 className="font-display text-label-sm font-semibold tracking-[0.04em] uppercase text-sunset-orange">
                   {t.milestones.verifiedDetailsLabel}
                 </h4>
                 <ul className="flex flex-col gap-2">

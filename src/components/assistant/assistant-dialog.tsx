@@ -787,7 +787,7 @@ const AssistantPanelContent = memo(function AssistantPanelContent({
                 <button
                   type="button"
                   onClick={() => setTranslateNonce((n) => n + 1)}
-                  className="inline-flex min-h-8 items-center rounded-xs border border-pixel-yellow bg-deep-blue px-2 py-0.5 font-label text-[11px] text-pixel-yellow hover:bg-pixel-yellow hover:text-midnight-navy transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
+                  className="inline-flex min-h-11 items-center rounded-xs border border-pixel-yellow bg-deep-blue px-2.5 py-1 font-label text-[11px] text-pixel-yellow hover:bg-pixel-yellow hover:text-midnight-navy transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
                 >
                   {t.assistant.retryTranslateLabel}
                 </button>
@@ -816,7 +816,7 @@ const AssistantPanelContent = memo(function AssistantPanelContent({
                   <button
                     type="button"
                     onClick={() => void sendPrompt(lastFailedPrompt, false)}
-                    className="inline-flex min-h-9 items-center rounded-xs border border-pixel-yellow bg-deep-blue px-2.5 py-1 font-label text-label-sm text-pixel-yellow hover:bg-pixel-yellow hover:text-midnight-navy transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
+                    className="inline-flex min-h-11 items-center rounded-xs border border-pixel-yellow bg-deep-blue px-3 py-1 font-label text-label-sm text-pixel-yellow hover:bg-pixel-yellow hover:text-midnight-navy transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise"
                   >
                     {t.assistant.retryLabel}
                   </button>
@@ -832,7 +832,7 @@ const AssistantPanelContent = memo(function AssistantPanelContent({
           <button
             type="button"
             onClick={() => scrollToBottom(motionDisabled ? "auto" : "smooth")}
-            className="absolute bottom-2.5 right-3 z-10 inline-flex min-h-9 items-center rounded-sm border-2 border-turquoise bg-midnight-navy/95 px-2.5 py-1 font-label text-label-sm text-turquoise rpg-shadow hover:border-pixel-yellow hover:text-pixel-yellow transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
+            className="absolute bottom-2.5 right-3 z-10 inline-flex min-h-11 items-center rounded-sm border-2 border-turquoise bg-midnight-navy/95 px-3 py-1 font-label text-label-sm text-turquoise rpg-shadow hover:border-pixel-yellow hover:text-pixel-yellow transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
           >
             {t.assistant.jumpToLatest}
           </button>

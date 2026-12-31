@@ -10,11 +10,12 @@ import {
 import { createPortal } from "react-dom";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
 import {
-  useDocumentVisible,
-  useGlobalMotionPaused,
-} from "@/lib/motion/global-motion";
+  useSpriteBubble,
+  useStageInView,
+} from "@/components/pixel-sprites/use-stage-lifecycle";
+import { useDocumentVisible } from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
-import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
 
 const STRANGE_SPARKS = [
   { id: "ss1", x: -24, y: -18, color: "bg-sunset-orange" },
@@ -70,8 +71,6 @@ export function PortalGuardians() {
   const witchBusyRef = useRef(false);
   const strangeTlRef = useRef<gsap.core.Timeline | null>(null);
   const witchTlRef = useRef<gsap.core.Timeline | null>(null);
-  const strangeBubbleTimerRef = useRef<number | null>(null);
-  const witchBubbleTimerRef = useRef<number | null>(null);
   const strangeCastTimerRef = useRef<number | null>(null);
   const witchCastTimerRef = useRef<number | null>(null);
   const contactCastTimerRef = useRef<number | null>(null);
@@ -88,50 +87,21 @@ export function PortalGuardians() {
     witchHovered: false,
   });
 
-  const globalPaused = useGlobalMotionPaused();
+  const motionDisabled = useRpgMotionDisabled();
   const docVisible = useDocumentVisible();
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [inView, setInView] = useState(false);
+  const inView = useStageInView(stageRef, 0.08);
 
   const [strangeCast, setStrangeCast] = useState(false);
   const [witchCast, setWitchCast] = useState(false);
   const [strangeFrame, setStrangeFrame] = useState(0);
   const [witchFrame, setWitchFrame] = useState(0);
-  const [strangeBubble, setStrangeBubble] = useState<string | null>(null);
-  const [witchBubble, setWitchBubble] = useState<string | null>(null);
+  const [strangeBubble, showStrangeBubble] = useSpriteBubble(1700);
+  const [witchBubble, showWitchBubble] = useSpriteBubble(1700);
   const isClient = useSyncExternalStore(
     () => () => {},
     () => true,
     () => false,
   );
-
-  const motionDisabled = globalPaused || reducedMotion;
-
-  useEffect(() => {
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
-    const sync = () => setReducedMotion(!mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
-
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry) {
-          setInView(entry.isIntersecting);
-        }
-      },
-      { threshold: 0.08 },
-    );
-
-    observer.observe(stage);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     const timelines = [strangeTlRef.current, witchTlRef.current];
@@ -200,12 +170,6 @@ export function PortalGuardians() {
       strangeTlRef.current?.kill();
       witchTlRef.current?.kill();
       screenRingTlRef.current?.kill();
-      if (strangeBubbleTimerRef.current !== null) {
-        window.clearTimeout(strangeBubbleTimerRef.current);
-      }
-      if (witchBubbleTimerRef.current !== null) {
-        window.clearTimeout(witchBubbleTimerRef.current);
-      }
       if (strangeCastTimerRef.current !== null) {
         window.clearTimeout(strangeCastTimerRef.current);
       }
@@ -239,7 +203,8 @@ export function PortalGuardians() {
       return;
     }
 
-    const getBounds = () => {
+    const bounds = { strangeMin: 8, strangeMax: 120, witchMin: 180, witchMax: 270 };
+    const measureBounds = () => {
       const w = stage.clientWidth || 340;
       const spriteW = strangeBtn.offsetWidth || 56;
       const strangeMin = 8;
@@ -249,21 +214,28 @@ export function PortalGuardians() {
       );
       const witchMax = Math.max(strangeMax + 24, w - spriteW - 8);
       const witchMin = Math.max(strangeMax + 14, Math.floor(w * 0.56));
-      return { strangeMin, strangeMax, witchMin, witchMax };
+      bounds.strangeMin = strangeMin;
+      bounds.strangeMax = strangeMax;
+      bounds.witchMin = witchMin;
+      bounds.witchMax = witchMax;
     };
 
+    measureBounds();
+
     const p = patrolRef.current;
-    const init = getBounds();
     if (!p.initialized) {
-      p.strangeX = Math.min(init.strangeMax, 24);
-      p.witchX = Math.max(init.witchMin, init.witchMax - 24);
+      p.strangeX = Math.min(bounds.strangeMax, 24);
+      p.witchX = Math.max(bounds.witchMin, bounds.witchMax - 24);
       p.initialized = true;
     } else {
       p.strangeX = Math.max(
-        init.strangeMin,
-        Math.min(init.strangeMax, p.strangeX),
+        bounds.strangeMin,
+        Math.min(bounds.strangeMax, p.strangeX),
       );
-      p.witchX = Math.max(init.witchMin, Math.min(init.witchMax, p.witchX));
+      p.witchX = Math.max(
+        bounds.witchMin,
+        Math.min(bounds.witchMax, p.witchX),
+      );
     }
 
     strangePos.style.transform = `translate3d(${p.strangeX}px, 0px, 0)`;
@@ -271,7 +243,31 @@ export function PortalGuardians() {
     strangeFlip.style.transform = `scaleX(${p.strangeDir})`;
     witchFlip.style.transform = `scaleX(${p.witchDir})`;
 
-    if (motionDisabled || !inView || !docVisible) return;
+    let resizeObserver: ResizeObserver | null = null;
+    if ("ResizeObserver" in window) {
+      resizeObserver = new ResizeObserver(() => {
+        measureBounds();
+        if (motionDisabled || !inView || !docVisible) {
+          p.strangeX = Math.max(
+            bounds.strangeMin,
+            Math.min(bounds.strangeMax, p.strangeX),
+          );
+          p.witchX = Math.max(
+            bounds.witchMin,
+            Math.min(bounds.witchMax, p.witchX),
+          );
+          strangePos.style.transform = `translate3d(${p.strangeX}px, 0px, 0)`;
+          witchPos.style.transform = `translate3d(${p.witchX}px, 0px, 0)`;
+        }
+      });
+      resizeObserver.observe(stage);
+    }
+
+    if (motionDisabled || !inView || !docVisible) {
+      return () => {
+        resizeObserver?.disconnect();
+      };
+    }
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -284,7 +280,7 @@ export function PortalGuardians() {
       const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
 
-      const { strangeMin, strangeMax, witchMin, witchMax } = getBounds();
+      const { strangeMin, strangeMax, witchMin, witchMax } = bounds;
 
       // Doctor Strange left-zone patrol
       if (!strangeBusyRef.current && !p.strangeHovered) {
@@ -348,30 +344,11 @@ export function PortalGuardians() {
     };
 
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
+    };
   }, [motionDisabled, inView, docVisible]);
-
-  const showStrangeBubble = useCallback((text: string, durationMs = 1700) => {
-    setStrangeBubble(text);
-    if (strangeBubbleTimerRef.current !== null) {
-      window.clearTimeout(strangeBubbleTimerRef.current);
-    }
-    strangeBubbleTimerRef.current = window.setTimeout(() => {
-      setStrangeBubble(null);
-      strangeBubbleTimerRef.current = null;
-    }, durationMs);
-  }, []);
-
-  const showWitchBubble = useCallback((text: string, durationMs = 1700) => {
-    setWitchBubble(text);
-    if (witchBubbleTimerRef.current !== null) {
-      window.clearTimeout(witchBubbleTimerRef.current);
-    }
-    witchBubbleTimerRef.current = window.setTimeout(() => {
-      setWitchBubble(null);
-      witchBubbleTimerRef.current = null;
-    }, durationMs);
-  }, []);
 
   // Hover handlers matching LivingNpc
   const handleStrangeMouseEnter = useCallback(

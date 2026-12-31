@@ -1,31 +1,26 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import {
   useCallback,
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { useTranslations } from "@/lib/i18n/use-translations";
-import { useGlobalMotionPaused } from "@/lib/motion/global-motion";
+import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
 import { usePortfolioTheme } from "@/lib/theme/theme-store";
-import { AssistantDialog, type DialogMessage } from "./assistant-dialog";
+import type { DialogMessage } from "./assistant-dialog";
 import { CompanionSprite } from "./companion-sprite";
 
-function subscribeReducedMotion(callback: () => void): () => void {
-  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-  mq.addEventListener("change", callback);
-  return () => mq.removeEventListener("change", callback);
-}
+const AssistantDialog = dynamic(
+  () => import("./assistant-dialog").then((mod) => mod.AssistantDialog),
+  { ssr: false },
+);
 
-function getReducedMotionSnapshot(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function getServerFalse(): boolean {
-  return false;
-}
+const preloadAssistantDialog = () => {
+  void import("./assistant-dialog");
+};
 
 /**
  * Stationary Floating Pixel RPG AI Companion anchored at the lower-left corner
@@ -34,21 +29,15 @@ function getServerFalse(): boolean {
  */
 export function AssistantCompanion() {
   const theme = usePortfolioTheme();
-  const motionPaused = useGlobalMotionPaused();
   const { t } = useTranslations();
-  const prefersReduced = useSyncExternalStore(
-    subscribeReducedMotion,
-    getReducedMotionSnapshot,
-    getServerFalse,
-  );
+  const motionDisabled = useRpgMotionDisabled();
 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  const [hasOpened, setHasOpened] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [toastOffsetPx, setToastOffsetPx] = useState(0);
   const [messages, setMessages] = useState<readonly DialogMessage[]>([]);
-
-  const motionDisabled = motionPaused || prefersReduced;
 
   const handleHide = useCallback(() => {
     setOpen(false);
@@ -98,10 +87,20 @@ export function AssistantCompanion() {
       <button
         ref={triggerRef}
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        onMouseEnter={() => setHovered(true)}
+        data-cursor="TALK"
+        onClick={() => {
+          setHasOpened(true);
+          setOpen((prev) => !prev);
+        }}
+        onMouseEnter={() => {
+          preloadAssistantDialog();
+          setHovered(true);
+        }}
         onMouseLeave={() => setHovered(false)}
-        onFocus={() => setHovered(true)}
+        onFocus={() => {
+          preloadAssistantDialog();
+          setHovered(true);
+        }}
         onBlur={() => setHovered(false)}
         aria-label={t.assistant.triggerAria}
         aria-controls="assistant-chat-panel"
@@ -117,10 +116,16 @@ export function AssistantCompanion() {
       >
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute bottom-full left-0 mb-2 w-max whitespace-nowrap rounded-xs border-2 border-turquoise bg-midnight-navy px-2.5 py-1 font-label text-label-sm text-turquoise rpg-shadow transition-[opacity,transform] duration-150 ${
+          className={`pointer-events-none absolute bottom-full left-0 mb-2 w-max whitespace-nowrap rounded-xs border-2 border-turquoise bg-midnight-navy px-2.5 py-1 font-label text-label-sm text-turquoise rpg-shadow ${
+            motionDisabled
+              ? ""
+              : "transition-[opacity,transform] duration-150"
+          } ${
             hovered && !open
               ? "opacity-100 translate-y-0"
-              : "opacity-0 translate-y-1"
+              : motionDisabled
+                ? "opacity-0"
+                : "opacity-0 translate-y-1"
           }`}
         >
           {t.assistant.triggerBadge}
@@ -135,17 +140,19 @@ export function AssistantCompanion() {
         </span>
       </button>
 
-      <AssistantDialog
-        open={open}
-        onMinimize={handleHide}
-        onClose={handleHide}
-        theme={theme}
-        motionDisabled={motionDisabled}
-        toastOffsetPx={toastOffsetPx}
-        triggerRef={triggerRef}
-        messages={messages}
-        setMessages={setMessages}
-      />
+      {hasOpened && (
+        <AssistantDialog
+          open={open}
+          onMinimize={handleHide}
+          onClose={handleHide}
+          theme={theme}
+          motionDisabled={motionDisabled}
+          toastOffsetPx={toastOffsetPx}
+          triggerRef={triggerRef}
+          messages={messages}
+          setMessages={setMessages}
+        />
+      )}
     </>
   );
 }

@@ -1,17 +1,15 @@
-import type { Metadata, Viewport } from "next";
-import {
-  Instrument_Sans,
-  Pixelify_Sans,
-  Spline_Sans_Mono,
-} from "next/font/google";
-import { AssistantCompanion } from "@/components/assistant/assistant-companion";
-import { Footer } from "@/components/footer/footer";
-import { GlobalVoxelClouds } from "@/components/layout/global-voxel-clouds";
-import { FloatingIronMan } from "@/components/pixel-sprites/floating-iron-man";
+import type { Metadata } from "next";
+import { Manrope, Pixelify_Sans, Poppins, Spline_Sans_Mono } from "next/font/google";
+import { PixelSlashCursor } from "@/components/effects/pixel-slash-cursor";
 import { SkipToContentLink } from "@/components/layout/skip-link";
-import { RpgExplorationProvider } from "@/components/rpg/rpg-exploration-provider";
-import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
+
+const poppins = Poppins({
+  variable: "--font-poppins",
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  display: "swap",
+});
 
 const pixelifySans = Pixelify_Sans({
   variable: "--font-pixelify",
@@ -20,10 +18,10 @@ const pixelifySans = Pixelify_Sans({
   display: "swap",
 });
 
-const instrumentSans = Instrument_Sans({
-  variable: "--font-instrument",
+const manrope = Manrope({
+  variable: "--font-manrope",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600"],
   display: "swap",
 });
 
@@ -55,39 +53,17 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = {
-  themeColor: "#171B35",
-};
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${pixelifySans.variable} ${instrumentSans.variable} ${splineSansMono.variable} h-full antialiased`}
+      className={`${poppins.variable} ${pixelifySans.variable} ${manrope.variable} ${splineSansMono.variable} h-full antialiased`}
     >
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              'try{if(localStorage.getItem("hilmy_portfolio_theme_v1")==="pink"){document.documentElement.dataset.theme="pink"}}catch{}',
-          }}
-        />
-      </head>
-      <body className="min-h-full flex flex-col bg-deep-blue text-warm-cream font-body">
+      <body className="min-h-full flex flex-col">
         <SkipToContentLink />
-        <div className="flex min-h-full flex-1 flex-col pixel-grid-bg">
-          <RpgExplorationProvider>
-            <GlobalVoxelClouds />
-            <SiteHeader />
-            <main id="main" className="flex flex-1 flex-col">
-              {children}
-            </main>
-            <Footer />
-            <FloatingIronMan />
-            <AssistantCompanion />
-          </RpgExplorationProvider>
-        </div>
+        {children}
+        <PixelSlashCursor />
       </body>
     </html>
   );

@@ -6,7 +6,10 @@ export type Locale = "en" | "id";
 
 export const LOCALE_STORAGE_KEY = "hilmy_portfolio_locale_v1";
 
-const SEO_METADATA: Record<Locale, { title: string; description: string }> = {
+const DEFAULT_SEO_METADATA: Record<
+  Locale,
+  { title: string; description: string }
+> = {
   en: {
     title: "Hilmy Putra — Full-Stack Developer",
     description:
@@ -45,7 +48,7 @@ function getServerSnapshot(): Locale {
 function syncDocumentMetadata(locale: Locale) {
   if (typeof document === "undefined") return;
   document.documentElement.lang = locale;
-  const meta = SEO_METADATA[locale];
+  const meta = DEFAULT_SEO_METADATA[locale];
   document.title = meta.title;
   const descriptionTag = document.querySelector<HTMLMetaElement>(
     'meta[name="description"]',
@@ -96,8 +99,8 @@ export function hydrateLocaleStore(): () => void {
     } catch {
       // Ignore storage access errors in restricted browser contexts.
     }
-    syncDocumentMetadata(currentLocale);
   }
+  syncDocumentMetadata(currentLocale);
 
   const onStorage = (event: StorageEvent) => {
     if (event.key !== LOCALE_STORAGE_KEY) return;

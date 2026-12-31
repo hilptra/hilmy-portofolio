@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { HeroSpriteState } from "@/components/pixel-sprites/hero-sprites";
 import { PixelSprite } from "@/components/pixel-sprites/pixel-sprite";
-import { useTranslations } from "@/lib/i18n/use-translations";
 import {
-  useDocumentVisible,
-  useGlobalMotionPaused,
-} from "@/lib/motion/global-motion";
+  useSpriteBubble,
+  useStageInView,
+} from "@/components/pixel-sprites/use-stage-lifecycle";
+import { useTranslations } from "@/lib/i18n/use-translations";
+import { useDocumentVisible } from "@/lib/motion/global-motion";
 import { gsap } from "@/lib/motion/gsap";
-import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
+import { useRpgMotionDisabled } from "@/lib/rpg/reduced-motion";
 
 const MAGIC_SPARKS = [
   { id: "lm1", x: -20, y: -16, color: "bg-meadow-green" },
@@ -48,8 +49,6 @@ export function CertificationHeroesStage() {
   const lokiBusyRef = useRef(false);
   const visionTlRef = useRef<gsap.core.Timeline | null>(null);
   const lokiTlRef = useRef<gsap.core.Timeline | null>(null);
-  const visionBubbleTimerRef = useRef<number | null>(null);
-  const lokiBubbleTimerRef = useRef<number | null>(null);
   const reducedTimersRef = useRef<number[]>([]);
 
   const simRef = useRef({
@@ -66,10 +65,9 @@ export function CertificationHeroesStage() {
     lokiHovered: false,
   });
 
-  const globalPaused = useGlobalMotionPaused();
+  const motionDisabled = useRpgMotionDisabled();
   const docVisible = useDocumentVisible();
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [inView, setInView] = useState(false);
+  const inView = useStageInView(stageRef, 0.08);
 
   const [visionPose, setVisionPose] = useState<{
     state: HeroSpriteState;
@@ -80,33 +78,8 @@ export function CertificationHeroesStage() {
     frame: number;
   }>({ state: "walk", frame: 0 });
 
-  const [visionBubble, setVisionBubble] = useState<string | null>(null);
-  const [lokiBubble, setLokiBubble] = useState<string | null>(null);
-
-  const motionDisabled = globalPaused || reducedMotion;
-
-  useEffect(() => {
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
-    const sync = () => setReducedMotion(!mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
-
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry) setInView(entry.isIntersecting);
-      },
-      { threshold: 0.08 },
-    );
-    observer.observe(stage);
-    return () => observer.disconnect();
-  }, []);
+  const [visionBubble, showVisionCue] = useSpriteBubble(1400);
+  const [lokiBubble, showLokiCue] = useSpriteBubble(1400);
 
   // Cleanup timelines and timers on unmount
   useEffect(() => {
@@ -114,12 +87,6 @@ export function CertificationHeroesStage() {
     return () => {
       visionTlRef.current?.kill();
       lokiTlRef.current?.kill();
-      if (visionBubbleTimerRef.current !== null) {
-        window.clearTimeout(visionBubbleTimerRef.current);
-      }
-      if (lokiBubbleTimerRef.current !== null) {
-        window.clearTimeout(lokiBubbleTimerRef.current);
-      }
       for (const id of timers) window.clearTimeout(id);
     };
   }, []);
@@ -132,9 +99,32 @@ export function CertificationHeroesStage() {
     if (!stage || !visionPos || !lokiPos) return;
 
     const sim = simRef.current;
-    const stageWidth = stage.clientWidth;
     const heroW = 56;
     const pad = 12;
+    const bounds = {
+      curMaxX: pad,
+      visionMinX: pad,
+      visionMaxX: pad + 44,
+      lokiMinX: pad + 24,
+      lokiMaxX: pad + 44,
+    };
+
+    const measureBounds = () => {
+      const curMaxX = Math.max(pad, stage.clientWidth - heroW - pad);
+      const midX = curMaxX * 0.5;
+      const visionMinX = pad;
+      const visionMaxX = Math.max(visionMinX + 44, midX - 24);
+      const lokiMinX = Math.min(curMaxX - 44, midX + 24);
+      const lokiMaxX = curMaxX;
+      bounds.curMaxX = curMaxX;
+      bounds.visionMinX = visionMinX;
+      bounds.visionMaxX = visionMaxX;
+      bounds.lokiMinX = lokiMinX;
+      bounds.lokiMaxX = lokiMaxX;
+    };
+
+    const stageWidth = stage.clientWidth;
+    measureBounds();
 
     if (!sim.initialized) {
       sim.visionX = Math.max(pad, Math.min(24, stageWidth * 0.08));
@@ -143,7 +133,7 @@ export function CertificationHeroesStage() {
     }
 
     const applyStaticTransforms = () => {
-      const maxX = Math.max(pad, stage.clientWidth - heroW - pad);
+      const maxX = bounds.curMaxX;
       sim.visionX = Math.max(pad, Math.min(sim.visionX, maxX));
       sim.lokiX = Math.max(pad, Math.min(sim.lokiX, maxX));
       visionPos.style.transform = `translate3d(${sim.visionX}px, ${motionDisabled ? 0 : sim.visionY}px, 0)`;
@@ -158,8 +148,21 @@ export function CertificationHeroesStage() {
 
     applyStaticTransforms();
 
+    let resizeObserver: ResizeObserver | null = null;
+    if ("ResizeObserver" in window) {
+      resizeObserver = new ResizeObserver(() => {
+        measureBounds();
+        if (motionDisabled || !inView || !docVisible) {
+          applyStaticTransforms();
+        }
+      });
+      resizeObserver.observe(stage);
+    }
+
     if (motionDisabled || !inView || !docVisible) {
-      return;
+      return () => {
+        resizeObserver?.disconnect();
+      };
     }
 
     let rafId = 0;
@@ -171,12 +174,7 @@ export function CertificationHeroesStage() {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      const curMaxX = Math.max(pad, stage.clientWidth - heroW - pad);
-      const midX = curMaxX * 0.5;
-      const visionMinX = pad;
-      const visionMaxX = Math.max(visionMinX + 44, midX - 24);
-      const lokiMinX = Math.min(curMaxX - 44, midX + 24);
-      const lokiMaxX = curMaxX;
+      const { visionMinX, visionMaxX, lokiMinX, lokiMaxX } = bounds;
 
       // Vision continuous idle flight (sinusoidal float + gentle horizontal drift + cape tilt)
       if (!visionBusyRef.current) {
@@ -249,30 +247,11 @@ export function CertificationHeroesStage() {
     };
 
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
+    };
   }, [motionDisabled, inView, docVisible]);
-
-  function showVisionCue(text: string, ms = 1400) {
-    setVisionBubble(text);
-    if (visionBubbleTimerRef.current !== null) {
-      window.clearTimeout(visionBubbleTimerRef.current);
-    }
-    visionBubbleTimerRef.current = window.setTimeout(() => {
-      setVisionBubble(null);
-      visionBubbleTimerRef.current = null;
-    }, ms);
-  }
-
-  function showLokiCue(text: string, ms = 1400) {
-    setLokiBubble(text);
-    if (lokiBubbleTimerRef.current !== null) {
-      window.clearTimeout(lokiBubbleTimerRef.current);
-    }
-    lokiBubbleTimerRef.current = window.setTimeout(() => {
-      setLokiBubble(null);
-      lokiBubbleTimerRef.current = null;
-    }, ms);
-  }
 
   function triggerVision() {
     if (visionBusyRef.current) return;

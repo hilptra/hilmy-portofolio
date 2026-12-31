@@ -90,7 +90,7 @@ const SpriteSheetContent = memo(function SpriteSheetContent({
                   aria-selected={isSelected}
                   onClick={() => setActiveState(state)}
                   onKeyDown={(event) => handleTabKeyDown(idx, event)}
-                  className={`min-h-9 px-2.5 py-1 rounded-xs font-label text-label-sm transition-colors duration-120 cursor-pointer ${
+                  className={`min-h-11 min-w-11 lg:min-h-9 px-2.5 py-1 rounded-xs font-label text-label-sm transition-colors duration-120 cursor-pointer ${
                     isSelected
                       ? "bg-pixel-yellow text-midnight-navy font-semibold"
                       : "bg-deep-blue text-warm-cream border border-outline-variant hover:border-turquoise"
@@ -126,7 +126,7 @@ const SpriteSheetContent = memo(function SpriteSheetContent({
                   frame={1}
                   className="w-12 h-12"
                 />
-                <span className="font-headline text-body-sm font-semibold text-warm-cream">
+                <span className="font-body text-body-sm font-semibold text-warm-cream">
                   {hero.name}
                 </span>
                 <span className="font-label text-label-sm text-pixel-yellow">

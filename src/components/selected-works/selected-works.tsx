@@ -1,12 +1,32 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { CollectiblePickup } from "@/components/rpg/collectible-pickup";
+import {
+  DeferredStageSlot,
+  StageSlotPlaceholder,
+} from "@/components/rpg/deferred-stage-slot";
+import { RealmLandmarkBadge } from "@/components/rpg/realm-landmark-badge";
+import { RpgTextMaskReveal } from "@/components/rpg/typography/rpg-text-mask-reveal";
 import { getProjects } from "@/data/i18n/content";
 import { useTranslations } from "@/lib/i18n/use-translations";
 import { ProjectShowcase } from "./project-showcase";
-import { ProjectsPatrolStage } from "./projects-patrol-stage";
+
+const PROJECTS_STAGE_SLOT_CLASS =
+  "pointer-events-none relative h-16 w-full mb-gutter-lg z-20";
+
+const ProjectsPatrolStage = dynamic(
+  () =>
+    import("./projects-patrol-stage").then((mod) => mod.ProjectsPatrolStage),
+  {
+    ssr: false,
+    loading: () => (
+      <StageSlotPlaceholder className={PROJECTS_STAGE_SLOT_CLASS} />
+    ),
+  },
+);
 
 export function SelectedWorks() {
   const { locale, t } = useTranslations();
@@ -30,17 +50,18 @@ export function SelectedWorks() {
           fill
           unoptimized
           sizes="100vw"
+          data-env-scrub
           className="pixel-env-bg"
         />
         <div className="absolute inset-0 env-scrim-projects" />
         <div className="absolute inset-0">
-          <span className="absolute top-12 left-[10%] w-1.5 h-1.5 bg-warm-cream/80 animate-star-twinkle" />
-          <span className="absolute top-28 right-[14%] w-2 h-2 bg-pixel-yellow/80 animate-star-twinkle" />
-          <span className="absolute bottom-24 left-[20%] w-1.5 h-1.5 bg-turquoise/80 animate-star-twinkle" />
+          <span className="absolute top-12 left-[10%] w-1.5 h-1.5 bg-warm-cream/80" />
+          <span className="absolute top-28 right-[14%] w-2 h-2 bg-pixel-yellow/80" />
+          <span className="absolute bottom-24 left-[20%] w-1.5 h-1.5 bg-turquoise/80" />
         </div>
-        <div data-parallax="22" className="absolute inset-0">
-          <div className="animate-drift-cloud absolute top-16 left-12 w-24 h-4 bg-deep-blue border-t-2 border-sky-blue/40" />
-          <div className="animate-drift-cloud absolute top-36 right-20 w-28 h-4 bg-dark-indigo border-t-2 border-lavender/40" />
+        <div className="absolute inset-0">
+          <div className="absolute top-16 left-12 w-24 h-4 bg-deep-blue border-t-2 border-sky-blue/40" />
+          <div className="absolute top-36 right-20 w-28 h-4 bg-dark-indigo border-t-2 border-lavender/40" />
         </div>
       </div>
 
@@ -49,19 +70,24 @@ export function SelectedWorks() {
           data-scrub="up"
           className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-xl"
         >
-          <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-midnight-navy/85 border border-pixel-yellow/40 rpg-shadow">
-            <h2
-              id="work-title"
-              className="font-display text-display-lg text-warm-cream"
-            >
-              {t.projects.sectionTitle}
-            </h2>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex flex-col gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-midnight-navy/85 border border-pixel-yellow/40 rpg-shadow">
+              <h2
+                id="work-title"
+                className="font-display text-display-lg text-warm-cream"
+              >
+                <RpgTextMaskReveal>{t.projects.sectionTitle}</RpgTextMaskReveal>
+              </h2>
+            </div>
+            <RealmLandmarkBadge sectionId="work" accent="pixel-yellow" />
           </div>
 
           <CollectiblePickup id="mjolnir-fragment" />
         </div>
 
-        <ProjectsPatrolStage />
+        <DeferredStageSlot placeholderClassName={PROJECTS_STAGE_SLOT_CLASS}>
+          <ProjectsPatrolStage />
+        </DeferredStageSlot>
 
         <ProjectShowcase projects={projects} />
       </div>

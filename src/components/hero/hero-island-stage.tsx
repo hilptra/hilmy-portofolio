@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useRpgExploration } from "@/components/rpg/rpg-exploration-provider";
 import { WorldMapArchipelago } from "@/components/rpg/world-map-archipelago";
 
 const SpriteSheetModal = dynamic(
@@ -13,8 +14,8 @@ const SpriteSheetModal = dynamic(
 );
 import type { SectionId } from "@/data/navigation";
 import { useTranslations } from "@/lib/i18n/use-translations";
-import { MOTION_ALLOWED_QUERY } from "@/lib/motion/motion-config";
-import { useExplorationState } from "@/lib/rpg/exploration-store";
+import { useRpgReducedMotion } from "@/lib/rpg/reduced-motion";
+import { RpgScrambleText } from "@/components/rpg/typography/rpg-scramble-text";
 import { useHeroMotion } from "./hero-npcs";
 
 /**
@@ -37,7 +38,7 @@ export function HeroControls() {
           setHasOpenedSprites(true);
           setSpritesOpen(true);
         }}
-        className="inline-flex min-h-10 items-center gap-1.5 px-2.5 py-1 rounded-xs bg-deep-blue/85 border border-pixel-yellow/80 hover:bg-pixel-yellow hover:text-midnight-navy font-label text-label-sm text-pixel-yellow transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
+        className="inline-flex min-h-11 lg:min-h-10 items-center gap-1.5 px-2.5 py-1 rounded-xs bg-deep-blue/85 border border-pixel-yellow/80 hover:bg-pixel-yellow hover:text-midnight-navy font-label text-label-sm text-pixel-yellow transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
       >
         <svg
           width="14"
@@ -59,14 +60,14 @@ export function HeroControls() {
           <rect x="9" y="6.5" width="1.5" height="1.5" fill="currentColor" />
           <path d="M8 2V4" stroke="currentColor" strokeWidth="1.5" />
         </svg>
-        <span>{t.hero.heroSpritesBtn}</span>
+        <RpgScrambleText id="hero-eyebrow-sprites" text={t.hero.heroSpritesBtn} />
       </button>
 
       <button
         type="button"
         aria-pressed={motionPaused}
         onClick={toggleMotion}
-        className="inline-flex min-h-10 items-center gap-1.5 px-2.5 py-1 rounded-xs bg-deep-blue/85 border border-turquoise/80 hover:border-pixel-yellow font-label text-label-sm text-turquoise transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
+        className="inline-flex min-h-11 lg:min-h-10 items-center gap-1.5 px-2.5 py-1 rounded-xs bg-deep-blue/85 border border-turquoise/80 hover:border-pixel-yellow font-label text-label-sm text-turquoise transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pixel-yellow"
       >
         <svg
           width="14"
@@ -104,20 +105,13 @@ export function HeroControls() {
  */
 export function HeroIslandStage() {
   const { motionPaused } = useHeroMotion();
-  const snapshot = useExplorationState();
+  const { snapshot, activeSection, lockRealm, triggerWarpPulse } =
+    useRpgExploration();
 
   const [selectedId, setSelectedId] = useState<SectionId | null>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotion = useRpgReducedMotion();
 
   const motionDisabled = motionPaused || reducedMotion;
-
-  useEffect(() => {
-    const mq = window.matchMedia(MOTION_ALLOWED_QUERY);
-    const sync = () => setReducedMotion(!mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
 
   const visitedSet = useMemo(
     () => new Set(snapshot.visitedSections),
@@ -133,6 +127,8 @@ export function HeroIslandStage() {
     const targetEl = document.getElementById(sectionId);
     if (!targetEl) return;
 
+    lockRealm(sectionId);
+    triggerWarpPulse();
     targetEl.scrollIntoView({
       behavior: motionDisabled ? "auto" : "smooth",
       block: "start",
@@ -155,19 +151,19 @@ export function HeroIslandStage() {
 
   return (
     <div
-      className={`col-span-12 lg:col-span-6 flex flex-col items-center lg:items-stretch ${
+      data-hero-story-stage
+      className={`col-span-12 lg:col-span-6 lg:-mt-2 flex flex-col items-center lg:items-stretch ${
         motionDisabled ? "is-paused" : ""
       }`}
     >
-      <div className="w-full">
-        <WorldMapArchipelago
-          variant="hero"
-          selectedId={selectedId}
-          visitedSet={visitedSet}
-          reducedMotion={motionDisabled}
-          onSelect={handleSelectRealm}
-        />
-      </div>
+      <WorldMapArchipelago
+        variant="hero"
+        selectedId={selectedId}
+        currentRealmId={activeSection}
+        visitedSet={visitedSet}
+        reducedMotion={motionDisabled}
+        onSelect={handleSelectRealm}
+      />
     </div>
   );
 }
